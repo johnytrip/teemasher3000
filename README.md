@@ -17,8 +17,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 5b. Laptop controls | Drag the strip with a mouse; keys work without clicking the strip first | ✅ v0.5.1 |
 | 5c. Review touches | Tap the print: review ↔ editing; sheet swipe vs hold fixed; tee info; three designs per part | ✅ v0.5.2 |
 | 6. Front and back | After the front, "Add a back? +€15"; the back's three pieces; both sides in the review | ✅ v0.6 |
-| 6b. Text | Text in a swipe-up drawer | next |
-| 7. Arcade look (test) | Live inverted-design background; late-90s arcade UI style | |
+| 7. Arcade look (test) | Live inverted-design background; late-90s arcade UI style | next |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | |

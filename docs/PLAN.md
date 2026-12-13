@@ -49,6 +49,7 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 34 | Back fill | **Optional, and then all three pieces.** No back, or a full three-piece back (+€15). |
 | 35 | Credits and the back | **Anywhere, one bonus.** Credits and gifts work on any piece, front or back (still at most 2 per order, at least one piece paid). An order earns **one** full-set bonus if the front or the back (or both) is a full set. |
 | 36 | Getting to the back | **Right after the front.** When the front's Bottom is locked, the character turns round, the back shows faintly with the front's pieces, and a card asks "Add a back? +€15". Add → the guided flow again on the back (Upper → Center → Bottom), then the review. Skip → the review. The review can also add or remove the back (under Details). |
+| 37 | Text | **No text input.** The tee is made only of the artists' pieces; there is no text field or font picker. (Step 6b, text in a drawer, is dropped.) |
 
 **Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
 
@@ -157,7 +158,7 @@ The phase is one setting in the code, so the switch needs no redesign.
 | Pinch / twist (2 fingers) | Anywhere while selected | Scale / rotate |
 | Long-press (about 400 ms) | Graphic | "Pick up" (it lifts). Drag off the body to delete. |
 | Swipe left/right | Bottom carousel | Browse graphics. The centred one is worn live. |
-| Swipe up | Bottom edge | Open the full drawer (text, filters, collections) |
+| Swipe up | Bottom edge | Open the full drawer (filters, collections; no text, decision 37) |
 | Double-tap | Character | Flip between front and back print |
 | Hold (about 1.2 s) | Buy pill | Hold-to-buy ring fills, then a celebration emote |
 
@@ -179,7 +180,7 @@ The top area is for viewing only.
 5c. ✅ **Review touches** (v0.5.2). Tap the print to go from the review back to editing, and tap it in the lobby to return to the review. Swiping the order sheet no longer fights the hold button: a finger that moves on the button swipes the sheet and the hold stops (the fill now starts 0.1 s in, so a swipe never shows it). The order details say what the tee is (decision 31). Each part now offers exactly three designs, no empty chip (decision 30).
 6. ✅ **Front and back** (v0.6). After the front's Bottom, the character turns round and asks "Add a back? +€15" (decision 36). Add runs the guided flow on the back, starting from the front's pieces; Skip goes to the review. The back print is the front's square seen from behind (mirrored, so it reads the right way round). With a back, the strip edits the side that faces you: spin or double-tap to switch. The review lists both sides ("Front upper", "Back upper" …), has a ⟲ Back / ⟲ Front button that turns the character, and can add or remove the back under Details. Pricing (decisions 33–35) in `src/pricing.js`, tested.
    *Seen:* the model's earbud cable crosses the top of the back print. It is part of the character mesh; step 10 can hide it with the other prop fixes.
-6b. **Text.** Text in a swipe-up drawer (type, then pick the font by swipe).
+6b. ~~**Text.** Text in a swipe-up drawer (type, then pick the font by swipe).~~ Dropped: no text input (decision 37).
 7. **Arcade look (test).** Two experiments, each switchable so they can be compared on the phone:
    - *Live background:* behind the character, a cropped, colour-inverted copy of the picked design, changing live as you swipe.
    - *UI style:* chips, labels, the order sheet and the hold button redrawn in a late-90s arcade style, in the spirit of futuristic racers, skate games and fighting games (bold angled type, hard edges, neon, "PRESS AND HOLD" energy). Our own artwork and type, not those games' logos, fonts or screens.
@@ -230,7 +231,7 @@ The wider loop for later: **Dress → Show off → Get votes → Earn → Unlock
 |---|---|---|
 | **Daily drop**: a theme of the day plus one limited graphic | Scarcity, unpredictability | A reason to open the app every day |
 | **Vote battles**: two characters side by side, swipe to pick the better tee | Social influence | Reuses the swipe gesture and feeds the leaderboard (which exists already) |
-| **Creator XP and levels**: unlock fonts, tee colours, poses, podium backgrounds | Accomplishment | Unlocks are cosmetic for the lobby, not paywalls |
+| **Creator XP and levels**: unlock tee colours, poses, podium backgrounds | Accomplishment | Unlocks are cosmetic for the lobby, not paywalls |
 | **Sticker album**: collect artists' graphics, with rarity | Ownership | Artists already earn credit per sale |
 | **Remix chains**: a "Remixed 34×" badge that credits the original | Meaning, social | Remix already exists |
 | **Quests**: "make a back print", "use only 2 colours" | Accomplishment, creativity | Teaches the gestures without a tutorial |
