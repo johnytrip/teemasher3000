@@ -3,15 +3,16 @@
 //
 // A native horizontal scroller with snap points, so it has the phone's own
 // momentum. The chip closest to the centre is the one being worn, and it
-// changes live while you swipe, like turning a dial. Chips grow as they near
-// the centre. Tap a chip to bring it to the centre; tap the centre chip (or
+// changes live while you swipe, like turning a dial; it lights up, and the
+// others fade with distance. Tap a chip to bring it to the centre; tap the centre chip (or
 // press Enter) to pick it for good (onPick). An item with a `price` shows it
 // as a small tag on its chip.
 //
 // With a mouse the strip can also be dragged sideways, like a finger does;
 // a quick drag carries on and snaps to the nearest chip.
 
-const CHIP = 60;   // px, chip diameter at rest
+const CHIP = 60;   // px, chip diameter (the round slot, style.css)
+const INSIDE = 42; // px, the picture inside the slot
 const GAP = 16;    // px between chips
 const STEP = CHIP + GAP;
 
@@ -24,7 +25,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
     b.className = 'chip';
     b.type = 'button';
     b.setAttribute('aria-label', it.name);
-    b.append(it.render(CHIP * 0.78));
+    b.append(it.render(INSIDE));
     if (it.price) {
       const tag = document.createElement('span');
       tag.className = 'chip-price';
@@ -51,9 +52,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
     frame = 0;
     const pos = rail.scrollLeft / STEP;
     chips.forEach((c, i) => {
-      const d = Math.min(1, Math.abs(i - pos));
-      c.style.transform = `scale(${(1.22 - 0.3 * d).toFixed(3)})`;
-      c.style.opacity = (1 - 0.35 * d).toFixed(3);
+      c.style.opacity = (1 - 0.35 * Math.min(1, Math.abs(i - pos))).toFixed(3);
     });
     const i = indexAt();
     if (i !== current) {

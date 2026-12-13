@@ -21,6 +21,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 7b. Pixel arcade style | The arcade style redrawn from the pixel-art UI kit | ✅ v0.7.1 |
 | 7c. The room | A 3D room after the mood photo behind the character: green window light, a magenta pool, film grain | ✅ v0.7.2 |
 | 7d. The real designs | The artists' three designs (3 × 3 pieces), stacked as layers | ✅ v0.7.3 |
+| 7e. Polish pass | Rotation fix; double-tap turns round; one pixel style in the room's colours, round chips, depth; Room on/off | ✅ v0.7.4 |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | next |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | |
@@ -63,7 +64,7 @@ Open the `Network:` address it prints on your phone.
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
-| Test button (top right) | Switches the style between Clean and Arcade (pixel art from the UI kit), and the background between the Room and a plain colour, to compare them (or open the page with `?ui=arcade`, `?bg=plain`). |
+| Room switch (top right) | Turns the 3D room off for a plain dark green background, or on again (or open the page with `?bg=plain`, `?bg=room`). Remembered on the device. |
 
 The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"
 tip once, until the first lock. Credits, gifts sent and gift codes used are kept in the browser
@@ -83,18 +84,18 @@ src/spin.js             swipe / inertia / snap / double-tap / face front or back
 src/print.js            print canvas (three bands) + the projected print mesh, front or back
 src/graphics.js         the designs: their pieces as layers, drawing order, chip thumbnails
 src/designs/            the pieces as the app loads them, and their places (made by scripts/designs/)
-src/carousel.js         one strip row: snap scroller, live wear, chip scaling
+src/carousel.js         one strip row: snap scroller, live wear, chips fading with distance
 src/parts.js            the three rows (Upper, Center, Bottom), the vertical swipe, lock-in
 src/tee.js              t-shirt colour: a shirt mask in texture space + a shader tint
 src/review.js           the review sheet: order lines, shipping, hold to order, tickets, gifts
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
 test/                   tests for the pricing rules and gift codes
-src/style.css           minimal look (the clean style)
-src/arcade.css          the arcade test style (body.ui-arcade): pixel art from the UI kit
+src/style.css           the look: pixel art from the UI kit in the room's colours, on pixel shadows
 src/ui/                 the kit's pieces the page uses, at 3x (made by scripts/pixel-ui/build_ui.py)
 src/room/env.jpg        the mood photo as a light map (made by scripts/room/build_env.py)
-src/look.js             the Test switch: clean or arcade, room or plain, remembered on the device
+src/look.js             the Room switch: the 3D room or a plain colour, remembered on the device
+src/depth.js            depth of field: the room goes soft behind the character (room only)
 public/models/          the optimized model the app loads (3.2 MB)
 assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo,
                         designs/ the artwork as delivered (A4 pages, 300 dpi)
@@ -132,12 +133,15 @@ in its place on the shared page, so pieces from different designs line up when s
    handle once known).
 
 Each part offers exactly three designs, with no empty option, so every tee is a full
-three-part print. Art that is black only (no white) hardly shows on the black tee.
+three-part print. Art that is black only (no white) hardly shows on the black tee (its chip
+gets a cream disc behind it, so it shows in the strip).
 
-## The pixel UI kit (arcade style)
+## The pixel UI kit
 
-The arcade style's art comes from `scripts/pixel-ui/build_pixel_ui_kit.py`. To change it,
-edit the kit (or the extra pieces in `build_ui.py`), then run:
+The controls' art comes from `scripts/pixel-ui/build_pixel_ui_kit.py` (the kit's shapes),
+recoloured to the room's palette (`ROOM` in `build_ui.py`: dark green, mint, magenta,
+cream; `src/style.css` repeats them as `--k-*`). To change it, edit the kit (or the extra
+pieces and the palette in `build_ui.py`), then run:
 
 ```bash
 python3 scripts/pixel-ui/build_ui.py
@@ -145,7 +149,7 @@ python3 scripts/pixel-ui/build_ui.py
 
 It needs Python with `pillow` and `numpy` (`pip3 install pillow numpy`), and writes the
 pieces to `src/ui/` at 3x. One kit pixel is 3 CSS pixels on the page; panels are 9-slice
-border-images, with the slice sizes noted in `src/arcade.css`.
+border-images, with the slice sizes in `src/style.css`.
 
 ## The room (background)
 

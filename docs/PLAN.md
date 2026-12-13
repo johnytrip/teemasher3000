@@ -10,7 +10,7 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | # | Question | Decision |
 |---|---|---|
 | 1 | Grip | **One-handed portrait.** Frequent actions in the bottom 40 % (thumb zone). |
-| 2 | Visual style | **Minimal, UI fades away.** The character is the screen; controls appear only when needed. Drop the pixel frames. |
+| 2 | Visual style | **Minimal, UI fades away.** The character is the screen; controls appear only when needed. Drop the pixel frames. (Later the pixel frames came back, as the one style: decisions 39, 42.) |
 | 3 | Where editing happens | **Directly on the 3D chest.** The flat 2D Print panel goes away. The 2D canvas stays only as an invisible texture. |
 | 4 | Drag conflict | **Depends where it starts.** A drag starting on a graphic moves it; anywhere else spins the character. |
 | 5 | Character | **Swap the character** for a rigged one (idle animation, poses, emotes possible). |
@@ -50,11 +50,13 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 35 | Credits and the back | **Anywhere, one bonus.** Credits and gifts work on any piece, front or back (still at most 2 per order, at least one piece paid). An order earns **one** full-set bonus if the front or the back (or both) is a full set. |
 | 36 | Getting to the back | **Right after the front.** When the front's Bottom is locked, the character turns round, the back shows faintly with the front's pieces, and a card asks "Add a back? +€15". Add → the guided flow again on the back (Upper → Center → Bottom), then the review. Skip → the review. The review can also add or remove the back (under Details). |
 | 37 | Text | **No text input.** The tee is made only of the artists' pieces; there is no text field or font picker. (Step 6b, text in a drawer, is dropped.) |
-| 38 | Background | **A 3D room after the mood photo** (step 7c, `assets-src/room/reference.png`): a small dim room, green light through a window at the top left, a teal leather bench, a little table with a typewriter, tiles on the right, a pool of magenta light on the floor round the character, and a film vignette and grain over it. Plain colours stay as the other choice in the Test panel. (Before: the live background, the design zoomed in and colour-inverted behind the character, was tried in step 7 and dropped, and plain colours were the stopgap.) |
-| 39 | Arcade style | **Pixel art from the UI kit** (`scripts/pixel-ui/build_pixel_ui_kit.py`, blue sci-fi). The first arcade try (neon, slanted plates, modern fonts) looked too modern. Every control now uses the kit's pieces: slots for chips, chamfered panels, the orange button, ribbons, hazard stripes, diamond marks; pixel fonts (Press Start 2P, VT323). One kit pixel = 3 CSS pixels. |
+| 38 | Background | **A 3D room after the mood photo** (step 7c, `assets-src/room/reference.png`): a small dim room, green light through a window at the top left, a teal leather bench, a little table with a typewriter, tiles on the right, a pool of magenta light on the floor round the character, and a film vignette and grain over it. A Room switch turns it off for one plain colour (decision 42). (Before: the live background, the design zoomed in and colour-inverted behind the character, was tried in step 7 and dropped, and plain colours were the stopgap.) |
+| 39 | Arcade style | **Pixel art from the UI kit** (`scripts/pixel-ui/build_pixel_ui_kit.py`, blue sci-fi). The first arcade try (neon, slanted plates, modern fonts) looked too modern. Every control now uses the kit's pieces: slots for chips, chamfered panels, the orange button, ribbons, hazard stripes, diamond marks; pixel fonts (Press Start 2P, VT323). One kit pixel = 3 CSS pixels. Now the only style, in the room's colours (decision 42). |
 
 | 40 | Tee colours and pieces | **Three tee colours and 3 × 3 pieces, no colour swatches.** Black, cream and olive (swipe up or down on the character); three designs, each in three pieces. There are no colour swatches anywhere (the pixel kit's swatch pieces are not exported). |
 | 41 | Designs | **The artists' artwork, as layers.** Three designs, each three pieces (a top line, a picture, a bottom line) drawn in place on the same A4 page at 300 dpi; the pieces are stacked, not cut into bands, and pair up by the number in their file names. The procedural placeholders and the neck/waist seam rule are gone. |
+| 42 | One style, with depth | **The pixel style only, in the room's colours.** The clean style and the Test panel are gone. The kit is redrawn in the room's palette: dark green frames, the window's mint for what is chosen, the floor's magenta for actions, cream text. Chips are round slots. Depth between the controls, the character and the room: the controls float on a hard pixel shadow and a soft one, over a dark band behind the strip, and the room goes a little out of focus behind the character (depth of field, more the further back). One **Room** switch (on/off) at the top right: the 3D room, or one plain dark green. |
+| 43 | Double-tap | **Turn round.** A double-tap turns the character to the other side, and the editor (or the review) follows it. With no back yet, it offers one ("Add a back?"); Skip turns back to the front, or back to the review. While the card is up, a double-tap is Skip. |
 
 **Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
 
@@ -125,7 +127,7 @@ The phase is one setting in the code, so the switch needs no redesign.
 - **The chips and gifts:** a friend arriving with a gift still sees €5 on every chip; the free part shows in the receipt. A "1 free" mark on the chips would make the gift visible while designing, but goes against "nothing about credits in the lobby" (decision 12).
 - ~~Front and back: pricing to reconsider.~~ Decided: decisions 33–36.
 - **Artist credits:** the designs have no artist name yet, so the strip and receipt show only the design's name (the "by …" part is left out until there is one).
-- **The grinning cat on dark tees:** *Play Stupid*'s picture is black ink only (no white), so it almost disappears on the black tee, is faint on olive, and is hard to see in the arcade style's dark chip slots. A version with a white fill (like the pug's) would fix it; or it could be offered on cream only.
+- **The grinning cat on dark tees:** *Play Stupid*'s picture is black ink only (no white), so it almost disappears on the black tee, is faint on olive (its chip shows it on a cream disc, so it can be seen in the strip). A version with a white fill (like the pug's) would fix it; or it could be offered on cream only.
 - **Unit cost of a back:** a second print run (screen or transfer) on every tee with a back; check that €15 covers it after €7.50 of artist pay.
 
 ## 1. What the current prototype is
@@ -210,6 +212,12 @@ The top area is for viewing only.
    - *Size on the shirt:* the widest artwork takes about two thirds of the print's square (`ART_WIDTH`), the part of it that faces forward; at full width the lines ran off onto the sides. The review now frames the artwork worn, not the whole square.
    - *Download:* the art is black and white, stored as 16 grey levels and 16 levels of transparency, losslessly (WebP): 340 KB for all nine, which load at the start for the chips.
    - The pages came with the paper already transparent and the holes in the letters see-through; white inside the artwork stays white on the shirt.
+7e. ✅ **Polish pass** (v0.7.4).
+   - *Rotation:* turning the phone no longer stretches the character: the stage follows its own size (a ResizeObserver, and a check every frame), not the window's resize event, which phones send before the new layout.
+   - *Double-tap turns round* (decision 43), in the lobby and the review; F on a keyboard.
+   - *One style* (decision 42): the clean style, `src/arcade.css` and the Test panel are gone; one stylesheet, the kit recoloured to the room (`ROOM` in `scripts/pixel-ui/build_ui.py`), round chip slots (the picture clipped round; a line of text spans the chip; dark artwork on a cream disc), chips no longer zoom (pixel art does not scale cleanly), they fade with distance and the centred one lights up.
+   - *Depth:* pixel drop shadows under every control, a dark band behind the strip, and depth of field on the room (`src/depth.js`: the scene drawn with its depth, then one pass that blurs what lies behind the focus; the character never smears into the room).
+   - *Room switch:* on/off at the top right; plain is one dark green, with mint and magenta rim lights.
 8. **AI character (test).** First the character reacts to your choices (a piece, a full set, a colour, an order) with a line and an emote, written fresh each time so no reaction repeats. Later: chatting with the character. Needs a small server for the AI key (GitHub Pages only serves files).
 9. **More game layer.** Daily theme, XP and unlocks, vote battles (see section 5).
 10. **Character props.** Fixes to the character, so he looks as intended (and the earbud cable that crosses the back print, step 6, could go here too):

@@ -10,7 +10,7 @@ import { redeem, REDEEM_MESSAGES } from './gift.js';
 import { PARTS, PART_NAMES, designById, artBox } from './graphics.js';
 import { PRICES, euro } from './pricing.js';
 import { createLook } from './look.js';
-import '@fontsource/press-start-2p/latin-400.css';   // the arcade test style: pixel fonts (SIL OFL)
+import '@fontsource/press-start-2p/latin-400.css';   // the pixel fonts (SIL OFL)
 import '@fontsource/vt323/latin-400.css';
 
 const $ = (id) => document.getElementById(id);
@@ -64,8 +64,8 @@ const spin = new Spin(host, {
   },
 });
 
-// Test switch: the clean or the arcade style, the room or a plain background.
-const look = createLook($('look'), { store, onChange: (s) => stage.setLook(s) });
+// The room, or a plain background (the Room switch).
+const look = createLook($('room-toggle'), { store, onChange: (s) => stage.setLook(s) });
 
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -95,7 +95,7 @@ stage.renderer.setAnimationLoop((t) => {
     character.mixer.update(dt);
     character.root.rotation.y = spin.angle;
   }
-  stage.renderer.render(stage.scene, stage.camera);
+  stage.render();
 });
 
 // ---------- the strip: three rows of pieces ----------

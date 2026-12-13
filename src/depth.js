@@ -1,0 +1,117 @@
+// A little depth of field, for the room: what lies behind the character
+// goes soft, more the further back it is, so the character stands out from
+// the room the way a camera with an open lens would show it. Only behind
+// the focus: nothing in front of the character is blurred.
+//
+// The scene is drawn into a buffer with its depth (linear colour, multisampled
+// like the screen), then one full-screen pass gathers a disc of samples
+// around each pixel, as wide as that pixel's blur. A sample's weight is its
+// own blur, so the sharp character never smears into the room behind it.
+// Pixels in focus skip the gathering. Tone mapping and the sRGB output
+// happen in that pass, as the renderer would do on the screen.
+import * as THREE from 'three';
+
+const TAPS = 16;
+// Blur, in CSS pixels, of what is far behind the focus (scaled by the pixel
+// ratio), and how fast it grows with distance (a fraction of the distance).
+const MAX_RADIUS = 7;
+const GAIN = 3;
+
+export function createDepthBlur(renderer) {
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    samples: 4,
+    depthTexture: new THREE.DepthTexture(1, 1),
+  });
+
+  // A spiral of points in the unit disc (Vogel's), evenly spread.
+  const taps = [];
+  for (let i = 0; i < TAPS; i++) {
+    const r = Math.sqrt((i + 0.5) / TAPS), a = i * 2.39996;
+    taps.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
+  }
+
+  const material = new THREE.ShaderMaterial({
+    defines: { TAPS },
+    uniforms: {
+      tColor: { value: target.texture },
+      tDepth: { value: target.depthTexture },
+      taps: { value: taps },
+      px: { value: new THREE.Vector2() },     // one pixel, in uv
+      radius: { value: 1 },                   // the widest blur, in pixels
+      near: { value: 0.1 },
+      far: { value: 50 },
+      focus: { value: 5 },                    // metres from the camera
+      gain: { value: GAIN },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+    `,
+    fragmentShader: /* glsl */ `
+      #include <packing>
+      uniform sampler2D tColor, tDepth;
+      uniform vec2 taps[TAPS];
+      uniform vec2 px;
+      uniform float radius, near, far, focus, gain;
+      varying vec2 vUv;
+      // 0 (in focus or in front) .. 1 (far behind).
+      float blurAt(vec2 uv) {
+        float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, near, far);
+        return clamp((z - focus) / z * gain, 0.0, 1.0);
+      }
+      void main() {
+        vec4 c = texture2D(tColor, vUv);
+        float b = blurAt(vUv);
+        if (b > 0.02) {
+          // the disc turns from pixel to pixel: banding becomes fine grain
+          float t = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+          mat2 turn = mat2(cos(t), sin(t), -sin(t), cos(t));
+          vec3 sum = c.rgb * b;
+          float weight = b;
+          for (int i = 0; i < TAPS; i++) {
+            vec2 uv = vUv + turn * taps[i] * px * (b * radius);
+            float w = blurAt(uv);
+            sum += texture2D(tColor, uv).rgb * w;
+            weight += w;
+          }
+          c.rgb = sum / weight;
+        }
+        gl_FragColor = vec4(c.rgb, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+  });
+  // One triangle that covers the screen.
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+  const quad = new THREE.Mesh(geometry, material);
+  quad.frustumCulled = false;
+  const quadScene = new THREE.Scene();
+  quadScene.add(quad);
+  const quadCamera = new THREE.Camera();
+
+  const size = new THREE.Vector2();
+  return {
+    // Draws the scene with the background soft behind `focus` metres.
+    render(scene, camera, focus) {
+      renderer.getDrawingBufferSize(size);
+      if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
+      const u = material.uniforms;
+      u.px.value.set(1 / size.x, 1 / size.y);
+      u.radius.value = MAX_RADIUS * renderer.getPixelRatio();
+      u.near.value = camera.near;
+      u.far.value = camera.far;
+      u.focus.value = focus;
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(quadScene, quadCamera);
+    },
+    dispose() { target.dispose(); material.dispose(); geometry.dispose(); },
+  };
+}

@@ -27,6 +27,30 @@ import build_pixel_ui_kit as kit  # noqa: E402
 OUT = os.path.join(HERE, "..", "..", "src", "ui")
 SCALE = 3
 
+# The room's colours (src/room.js, after the mood photo), in place of the
+# kit's blue: dark green for the frames, the window's mint for what is
+# chosen, the floor's magenta for actions (the kit calls that one
+# "orange"), and cream for text. src/style.css repeats them as --k-*.
+ROOM = {
+    "ink": "#03100a",
+    "frame": "#7fe2ad",
+    "frame_dk": "#2a6b4e",
+    "panel": "#0d2219",
+    "panel_lo": "#081812",
+    "panel_hi": "#1a3b2d",
+    "slot": "#0f3a35",          # the bench's teal leather
+    "accent": "#3ddc8f",
+    "accent_hi": "#bdffdc",
+    "accent_dk": "#16895a",
+    "orange": "#ff2f86",
+    "orange_hi": "#ff9fca",
+    "orange_dk": "#a3104f",
+    "grey": "#4c6c5d",
+    "grey_lt": "#a9c8b8",
+    "ivory": "#f4eedb",
+}
+kit.PAL.update(ROOM)
+
 
 # ---------- extra pieces, in the kit's style ----------
 
@@ -37,6 +61,25 @@ def panel_plain():
     kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "frame"), (2, "ink"), (3, "panel")], c=3)
     d.line([(4, 4), (W - 5, 4)], fill=kit.rgba("panel_hi"))
     d.line([(4, H - 5), (W - 5, H - 5)], fill=kit.rgba("panel_lo"))
+    return im
+
+
+def chip(on):
+    """A round slot for the strip's chips: the kit's slot, as a disc. The
+    picture sits in the middle 14 kit pixels. Lit (mint) when chosen."""
+    import numpy as np
+    n = 20
+    im, d = kit.canvas(n, n)
+    ring = "accent" if on else "frame_dk"
+    for r, col in ((10, "ink"), (9, ring), (8, "ink"), (7, "slot")):
+        im.alpha_composite(kit.mask_img(kit.disc_mask(n, r), col))
+    # a bevel inside the ring: light along the top, dark along the bottom
+    ys, xs = np.mgrid[0:n, 0:n]
+    dist = np.hypot(xs + 0.5 - n / 2, ys + 0.5 - n / 2)
+    band = (dist <= 9) & (dist > 8)
+    top, bottom = band & (ys < n / 2 - 3), band & (ys > n / 2 + 2)
+    im.alpha_composite(kit.mask_img(top, "accent_hi" if on else "frame"))
+    im.alpha_composite(kit.mask_img(bottom, "accent_dk" if on else "ink"))
     return im
 
 
@@ -161,8 +204,8 @@ def hazard_orange():
 
 def pieces():
     items = {
-        "slot": kit.slot(False)[0],
-        "slot-on": kit.slot(True)[0],
+        "chip": chip(False),
+        "chip-on": chip(True),
         "divider": kit.divider()[0],
         "knob": kit.knob()[0],
         "arrow-left": kit.arrow(True)[0],

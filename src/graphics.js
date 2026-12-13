@@ -75,22 +75,45 @@ export function drawPiece(c, id, part) {
   c.drawImage(piece.img, x, y, w, h);
 }
 
-// A chip thumbnail of one piece: the piece alone, fitted to the chip.
-// Drawn again once the artwork has loaded.
+// A chip thumbnail of one piece: the piece alone, fitted to the round chip.
+// Dark artwork, which would vanish on the dark chip, sits on a cream disc
+// (the cream tee). Drawn again once the artwork has loaded.
+const CREAM = '#e9e1c8';
 export function pieceThumbnail(id, part, cssSize) {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   const cv = document.createElement('canvas');
   cv.width = cv.height = Math.round(cssSize * dpr);
   const draw = () => {
-    const c = cv.getContext('2d');
+    const c = cv.getContext('2d', { willReadFrequently: true });
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, cv.width, cv.height);
     const [x, y, w, h] = pieceRect(id, part);
-    const k = cv.width / Math.max(w, h);               // the longer side fills the chip
+    // A line of text spans the chip, a picture nearly fills it.
+    const k = cv.width / Math.min(Math.hypot(w, h), Math.max(w, h) * 1.25);
     c.setTransform(k, 0, 0, k, cv.width / 2 - (x + w / 2) * k, cv.height / 2 - (y + h / 2) * k);
     drawPiece(c, id, part);
+    if (isDark(c, cv.width)) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'destination-over';
+      c.fillStyle = CREAM;
+      c.fillRect(0, 0, cv.width, cv.height);
+      c.globalCompositeOperation = 'source-over';
+    }
   };
   if (loaded) draw();
   else designsReady.then(draw);
   return cv;
+}
+
+// Is the artwork drawn on this canvas mostly dark? (Its mean lightness,
+// weighted by coverage.)
+function isDark(c, n) {
+  const px = c.getImageData(0, 0, n, n).data;
+  let lum = 0, cover = 0;
+  for (let i = 0; i < px.length; i += 16) {          // every 4th pixel is plenty
+    const a = px[i + 3];
+    lum += a * (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
+    cover += a;
+  }
+  return cover > 0 && lum / cover < 90;
 }
