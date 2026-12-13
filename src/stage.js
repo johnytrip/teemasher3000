@@ -80,8 +80,17 @@ export function createStage(host) {
   const target = () => (focus ? close : lobby);
 
   let height = 1.8;
+  let sizeW = 0, sizeH = 0;
+  let onResize = null;
+  // Fits the drawing buffer and the camera to the stage's size. Phones report
+  // the new size late on rotation (the resize event can fire before layout),
+  // so a stale size would stretch the picture: the size is measured, and
+  // checked again every frame, not taken from the event.
   function frame() {
     const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    const resized = w !== sizeW || h !== sizeH;
+    sizeW = w; sizeH = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
 
@@ -101,6 +110,7 @@ export function createStage(host) {
     if (focus) frameClose(tan);
     camera.updateProjectionMatrix();
     if (blend >= 1) place();
+    if (resized) onResize?.();
   }
 
   // The print, straight on, filling the band of the screen between `top`
@@ -159,7 +169,7 @@ export function createStage(host) {
     hemi.groundColor.set(arcade ? 0x2e6891 : 0xb8c0cc);
     floor.material.opacity = arcade ? 0.3 : 0.13;
   }
-  window.addEventListener('resize', frame);
+  new ResizeObserver(frame).observe(host);
   frame();
 
   return {
@@ -168,6 +178,8 @@ export function createStage(host) {
     // { ui: 'clean' | 'arcade', bg: 'room' | 'plain' } (see look.js)
     setLook,
     get room() { return room; },
+    // Called after the stage changed size (the review reframes then).
+    set onResize(fn) { onResize = fn; },
     // Move the camera to the print (pass its focus info and the screen band
     // it should fill), or back to the lobby (null).
     focusOn(f) {
@@ -181,6 +193,7 @@ export function createStage(host) {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { blend = 1; place(); }
     },
     update(now) {
+      if (host.clientWidth !== sizeW || host.clientHeight !== sizeH) frame();
       if (blend >= 1) return;
       blend = Math.min(1, (now - blendStart) / BLEND_MS);
       place();

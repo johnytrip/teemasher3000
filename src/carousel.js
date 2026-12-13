@@ -120,7 +120,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
       md.moved = true;
       stopAnim();
       rail.style.scrollSnapType = 'none';
-      rail.setPointerCapture?.(e.pointerId);
+      try { rail.setPointerCapture(e.pointerId); } catch {}
       rail.classList.add('grabbing');
     }
     rail.scrollLeft = md.left - dx;

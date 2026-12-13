@@ -52,7 +52,7 @@ Open the `Network:` address it prints on your phone.
 | Gesture | Does |
 |---|---|
 | Swipe left/right anywhere | Spin. A slow release lands back on the nearest face; a flick spins on and lands on the front or back. |
-| Double-tap | Flip 180° |
+| Double-tap | Turn round: edit (or, in the review, show) the other side. With no back yet, it offers one; Skip turns back to the front. |
 | Swipe up / down on the character | T-shirt colour: Black, Cream, Olive |
 | Swipe the bottom strip sideways | Browse pieces for the current part (three designs each). The centred one is worn live. When the strip stops, the character turns to face you. |
 | Swipe the strip up / down | Switch part: swipe up for the next part down (Upper → Center → Bottom), down to go back. The part's band glows on the chest. |

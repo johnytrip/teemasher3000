@@ -107,8 +107,6 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   }
   summary.addEventListener('click', () => expand(!expanded));
 
-  addEventListener('resize', () => { if (isOpen) onOpen?.(orderView.hidden ? band() : render()); });
-
   // ---- open / close, as a history entry so "back" works ----
   function open() {
     if (isOpen) return;
@@ -156,7 +154,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   let drag = null;
   function startDrag(id, y) {
     drag = { id, y, dy: 0 };
-    sheet.setPointerCapture?.(id);
+    try { sheet.setPointerCapture(id); } catch {}
     sheet.classList.add('dragging');
   }
   sheet.addEventListener('pointerdown', (e) => {
@@ -201,7 +199,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   let press = null;
   hold.addEventListener('pointerdown', (e) => {
     press = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    hold.setPointerCapture?.(e.pointerId);
+    try { hold.setPointerCapture(e.pointerId); } catch {}
     startHold();
   });
   hold.addEventListener('pointermove', (e) => {
@@ -325,7 +323,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     t.addEventListener('pointerdown', (e) => {
       if (doneView.classList.contains('arming')) return;
       d = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
-      t.setPointerCapture?.(e.pointerId);
+      try { t.setPointerCapture(e.pointerId); } catch {}
       t.classList.add('dragging');
       e.stopPropagation();          // not a sheet drag
     });

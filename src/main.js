@@ -49,11 +49,11 @@ const spin = new Spin(host, {
   onSettle: () => {
     tick(6);
     rails.classList.remove('dim');
-    // With a back, the strip edits the side that faces you (once the
-    // guided flow is done; during it, the flow decides).
-    if (hasBack && flowDone && !review.isOpen && !asking) setSide(spin.facing);
+    // With a back, the strip edits the side that faces you.
+    if (hasBack && !review.isOpen && !asking) setSide(spin.facing);
   },
   onTap: (x, y) => onStageTap(x, y),
+  onDoubleTap: () => turnAround(),
   onVertical: (dir) => {
     const tee = character?.tee;
     if (!tee) return;
@@ -173,14 +173,36 @@ function setSide(s, { quiet = false } = {}) {
   if (!quiet) { tick(6); showLabel(s === 'back' ? 'Editing the back' : 'Editing the front'); }
 }
 
+// ---------- double-tap: turn round ----------
+// Turns the character and edits (or reviews) the side that now faces you.
+// With no back yet, turning round offers one. While "Add a back?" is up,
+// it turns back to the front (as Skip does).
+const other = (s) => (s === 'back' ? 'front' : 'back');
+function turnAround() {
+  if (asking) { skipBack(); return; }
+  if (review.isOpen) {
+    if (hasBack) switchReviewSide();
+    else { review.close(); setTimeout(() => askBack('review'), 380); }
+    return;
+  }
+  if (!character) return;
+  if (!hasBack) { askBack('tap'); return; }
+  spin.flip();
+  setSide(spin.facing);
+}
+
 // ---------- "Add a back?" ----------
 // After the front's last piece the character turns round and the back
 // shows, faint, with the front's pieces: add it (three more pieces, guided
-// like the front) or skip to the review.
+// like the front) or skip. Also offered on a double-tap, or from the review.
+// Skip goes to the review at the end of the front (or back to it), and
+// turns back to the front when it was a double-tap.
 let asking = false;
+let askFrom = 'flow';             // 'flow' | 'tap' | 'review'
 ask.querySelector('.ask-price').textContent = `+${euro(PRICES.part * 3 * 100)}`;
-function askBack() {
-  backAsked = true;
+function askBack(from = 'flow') {
+  askFrom = from;
+  if (from === 'flow') backAsked = true;
   asking = true;
   for (const part of PARTS) prints.back.setPiece(part, prints.front.slots[part]);
   lastSet.back = null;
@@ -216,7 +238,8 @@ function skipBack() {
   closeAsk();
   hasBack = false;
   showBack('off');
-  openReview();
+  if (askFrom === 'tap') spin.face('front');
+  else openReview();
 }
 ask.querySelector('.ask-yes').addEventListener('click', addBack);
 ask.querySelector('.ask-skip').addEventListener('click', skipBack);
@@ -249,6 +272,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowRight') row.go(row.index + 1);
   else if (e.key === 'ArrowUp') picker.step(-1);
   else if (e.key === 'ArrowDown') picker.step(1);
+  else if (e.key === 'f' || e.key === 'F') turnAround();
   else if (e.key === 'Enter' || e.key === ' ') {
     if (e.target.closest?.('button')) return;       // a focused button acts by itself
     row.pick();
@@ -282,7 +306,7 @@ function artFocus(focus, pr) {
 // ---------- tap on the print: review ↔ editing ----------
 // In the review, a tap on the print goes back to editing. Back in the lobby,
 // a tap on the print opens the review again (once it has been reached for
-// this design). A double-tap still flips the character.
+// this design). A double-tap turns round (see turnAround).
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let reviewReached = false;
@@ -355,11 +379,7 @@ const review = createReview($('review'), {
     if (kind === 'keep') tick(10);
     else { tick([8, 40, 8]); popAll(); }
   },
-  onSide: () => {
-    reviewSide = reviewSide === 'back' ? 'front' : 'back';
-    tick(6);
-    review.reframe();
-  },
+  onSide: () => switchReviewSide(),
   onBack: (what) => {
     if (what === 'remove') {
       hasBack = false;
@@ -372,9 +392,15 @@ const review = createReview($('review'), {
     }
     // Add a back from the review: back to the lobby for the guided back.
     review.close();
-    setTimeout(askBack, 380);
+    setTimeout(() => askBack('review'), 380);
   },
 });
+stage.onResize = () => review.reframe();      // a rotated phone: frame the print again
+function switchReviewSide() {
+  reviewSide = other(reviewSide);
+  tick(6);
+  review.reframe();
+}
 const pieces = (pr) => Object.fromEntries(PARTS.map((p) => [p, pr.slots[p] ? designById(pr.slots[p]) : null]));
 function popAll() {
   prints.front.popAll();

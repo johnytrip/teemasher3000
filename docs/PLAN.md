@@ -44,7 +44,7 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 29 | Outside the EU | **One t-shirt per order.** |
 | 30 | Options per part | **Exactly three designs per part, no empty option.** Every tee carries a full three-part print, so every tee is €35 before credits and shipping. |
 | 31 | The tee | **100 % organic cotton, made in the EU, printed with a mix of screen printing and heat transfers.** Shown in the order details. |
-| 32 | Review ↔ editing | **Tap the print.** In the review, a tap on the print goes back to editing; in the lobby, a tap on the print returns to the review (once it has been reached for this design). Double-tap still flips. |
+| 32 | Review ↔ editing | **Tap the print.** In the review, a tap on the print goes back to editing; in the lobby, a tap on the print returns to the review (once it has been reached for this design). A double-tap turns to the other side, in the editor and in the review. |
 | 33 | Back price | **€5 per piece, like the front.** A front + back tee is €20 + 6 × €5 = **€50** before credits and shipping. Artists get €2.50 per paid piece wherever it sits. |
 | 34 | Back fill | **Optional, and then all three pieces.** No back, or a full three-piece back (+€15). |
 | 35 | Credits and the back | **Anywhere, one bonus.** Credits and gifts work on any piece, front or back (still at most 2 per order, at least one piece paid). An order earns **one** full-set bonus if the front or the back (or both) is a full set. |
@@ -167,7 +167,7 @@ The phase is one setting in the code, so the switch needs no redesign.
 | Long-press (about 400 ms) | Graphic | "Pick up" (it lifts). Drag off the body to delete. |
 | Swipe left/right | Bottom carousel | Browse graphics. The centred one is worn live. |
 | Swipe up | Bottom edge | Open the full drawer (filters, collections; no text, decision 37) |
-| Double-tap | Character | Flip between front and back print |
+| Double-tap | Character | Turn round to the other side: the editor (or the review) follows. No back yet: offers one |
 | Hold (about 1.2 s) | Buy pill | Hold-to-buy ring fills, then a celebration emote |
 
 One-hand rule: every frequent action sits in the bottom 40 % of the screen (the thumb zone).

@@ -4,9 +4,9 @@
 // flick speed decides where it lands: the projected stop point is rounded to
 // the nearest face (front = 0, back = π, plus whole turns), and a critically
 // damped spring carries it there, so a lazy swipe settles back to the same
-// face and a hard flick spins a few times first. Double-tap flips 180°.
-// A single tap is reported (onTap) once it is clear no second tap follows;
-// while locked, at once, since there is no flip to wait for.
+// face and a hard flick spins a few times first. A double-tap is reported
+// (onDoubleTap; without one it flips 180°). A single tap is reported (onTap)
+// once it is clear no second tap follows.
 
 const TAU = Math.PI * 2;
 const DEAD_ZONE = 6;        // px of movement before a touch counts as a swipe
@@ -18,7 +18,7 @@ const DOUBLE_TAP = 320;     // ms between taps of a double-tap
 const VERTICAL = 34;        // px of mostly vertical travel for a vertical swipe
 
 export class Spin {
-  constructor(el, { onSettle, onSwipe, onVertical, onTap } = {}) {
+  constructor(el, { onSettle, onSwipe, onVertical, onTap, onDoubleTap } = {}) {
     this.el = el;
     this.angle = 0;
     this.vel = 0;
@@ -28,6 +28,7 @@ export class Spin {
     this.onSwipe = onSwipe;
     this.onVertical = onVertical;   // a mostly vertical swipe: dir -1 (down) or 1 (up)
     this.onTap = onTap;             // a single tap: (clientX, clientY)
+    this.onDoubleTap = onDoubleTap; // a double-tap, also while locked
     this.tapTimer = 0;
     this.locked = false;            // true: no spinning by hand (taps and sideways swipes)
     this.pointer = null;
@@ -51,7 +52,7 @@ export class Spin {
       id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, t0: e.timeStamp,
       swiping: false, vertical: false, samples: [{ x: e.clientX, t: e.timeStamp }],
     };
-    this.el.setPointerCapture?.(e.pointerId);
+    try { this.el.setPointerCapture(e.pointerId); } catch {}
   }
 
   move(e) {
@@ -102,10 +103,10 @@ export class Spin {
 
   tap(t, x, y) {
     clearTimeout(this.tapTimer);
-    if (this.locked) { this.onTap?.(x, y); return; }
     if (t - this.lastTap < DOUBLE_TAP) {
       this.lastTap = 0;
-      this.flip();
+      if (this.onDoubleTap) this.onDoubleTap(x, y);
+      else if (!this.locked) this.flip();
     } else {
       this.lastTap = t;
       if (this.onTap) this.tapTimer = setTimeout(() => this.onTap(x, y), DOUBLE_TAP);
