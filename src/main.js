@@ -11,6 +11,7 @@ import { PARTS, PART_NAMES, designById, artBox } from './graphics.js';
 import { PRICES, euro } from './pricing.js';
 import { createLook } from './look.js';
 import { addProps } from './props.js';
+import { createVoice } from './voice.js';
 import '@fontsource/press-start-2p/latin-400.css';   // the pixel fonts (SIL OFL)
 import '@fontsource/vt323/latin-400.css';
 
@@ -62,8 +63,12 @@ const spin = new Spin(host, {
     tick(8);
     showLabel(`T-shirt · ${c.name}`);
     review.refresh();
+    clearTimeout(colourTimer);                 // only the colour he ends up in
+    colourTimer = setTimeout(() => voice.react('colour', { colour: c.name }), 1200);
   },
 });
+
+let colourTimer = 0;
 
 // The CRT's power-on runs once at the start; then its layer goes.
 $('power').addEventListener('animationend', (e) => { if (e.target.id === 'power') e.target.remove(); });
@@ -84,6 +89,36 @@ const print = () => prints[side];
 const decalOf = (s) => character?.decals?.[s];
 
 let character = null;
+
+// His voice (step 8): a line about what you just did, when a voice server
+// is set up (VITE_AI_URL); otherwise he stays quiet.
+const nameOf = (id) => designById(id)?.name ?? null;
+const worn = (pr) => Object.fromEntries(PARTS.map((p) => [p, nameOf(pr.slots[p])]));
+const voice = createVoice($('say'), $('say-live'), {
+  url: import.meta.env.VITE_AI_URL,
+  store,
+  look: () => ({
+    colour: character?.tee?.colour.name ?? 'Black',
+    front: worn(prints.front),
+    back: hasBack ? worn(prints.back) : null,
+  }),
+  onLine: ({ puff }) => { if (puff) character?.props?.puff(); },
+});
+// The bubble follows his face on the screen.
+const face = new THREE.Vector3();
+const faceSide = new THREE.Vector3();
+function placeVoice() {
+  const head = character?.head;
+  if (!voice.showing || !head) return;
+  head.getWorldPosition(face);
+  face.y += 0.08;                              // from the neck joint up to the face
+  faceSide.setFromMatrixColumn(stage.camera.matrixWorld, 0).multiplyScalar(0.12).add(face);
+  const w = host.clientWidth, h = host.clientHeight;
+  face.project(stage.camera);
+  faceSide.project(stage.camera);
+  voice.place((face.x + 1) / 2 * w, (1 - face.y) / 2 * h, Math.abs(faceSide.x - face.x) / 2 * w);
+}
+
 const timer = new THREE.Timer();
 timer.connect(document);                     // pauses cleanly in background tabs
 stage.renderer.setAnimationLoop((t) => {
@@ -101,6 +136,7 @@ stage.renderer.setAnimationLoop((t) => {
     character.props.update(dt);
   }
   stage.render();
+  placeVoice();
 });
 
 // ---------- the strip: three rows of pieces ----------
@@ -156,6 +192,7 @@ const picker = createPartPicker(rails, {
     markSeen(TIP_KEY);
     tick(12);
     print().pop(part);
+    voice.react('piece', { design: it.name, part, side });
     if (!last) {
       showLabel(`✓ ${sideName()}${PART_NAMES[part]}`);
       setTimeout(() => picker.step(1), 320);
@@ -238,6 +275,7 @@ function addBack() {
   picker.restart();
   showLabel('Back · Upper');
   review.refresh();
+  voice.react('back');
 }
 function skipBack() {
   closeAsk();
@@ -294,6 +332,7 @@ function checkSet() {
     print().popAll();
     tick([10, 50, 10]);
     showLabel(`Full set · ${d.name}${d.artist ? ` by ${d.artist}` : ''}`, 'set');
+    voice.react('set', { design: d.name, side });
   }
   lastSet[side] = full;
 }
@@ -370,6 +409,7 @@ const review = createReview($('review'), {
     reviewSide = 'front';
     spin.twirl();
     popAll();
+    voice.react('order');
   },
   onAgain: () => {
     // A new design: front first, and the back is offered again.
@@ -379,6 +419,7 @@ const review = createReview($('review'), {
     showBack('off');
     setSide('front', { quiet: true });
     picker.restart();
+    voice.react('again');
   },
   onTicket: (kind) => {
     if (kind === 'keep') tick(10);
@@ -445,6 +486,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     stage.scene.add(c.root);
     stage.setCharacterHeight(HEIGHT);
     c.props = addProps(c, stage.scene);
+    c.head = c.model.getObjectByName('head');
     if (c.body) {
       c.decals = {
         front: createPrintDecal(c.body, prints.front.texture, c.root, 'front'),
@@ -462,6 +504,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     });
     if (giftNews) setTimeout(showGiftNews, 700);
     else if (!seen()) setTimeout(() => hint.classList.add('on'), 900);
+    setTimeout(() => voice.react('hello'), 1600);
   })
   .catch((err) => {
     console.error(err);
@@ -476,7 +519,7 @@ function hideHint() {
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
 window.tee = {
-  spin, stage, prints, picker, review, hitsPrint, look, askBack, addBack, skipBack, setSide,
+  spin, stage, prints, picker, review, hitsPrint, look, voice, askBack, addBack, skipBack, setSide,
   get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
   get character() { return character; },
 };

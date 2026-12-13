@@ -200,6 +200,32 @@ def hazard_orange():
     return im
 
 
+# The character's speech bubble: cream, framed in the colour of his mood,
+# and its tail, pointing down (tail-*) or to the right (tail-*-side; the
+# page mirrors it for the left). The tail's first two rows lie over the
+# bubble's edge (its ring and outline), which opens it there.
+MOODS = {"cool": "accent", "hyped": "orange", "amused": "orange_hi", "unsure": "grey_lt"}
+
+
+def bubble(ring):
+    W = H = 12
+    im, d = kit.canvas(W, H)
+    kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, ring), (2, "ivory")], c=2)
+    d.line([(3, H - 3), (W - 4, H - 3)], fill=kit.rgba("#ddd4bd"))   # a soft shade along the bottom
+    return im
+
+
+def bubble_tail(ring):
+    rows = ["RFFFFFFR", "IRFFFFRI", ".IRFFRI.", "..IRRI..", "...II..."]
+    im, d = kit.canvas(8, len(rows))
+    cols = {"R": ring, "F": "ivory", "I": "ink"}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in cols:
+                d.point((x, y), fill=kit.rgba(cols[ch]))
+    return im
+
+
 # ---------- what the page uses ----------
 
 def pieces():
@@ -232,6 +258,10 @@ def pieces():
         "track": track(32),
         "hazard": hazard_orange(),
     }
+    for mood, ring in MOODS.items():
+        items[f"bubble-{mood}"] = bubble(ring)
+        items[f"tail-{mood}"] = bubble_tail(ring)
+        items[f"tail-{mood}-side"] = bubble_tail(ring).rotate(90, expand=True)
     items["button"], _ = button(18)
     items["button-small"], _ = button(16)
     items["button-dark"], _ = button(16, base="slot", hi="panel_hi", dk="panel_lo", ring="frame")

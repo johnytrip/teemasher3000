@@ -22,7 +22,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 7c. The room | A 3D room after the mood photo behind the character: green window light, a magenta pool, film grain | ✅ v0.7.2 |
 | 7d. The real designs | The artists' three designs (3 × 3 pieces), stacked as layers | ✅ v0.7.3 |
 | 7e. Polish pass | Rotation fix; double-tap turns round; one pixel style in the room's colours, round chips, depth; Room on/off | ✅ v0.7.4 |
-| 8. AI character (test) | Fresh reactions to your choices, later a chat | next |
+| 8. AI character (test) | He reacts to your choices in a speech bubble, a new line every time (needs the voice server, `worker/`); later a chat | ✅ v0.8 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; sound, emotes next | part |
@@ -38,6 +38,10 @@ VITE_MODEL_URL=/_blob/<asset id> npm run build
 
 **GitHub Pages:** https://johnytrip.github.io/teemasher3000/ is redeployed on every push to `main`
 (`.github/workflows/pages.yml`).
+
+**His voice:** the character talks once the voice server is deployed and the repository
+variable `AI_URL` points at it. The steps are in [worker/README.md](worker/README.md).
+Without it he is quiet and everything else works the same.
 
 **Local, same Wi-Fi:**
 
@@ -98,6 +102,8 @@ src/look.js             the Room switch: the 3D room or a plain colour, remember
 src/lens.js             the room seen through a lens: depth of field, CRT colour fringing (room only)
 src/props.js            what he holds: the cigarette (ember, smoke) and the old leather suitcase
 src/props/              the gonzo logo for the suitcase, as an alpha mask (made by scripts/props/)
+src/voice.js            his voice: asks the voice server for a line, shows it in a speech bubble by his head
+worker/                 the voice server: a Cloudflare Worker that holds the AI key (see worker/README.md)
 public/models/          the optimized model the app loads (3.2 MB)
 assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo,
                         designs/ the artwork as delivered (A4 pages, 300 dpi)

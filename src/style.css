@@ -62,7 +62,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .loader-bar span, .sheet, .grip, .details::before, .summary-more, .region button, .back-toggle,
 .code-form input, .code-form button, .hold, .hold::before, .again, .ask, .ask button, .review-back,
 .review-side, .review-back::before, .review-side::before, .ticket, .ticket-actions button,
-.gift-buttons button, .room-toggle, .room-toggle::after {
+.gift-buttons button, .room-toggle, .room-toggle::after, .say, .say::after {
   image-rendering: pixelated;
 }
 
@@ -367,6 +367,68 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
 }
 .tip.on { opacity: 1; translate: -50% 0; }
 .tip.gift { border-image-source: url(./ui/ribbon-orange.png); line-height: 15px; padding-block: 3px; }
+
+/* ---------- his voice: a speech bubble by his head (src/voice.js) ----------
+   Placed by script (translate, data-side), its tail at --tail along the
+   edge that faces him; framed in the colour of his mood. */
+.say {
+  --bubble: url(./ui/bubble-cool.png);
+  --tail-down: url(./ui/tail-cool.png);
+  --tail-side: url(./ui/tail-cool-side.png);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  padding: 0 3px;
+  border: 12px solid transparent;
+  border-image: var(--bubble) 12 fill / 12px;
+  color: var(--k-ink);
+  opacity: 0;
+  scale: .9;
+  filter: var(--lift);
+  transition: opacity .2s ease, scale .2s steps(2);
+  pointer-events: none;
+}
+.say.on { opacity: 1; scale: 1; }
+.say.mood-hyped { --bubble: url(./ui/bubble-hyped.png); --tail-down: url(./ui/tail-hyped.png); --tail-side: url(./ui/tail-hyped-side.png); }
+.say.mood-amused { --bubble: url(./ui/bubble-amused.png); --tail-down: url(./ui/tail-amused.png); --tail-side: url(./ui/tail-amused-side.png); }
+.say.mood-unsure { --bubble: url(./ui/bubble-unsure.png); --tail-down: url(./ui/tail-unsure.png); --tail-side: url(./ui/tail-unsure-side.png); }
+/* The tail lies over the bubble's edge (6 px of it) and reaches 9 px out.
+   Offsets are from the padding box, inside the 12 px border. */
+.say::after { content: ""; position: absolute; background: var(--tail-side) 0 0 / 100% 100%; }
+.say[data-side="above"]::after {
+  left: calc(var(--tail) - 24px);
+  bottom: -21px;
+  width: 24px;
+  height: 15px;
+  background-image: var(--tail-down);
+}
+.say[data-side="left"]::after, .say[data-side="right"]::after { top: calc(var(--tail) - 24px); width: 15px; height: 24px; }
+.say[data-side="left"]::after { right: -21px; }                 /* left of him: the tail points right */
+.say[data-side="right"]::after { left: -21px; scale: -1 1; }
+.say[data-side="top"]::after { display: none; }
+.say-text {
+  margin: 0;
+  font: 400 20px/18px var(--k-text);
+  text-wrap: balance;
+}
+.say-rest { color: transparent; }          /* not typed yet, but laid out */
+.say.dots .say-text i {                  /* "..." while he thinks */
+  font-style: normal;
+  animation: say-dot 1s steps(1) infinite;
+}
+.say.dots .say-text i:nth-child(2) { animation-delay: .2s; }
+.say.dots .say-text i:nth-child(3) { animation-delay: .4s; }
+@keyframes say-dot { 0%, 60% { opacity: 1; } 61%, 100% { opacity: .2; } }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 /* ---------- panels: the order sheet and "Add a back?" ---------- */
 .sheet, .ask {
@@ -751,7 +813,8 @@ body.reviewing .crt { background-size: 100% 6px, auto; }   /* half as many lines
 @media (prefers-reduced-motion: reduce) {
   .hint-dot { animation: none; left: 50%; }
   #stage canvas, .hint, .loader, .rails, .rail, .rail-name, .tip,
-  .sheet, .review-back, .review-side, .hold::before, .ask { transition: none; }
+  .sheet, .review-back, .review-side, .hold::before, .ask, .say { transition: none; }
+  .say.dots .say-text i { animation: none; }
   .details, .ticket, .gift-card, .film::after, .hold.holding, .hold.holding::before,
   .crt::before, .crt::after { animation: none; }
   .crt::before { display: none; }

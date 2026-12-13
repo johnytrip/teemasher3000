@@ -51,18 +51,22 @@ export function addProps(character, scene) {
   const smoke = makeSmoke(scene);
   const tip = v();
   let t = 0;
+  let puff = 0;              // a deliberate drag (before he speaks), fading
   return {
     suitcase, cigarette,
+    puff() { puff = 1; },
     update(dt) {
       t += dt;
-      // The ember breathes, now and then a drag.
-      const drag = Math.max(0, Math.sin(t * 0.9) - 0.75) * 4;
+      puff = Math.max(0, puff - dt / 1.8);
+      // The ember breathes, now and then a drag; a deliberate one glows
+      // hard and sends up thicker smoke.
+      const drag = Math.max(0, Math.sin(t * 0.9) - 0.75) * 4 + 1.6 * Math.sin(Math.PI * Math.min(1, puff * 1.25));
       const glow = 0.75 + 0.15 * Math.sin(t * 7.3) * Math.sin(t * 3.1) + drag;
       cigarette.userData.ember.color.setRGB(2.4 * glow, 0.55 * glow, 0.12 * glow);
       cigarette.userData.halo.material.opacity = 0.35 + 0.25 * glow;
       cigarette.userData.halo.scale.setScalar(0.035 + 0.012 * glow);
       cigarette.userData.tip.getWorldPosition(tip);
-      smoke.update(dt, tip);
+      smoke.update(dt, tip, 1 + 1.8 * puff);
     },
     set visible(on) { suitcase.visible = cigarette.visible = on; smoke.group.visible = on; },
   };
@@ -111,7 +115,7 @@ function makeSmoke(scene) {
   const puffs = [];
   for (let i = 0; i < COUNT; i++) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0 }));
-    s.userData = { age: LIFE * (i / COUNT), seed: Math.random() * 10, from: new THREE.Vector3() };
+    s.userData = { age: LIFE * (i / COUNT), seed: Math.random() * 10, from: new THREE.Vector3(), thick: 1 };
     s.visible = false;
     group.add(s);
     puffs.push(s);
@@ -120,13 +124,14 @@ function makeSmoke(scene) {
   let started = false;
   return {
     group,
-    update(dt, tip) {
+    update(dt, tip, thick = 1) {
       for (const s of puffs) {
         const p = s.userData;
         p.age += dt;
         if (p.age >= LIFE || !started) {
           p.age = started ? p.age % LIFE : p.age;
           p.from.copy(tip);
+          p.thick = thick;           // each puff keeps the drag it came from
           s.visible = started;
         }
         const k = p.age / LIFE;
@@ -137,7 +142,7 @@ function makeSmoke(scene) {
           p.from.z + 0.03 * Math.cos(p.seed * 1.7 + k * 4) * k,
         );
         s.scale.setScalar(0.025 + 0.2 * k);
-        s.material.opacity = 0.3 * Math.min(1, k * 6) * (1 - k);
+        s.material.opacity = Math.min(0.8, 0.3 * p.thick * Math.min(1, k * 6) * (1 - k));
         s.material.rotation = p.seed + k * 1.5;
       }
       started = true;
