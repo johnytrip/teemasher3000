@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#eceef2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>TeeMasher 3000</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main id="stage" aria-label="Character lobby. Swipe left or right to spin the character."></main>
+
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="loader-bar"><span id="loader-fill"></span></div>
+  </div>
+
+  <div id="hint" class="hint" aria-hidden="true">
+    <div class="hint-track"><span class="hint-dot"></span></div>
+    <p>Swipe to spin</p>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

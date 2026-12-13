@@ -1,0 +1,123 @@
+// Swipe-to-spin with inertia, landing softly on the front or the back.
+//
+// While the finger is down the character follows it 1:1. On release the
+// flick speed decides where it lands: the projected stop point is rounded to
+// the nearest face (front = 0, back = π, plus whole turns), and a critically
+// damped spring carries it there, so a lazy swipe settles back to the same
+// face and a hard flick spins a few times first. Double-tap flips 180°.
+
+const TAU = Math.PI * 2;
+const DEAD_ZONE = 6;        // px of movement before a touch counts as a swipe
+const LEAD = 0.28;          // s of flick speed used to pick the landing face
+const OMEGA = 8.5;          // spring stiffness; higher lands faster
+const MAX_SPEED = 28;       // rad/s cap on flick speed
+const TAP_TIME = 260;       // ms a tap may last
+const DOUBLE_TAP = 320;     // ms between taps of a double-tap
+
+export class Spin {
+  constructor(el, { onSettle, onSwipe } = {}) {
+    this.el = el;
+    this.angle = 0;
+    this.vel = 0;
+    this.target = 0;
+    this.mode = 'rest';          // rest | drag | glide
+    this.onSettle = onSettle;
+    this.onSwipe = onSwipe;
+    this.pointer = null;
+    this.lastTap = 0;
+
+    el.addEventListener('pointerdown', (e) => this.down(e));
+    el.addEventListener('pointermove', (e) => this.move(e));
+    el.addEventListener('pointerup', (e) => this.up(e));
+    el.addEventListener('pointercancel', (e) => this.up(e, true));
+    el.addEventListener('lostpointercapture', (e) => this.up(e, true));
+  }
+
+  // Radians per pixel: a swipe across a phone screen is close to one turn.
+  get gain() {
+    return TAU / (Math.min(this.el.clientWidth || 400, 640) * 1.1);
+  }
+
+  down(e) {
+    if (this.pointer) return;                    // first finger only, for now
+    this.pointer = {
+      id: e.pointerId, x0: e.clientX, x: e.clientX, t0: e.timeStamp,
+      swiping: false, samples: [{ x: e.clientX, t: e.timeStamp }],
+    };
+    this.el.setPointerCapture?.(e.pointerId);
+  }
+
+  move(e) {
+    const p = this.pointer;
+    if (!p || e.pointerId !== p.id) return;
+    if (!p.swiping && Math.abs(e.clientX - p.x0) < DEAD_ZONE) return;
+    if (!p.swiping) {
+      p.swiping = true;
+      p.x = e.clientX;                           // start without a jump
+      this.mode = 'drag';
+      this.vel = 0;
+      this.onSwipe?.();
+    }
+    this.angle += (e.clientX - p.x) * this.gain;
+    p.x = e.clientX;
+    p.samples.push({ x: e.clientX, t: e.timeStamp });
+    while (p.samples.length > 2 && e.timeStamp - p.samples[0].t > 90) p.samples.shift();
+  }
+
+  up(e, cancelled = false) {
+    const p = this.pointer;
+    if (!p || e.pointerId !== p.id) return;
+    this.pointer = null;
+
+    if (!p.swiping) {
+      if (!cancelled && e.timeStamp - p.t0 < TAP_TIME) this.tap(e.timeStamp);
+      return;
+    }
+
+    // Flick speed from the last ~90 ms of movement.
+    const a = p.samples[0], b = p.samples[p.samples.length - 1];
+    const dt = (b.t - a.t) / 1000;
+    let v = dt > 0.008 ? ((b.x - a.x) * this.gain) / dt : 0;
+    if (e.timeStamp - b.t > 80) v = 0;           // finger stopped before lifting
+    v = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, v));
+    this.glideTo(this.nearestFace(this.angle + v * LEAD), v);
+  }
+
+  tap(t) {
+    if (t - this.lastTap < DOUBLE_TAP) {
+      this.lastTap = 0;
+      this.flip();
+    } else {
+      this.lastTap = t;
+    }
+  }
+
+  flip() {
+    const base = this.mode === 'glide' ? this.target : this.nearestFace(this.angle);
+    this.glideTo(base + Math.PI, this.vel);
+  }
+
+  nearestFace(a) {
+    return Math.round(a / Math.PI) * Math.PI;
+  }
+
+  glideTo(target, v) {
+    this.target = target;
+    this.vel = v;
+    this.mode = 'glide';
+  }
+
+  update(dt) {
+    if (this.mode !== 'glide') return;
+    const d = this.target - this.angle;
+    this.vel += (OMEGA * OMEGA * d - 2 * OMEGA * this.vel) * dt;
+    this.angle += this.vel * dt;
+    if (Math.abs(d) < 0.01 && Math.abs(this.vel) < 0.15) {
+      // Keep the number small so it never drifts after many spins.
+      this.angle = this.target = ((this.target % TAU) + TAU) % TAU;
+      this.vel = 0;
+      this.mode = 'rest';
+      this.onSettle?.(this.angle);
+    }
+  }
+}

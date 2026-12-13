@@ -1,0 +1,138 @@
+# Tee Lab: deconstruction and next-prototype plan
+
+Vision: a character stands in a mobile-game lobby and the player changes the graphics on its t-shirt.
+Swipe, tap and hold do the work. Almost no buttons are visible.
+
+---
+
+## 0. Interview decisions
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Grip | **One-handed portrait.** Frequent actions in the bottom 40 % (thumb zone). |
+| 2 | Visual style | **Minimal, UI fades away.** The character is the screen; controls appear only when needed. Drop the pixel frames. |
+| 3 | Where editing happens | **Directly on the 3D chest.** The flat 2D Print panel goes away. The 2D canvas stays only as an invisible texture. |
+| 4 | Drag conflict | **Depends where it starts.** A drag starting on a graphic moves it; anywhere else spins the character. |
+| 5 | Character | **Swap the character** for a rigged one (idle animation, poses, emotes possible). |
+| 6 | Tee colour | **Later.** Graphics first; the shirt mask comes in a later step. |
+| 7 | Game hook | **Free-graphic credit.** Every customised tee or hoodie order earns a credit for one free graphic on the next order. The credit can also be given to a friend as a code, so they claim a free graphic. (Reward loop plus referral loop.) |
+| 8 | Delivery | **GitHub repo**: each step is a commit you can go back to. |
+| 9 | New model | **You upload a rigged model** (ready now). |
+| 10 | Pricing | **Base tee + paid graphics.** The blank tee has a price and each artist graphic adds one. The credit makes one graphic free. |
+| 11 | Repo | **A new repo you create.** Send me its owner/name. |
+| 12 | Credit UI | **After purchase only.** The celebration after buying shows the earned credit and a "send to a friend" swipe. Nothing about credits in the lobby. |
+
+| 13 | Redeeming a gift | **A link that also shows a code.** If the link is lost, the friend can still type the code. |
+| — | Model received | `modern_dr_gonzo_v1.1-animated.glb`: 66-bone skeleton, one animation (`Idle_A`, 3.1 s), 195k triangles. The source export labels its PNG textures as WebP, which `npm run model` fixes. Optimized from 17.8 MB to 3.2 MB. |
+| — | Repo | `johnytrip/teemasher3000` |
+
+**Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
+
+---
+
+## 1. What the current prototype is
+
+| Part | How it works now | Keep? |
+|---|---|---|
+| 3D character | GLB model embedded as base64 (about 8 MB), three.js r128 from a CDN | Keep the character. Change how it loads. |
+| Print | A 512×512 2D canvas. It is the only source for the 3D print (CanvasTexture). | **Keep.** This is the smart core. |
+| Print items | `{k or t, x, y, s, r, c}` in normalized 0–1 coordinates | **Keep.** |
+| Graphics | 6 procedural vector graphics (sun, wave, dots, bolt, star, heart), drawn in code | Keep them as placeholders. |
+| Editing | Drag on the flat 2D canvas, sliders for size and rotation, a Remove button | **Replace** with gestures on the character |
+| Rotate and zoom | Drag rotates the model, mouse wheel zooms, Auto-spin and Face front buttons | Replace with swipe plus inertia. Drop the buttons. |
+| Social | Leaderboard, Upvote, Remix, artist credit, "free hoodie" badge | Keep. These are the start of the gamification. |
+| Commerce | Buy, Save draft, Share (all demos) | Keep, redesigned as gestures |
+| Look | Pixel-art 9-slice frames, VT323 and Press Start 2P fonts | To decide (interview) |
+
+### Problems found
+1. **Built for desktop.** It uses 3 columns. On a phone it stacks into a scroll about 2000 px long, and the character gets a box about 400 px tall.
+2. **About 20 visible controls:** 2 tabs, 4 filter chips, 6 tiles, a text field, a font picker, Add text, Auto-spin, Face front, 2 sliders, a colour picker, Remove, Save, Share, Buy.
+3. **The edit happens away from the character.** You move the graphic on a flat square, then look at the 3D figure to see the result.
+4. **The print is a flat card** floating 3 cm in front of the chest. Turn the character and it shows as a floating sticker. It doesn't follow the shirt's curve.
+5. **The model is one baked mesh.** It has about 199k triangles and one texture, and was exported by trimesh, so it is probably image-to-3D output. It has no skeleton, so it can't play idle animations, poses or emotes. The black shirt is painted into the texture, so tee colour can't be changed yet. The `COLS` list is empty and the swatches are hidden, so the stub is dead.
+6. **Heavy startup.** The page decodes a 10 MB base64 string on the main thread before anything shows. Slow phones will hang.
+7. **Old stack.** three.js r128 is from 2021, and `examples/js/GLTFLoader` was removed in later versions.
+8. **Phones get no pinch, no inertia and no haptics.** Zoom is mouse-wheel only.
+9. **Dead CSS.** The first theme is fully overridden by a second pixel theme, and two Google font sets load.
+
+---
+
+## 2. Gesture vocabulary (draft, to confirm in the interview)
+
+| Gesture | Where | Does |
+|---|---|---|
+| Swipe left/right | Character (not on a graphic) | Spin it, with inertia. Release snaps to front or back. |
+| Tap | Graphic on the chest | Select it (soft glow plus haptic tick) |
+| Tap | Empty space | Deselect |
+| Drag | Selected graphic | Move it on the shirt |
+| Pinch / twist (2 fingers) | Anywhere while selected | Scale / rotate |
+| Long-press (about 400 ms) | Graphic | "Pick up" (it lifts). Drag off the body to delete. |
+| Swipe left/right | Bottom carousel | Browse graphics. The centred one is worn live. |
+| Swipe up | Bottom edge | Open the full drawer (text, filters, collections) |
+| Double-tap | Character | Flip between front and back print |
+| Hold (about 1.2 s) | Buy pill | Hold-to-buy ring fills, then a celebration emote |
+
+One-hand rule: every frequent action sits in the bottom 40 % of the screen (the thumb zone).
+The top area is for viewing only.
+
+---
+
+## 3. Incremental steps (each one is a small, phone-testable prototype)
+
+1. ✅ **Lobby stage** (v0.1). Full-screen portrait stage with your new rigged model playing its idle animation. Podium or floor shadow, swipe-to-spin with inertia, snap to front. Load the model as a real `.glb` file and update three.js. No panels yet.
+2. **Wear it.** A bottom carousel of the 6 graphics. Swipe to browse, and the centred one goes on the chest live. Delete the 2D Print panel.
+3. **Touch the shirt.** Tap, drag, pinch and twist the graphic directly on the 3D chest using raycasting into the print canvas. The print wraps onto the body (projected decal) instead of floating.
+4. **Hold gestures and price.** Long-press to pick up or delete. A small price pill (base tee + graphics) with hold-to-buy. Save the outfit into swipeable "slots".
+5. **Credit loop.** After buying: the character's emote, then "+1 free graphic". Swipe up to use it yourself next time, or swipe right to send it to a friend as a link that also shows the code. Redeeming makes one graphic free in the price pill.
+6. **Text and back print.** The swipe-up drawer gets text (type, then the font is chosen by swipe). Double-tap flips to the back.
+7. **More game layer.** Daily theme, XP and unlocks, vote battles (see section 5).
+8. **Juice.** Sound, haptics, more emotes, tee colour (shirt mask), transitions.
+
+---
+
+## 4. Reading list: hands, phones, games, swiping
+
+### Hands and how we hold phones
+- **Steven Hoober & Eric Berkman, *Designing Mobile Interfaces*** (O'Reilly, 2011). Hoober's later field study, "How Do Users Really Hold Mobile Devices?" (UXmatters, 2013, free online), found 49 % one-handed, 36 % cradled and 15 % two-handed use, with frequent grip shifts. Read the article first.
+- **Josh Clark, *Designing for Touch*** (A Book Apart, 2015). Thumb zones, gesture discoverability, and "buttons are a hack". The most directly useful book here.
+- **Dan Saffer, *Designing Gestural Interfaces*** (O'Reilly, 2008) and **_Microinteractions_** (O'Reilly, 2013). Microinteractions covers exactly the hold, tap and feedback details.
+- **Frank R. Wilson, *The Hand*** (Pantheon, 1998) and **John Napier, *Hands*** (1980; revised Princeton edition 1993). Anatomy and grip: power grip versus precision grip, and why the thumb behaves as it does.
+- **Luke Wroblewski, *Mobile First*** (A Book Apart, 2011). Short. Covers designing for the small screen first.
+
+### Game feel and players
+- **Steve Swink, *Game Feel*** (Morgan Kaufmann, 2008). Why controls feel "smooth": response, inertia, polish. This is the "smooth" in your brief.
+- **Celia Hodent, *The Gamer's Brain*** (CRC Press, 2017). Game UX through cognitive science: attention, memory, onboarding.
+- **Jesse Schell, *The Art of Game Design: A Book of Lenses*** (3rd ed., 2019). A toolbox of questions to put to any design.
+
+### Swiping and habit loops (Instagram/TikTok)
+- **Nir Eyal, *Hooked*** (2014). The trigger, action, variable reward and investment loop.
+- **Adam Alter, *Irresistible*** (2017). The counterweight: where hooks turn manipulative.
+
+### Gamification
+- **Yu-kai Chou, *Actionable Gamification*** (2015). The Octalysis framework of 8 core drives, beyond points, badges and leaderboards.
+- **Kevin Werbach & Dan Hunter, *For the Win*** (2012; revised 2020). Short and practical.
+
+Free references: Apple Human Interface Guidelines (Gestures; minimum 44 pt targets) and Material Design (Gestures; 48 dp targets).
+
+Suggested order if you read only three: Hoober's article, then *Designing for Touch*, then *Game Feel*.
+
+---
+
+## 5. How to gamify it
+
+**Chosen first hook: the free-graphic credit.** Buy → earn a credit → use it yourself (a reason to come back) or gift it (a friend arrives with a free graphic, buys, earns their own credit). In Octalysis terms it's ownership, accomplishment and social influence. It is also a referral engine that pays in graphics, not cash, so artists can still be credited.
+
+The wider loop for later: **Dress → Show off → Get votes → Earn → Unlock new stuff → Dress again.**
+
+| Idea | Core drive (Octalysis) | Fits Tee Lab because |
+|---|---|---|
+| **Daily drop**: a theme of the day plus one limited graphic | Scarcity, unpredictability | A reason to open the app every day |
+| **Vote battles**: two characters side by side, swipe to pick the better tee | Social influence | Reuses the swipe gesture and feeds the leaderboard (which exists already) |
+| **Creator XP and levels**: unlock fonts, tee colours, poses, podium backgrounds | Accomplishment | Unlocks are cosmetic for the lobby, not paywalls |
+| **Sticker album**: collect artists' graphics, with rarity | Ownership | Artists already earn credit per sale |
+| **Remix chains**: a "Remixed 34×" badge that credits the original | Meaning, social | Remix already exists |
+| **Quests**: "make a back print", "use only 2 colours" | Accomplishment, creativity | Teaches the gestures without a tutorial |
+| **Real-world reward**: the weekly #1 gets printed or a free hoodie | Epic meaning | The badge already exists |
+| **Purchase celebration**: the character does an emote when you buy | Accomplishment | Makes "Buy" feel like a level-up |
+
+Guardrails: earn collectibles by playing; don't sell blind boxes. Several EU countries regulate paid loot boxes. Keep "Buy" honest (price always visible, no fake timers).

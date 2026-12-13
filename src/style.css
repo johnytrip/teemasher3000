@@ -1,0 +1,112 @@
+:root {
+  --bg-top: #f4f5f8;
+  --bg-bottom: #dfe3ea;
+  --ink: #12151c;
+  --ink-soft: rgba(18, 21, 28, .45);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;          /* no pull-to-refresh or bounce */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background:
+    radial-gradient(120% 70% at 50% 38%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(var(--bg-top), var(--bg-bottom));
+  color: var(--ink);
+  font: 500 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  touch-action: none;                 /* every touch belongs to the stage */
+}
+#stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+#stage.ready canvas { opacity: 1; }
+
+/* Loading: a thin bar that disappears once the character is in. */
+.loader {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 120px;
+  transition: opacity .4s ease;
+  pointer-events: none;
+}
+.loader.done { opacity: 0; }
+.loader-bar {
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(18, 21, 28, .1);
+  overflow: hidden;
+}
+.loader-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--ink);
+  transition: width .2s ease;
+}
+
+/* First-run hint: a dot gliding left and right, in the thumb zone. */
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 13vh);
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity .5s ease;
+  pointer-events: none;
+}
+.hint.on { opacity: 1; }
+.hint p { margin: 0; letter-spacing: .02em; }
+.hint-track {
+  position: relative;
+  width: 92px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(18, 21, 28, .12);
+}
+.hint-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: .8;
+  animation: glide 1.8s ease-in-out infinite;
+}
+@keyframes glide {
+  0%, 100% { left: 15%; }
+  50% { left: 85%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint-dot { animation: none; left: 50%; }
+  #stage canvas, .hint, .loader { transition: none; }
+}
