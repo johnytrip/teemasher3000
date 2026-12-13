@@ -105,6 +105,7 @@ The phase is one setting in the code, so the switch needs no redesign.
 - Check the unit cost: at €25 for a full-set tee (the launch loop, plus €5 shipping), what remains after the blank, printing, shipping and €5 of artist pay?
 - Real payment and addresses (the prototype only pretends: nothing is charged).
 - More than one t-shirt per EU order: the rules allow it, the prototype orders one.
+- **Front and back (step 6): pricing to reconsider.** Options to compare: (a) every part costs €5 wherever it is, so a front and back full set is €20 + €30; (b) the back as a flat add-on (e.g. +€10 for a back print) with its parts at €5; (c) the back's parts cheaper than the front's. Also: do credits work on back parts, and does a front full set plus a back full set earn two set bonuses?
 
 ## 1. What the current prototype is
 
@@ -159,10 +160,15 @@ The top area is for viewing only.
 2. ✅ **Wear it** (v0.2). A bottom carousel of the 6 graphics. Swipe to browse, and the centred one goes on the chest live. Delete the 2D Print panel. The print is projected from the idle pose onto the shirt's own triangles, keeps their skin weights, and bends with the body.
 3. ✅ **Three-part designs** (v0.3). The print is split into fixed Upper, Center and Bottom bands. The strip has a row per part: swipe sideways to pick a piece, up or down to switch rows. The active band glows on the chest. A "Full set" moment shows when all three pieces match. (The earlier free drag, pinch and twist was replaced by fixed slots, decision 17.)
 4. ✅ **Price and buy** (v0.4). €5 on each chip. Tee colour (black, cream, olive) by vertical swipe on the character, through a shirt mask in the texture. Guided order: tap the middle chip to lock each part in; after Bottom a review screen zooms in on the print and shows the order sheet (lines, credits, shipping EU / outside EU, total), with hold-to-order. Credits earned are kept on the device and used on the next order. Pricing rules from section 0b live in `src/pricing.js` with a launch/later switch, and are tested (`npm test`).
+4b. **Review polish.** The review shows the whole design, sharp: a flat, full-resolution render of the three pieces beside (or over) the zoomed 3D print, so the customer sees exactly what gets printed.
 5. **Credit loop.** After buying: the character's emote, then "+1 free graphic". Swipe up to use it yourself next time, or swipe right to send it to a friend as a link that also shows the code. Redeeming makes one graphic free in the price pill.
-6. **Text and back print.** The swipe-up drawer gets text (type, then the font is chosen by swipe). Double-tap flips to the back.
-7. **More game layer.** Daily theme, XP and unlocks, vote battles (see section 5).
-8. **Juice.** Sound, haptics, more emotes, transitions.
+6. **Front and back, and text.** Choose to design the front or the back (double-tap flips to the back, the strip then edits the back print). Needs the pricing decision in section 0b ("Front and back"). Then text in a swipe-up drawer (type, then pick the font by swipe).
+7. **Arcade look (test).** Two experiments, each switchable so they can be compared on the phone:
+   - *Live background:* behind the character, a cropped, colour-inverted copy of the picked design, changing live as you swipe.
+   - *UI style:* chips, labels, the order sheet and the hold button redrawn in a late-90s arcade style, in the spirit of futuristic racers, skate games and fighting games (bold angled type, hard edges, neon, "PRESS AND HOLD" energy). Our own artwork and type, not those games' logos, fonts or screens.
+8. **AI character (test).** First the character reacts to your choices (a piece, a full set, a colour, an order) with a line and an emote, written fresh each time so no reaction repeats. Later: chatting with the character. Needs a small server for the AI key (GitHub Pages only serves files).
+9. **More game layer.** Daily theme, XP and unlocks, vote battles (see section 5).
+10. **Juice and CRT finish.** Sound, haptics, more emotes, transitions. The final polish: the whole experience looks like playing on an old CRT screen (scanlines, slight curve and glow, colour fringing, a power-on flicker at start), with a setting to tone it down.
 
 ---
 

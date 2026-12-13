@@ -12,10 +12,13 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 2. Wear it | Swipe a bottom carousel to put graphics on the chest | ✅ v0.2 |
 | 3. Three-part designs | Mix Upper, Center and Bottom pieces of different designs; full-set moment | ✅ v0.3 |
 | 4. Price and buy | €5 per piece, tee colour, guided lock-in, review screen, hold to order | ✅ v0.4 |
-| 5. Credit loop | Gift your credit as a link with a code | next |
-| 6. Text and back print | Swipe-up drawer, double-tap for the back | |
-| 7. More game layer | Daily theme, unlocks, vote battles | |
-| 8. Juice | Sound, haptics, emotes | |
+| 4b. Review polish | The whole design, sharp, in the review | next |
+| 5. Credit loop | Gift your credit as a link with a code | |
+| 6. Front and back, and text | Design the back too (pricing to decide), then text | |
+| 7. Arcade look (test) | Live inverted-design background; late-90s arcade UI style | |
+| 8. AI character (test) | Fresh reactions to your choices, later a chat | |
+| 9. More game layer | Daily theme, unlocks, vote battles | |
+| 10. Juice and CRT finish | Sound, haptics, emotes; old CRT screen look | |
 
 ## Try it on your phone
 
