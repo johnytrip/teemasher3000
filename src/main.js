@@ -8,8 +8,18 @@ const loader = document.getElementById('loader');
 const fill = document.getElementById('loader-fill');
 const hint = document.getElementById('hint');
 
-const stage = createStage(host);
+let stage;
+try {
+  stage = createStage(host);
+} catch (err) {
+  // No WebGL (switched off, or a very old device): say so instead of hanging.
+  loader.textContent = 'This needs 3D graphics (WebGL), which this browser has switched off.';
+  throw err;
+}
 const HINT_KEY = 'tm.hint.spin';
+// Storage can be missing or throw (private mode, sandboxed frames).
+const seen = () => { try { return !!localStorage.getItem(HINT_KEY); } catch { return false; } };
+const markSeen = () => { try { localStorage.setItem(HINT_KEY, '1'); } catch { /* fine */ } };
 
 const spin = new Spin(host, {
   onSwipe: hideHint,
@@ -33,7 +43,8 @@ stage.renderer.setAnimationLoop((t) => {
   stage.renderer.render(stage.scene, stage.camera);
 });
 
-const url = `${import.meta.env.BASE_URL}models/dr-gonzo.glb`;
+// VITE_MODEL_URL lets a host that serves the model elsewhere point at it.
+const url = import.meta.env.VITE_MODEL_URL || `${import.meta.env.BASE_URL}models/dr-gonzo.glb`;
 loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
   .then((c) => {
     character = c;
@@ -44,7 +55,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
       host.classList.add('ready');
       loader.classList.add('done');
     });
-    if (!localStorage.getItem(HINT_KEY)) setTimeout(() => hint.classList.add('on'), 900);
+    if (!seen()) setTimeout(() => hint.classList.add('on'), 900);
   })
   .catch((err) => {
     console.error(err);
@@ -54,7 +65,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
 
 function hideHint() {
   hint.classList.remove('on');
-  localStorage.setItem(HINT_KEY, '1');
+  markSeen();
 }
 
 // For testing in the browser console: tee.spin.flip(), tee.spin.angle …

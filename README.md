@@ -19,9 +19,17 @@ are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Try it on your phone
 
-**Hosted:** every push to `main` deploys to GitHub Pages. Turn it on once:
-repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-The link is then `https://johnytrip.github.io/teemasher3000/`.
+**Claude artifact (private link):** https://claude.ai/artifact/TatDNQhndGrsJh71ViHhsB
+The model is uploaded to the artifact as an asset, and the build points at it:
+
+```bash
+VITE_MODEL_URL=/_blob/<asset id> npm run build
+```
+
+**GitHub Pages:** the workflow deploys every push to `main`, but Pages on a private repo
+needs a paid GitHub plan, or the repo must be public. Once either is true, set
+**Settings → Pages → Source: GitHub Actions**; the link is then
+`https://johnytrip.github.io/teemasher3000/`.
 
 **Local, same Wi-Fi:**
 
