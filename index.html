@@ -25,14 +25,22 @@
     <div class="sheet" aria-labelledby="review-title">
       <div class="grip" aria-hidden="true"></div>
       <div class="sheet-order">
-        <h2 id="review-title">Your tee</h2>
-        <ul class="lines"></ul>
-        <div class="region" role="group" aria-label="Ship to">
-          <button type="button" data-region="eu"></button>
-          <button type="button" data-region="world"></button>
+        <button class="summary" type="button" aria-expanded="false" aria-controls="order-details">
+          <span class="summary-text">
+            <span id="review-title" class="summary-title">Your tee</span>
+            <span class="summary-sub"></span>
+          </span>
+          <span class="summary-more">Details</span>
+        </button>
+        <div id="order-details" class="details" hidden>
+          <ul class="lines"></ul>
+          <div class="region" role="group" aria-label="Ship to">
+            <button type="button" data-region="eu"></button>
+            <button type="button" data-region="world"></button>
+          </div>
+          <p class="note">Outside the EU, one t-shirt per order.</p>
+          <p class="total"><span>Total</span><strong></strong></p>
         </div>
-        <p class="note">Outside the EU, one t-shirt per order.</p>
-        <p class="total"><span>Total</span><strong></strong></p>
         <button class="hold" type="button"><span class="hold-label"></span></button>
         <p class="fine">Prototype: no payment is taken.</p>
       </div>

@@ -170,13 +170,34 @@ export function drawDesign(c, id) {
 }
 
 // Draws one band of a design, clipped to that band.
+// The picture is drawn whole on a scratch layer first and the layer is then
+// clipped once: clipping each shape on its own softens the clip edge again
+// for every shape, and an outline over its fill turns lighter there.
+// The lower piece also reaches a hair over the seam, so the two soft edges
+// that meet there never let the background show through as a thin line.
+const SEAM_OVERLAP = 0.006;
+let layer = null;
+
 export function drawPiece(c, id, part) {
   const [y0, y1] = BANDS[part];
+  const top = part === PARTS[0] ? y0 : y0 - SEAM_OVERLAP;
+  const { width: W, height: H } = c.canvas;
+  if (!layer || layer.width !== W || layer.height !== H) {
+    layer = document.createElement('canvas');
+    layer.width = W; layer.height = H;
+  }
+  const l = layer.getContext('2d');
+  l.setTransform(1, 0, 0, 1, 0, 0);
+  l.clearRect(0, 0, W, H);
+  l.setTransform(c.getTransform());
+  drawDesign(l, id);
+
   c.save();
   c.beginPath();
-  c.rect(-1.05, y0, 2.1, y1 - y0);
+  c.rect(-1.05, top, 2.1, y1 - top);
   c.clip();
-  drawDesign(c, id);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(layer, 0, 0);
   c.restore();
 }
 

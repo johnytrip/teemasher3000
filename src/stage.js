@@ -59,12 +59,16 @@ export function createStage(host) {
 
   // Two camera views: the lobby (the whole character) and a close-up of the
   // print, for the order review. The camera blends between them.
+  // It glides from wherever it is to the current target, so a move can start
+  // mid-move (the review sheet growing while the camera still flies in).
   const lobby = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   const close = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
-  const look = new THREE.Vector3();
+  const from = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+  const look = new THREE.Vector3();          // where the camera looks now
   let focus = null;          // { center, size, top, bottom }
-  let blend = 0, blendTo = 0, blendFrom = 0, blendStart = 0;
+  let blend = 1, blendStart = 0;             // 0 = at `from`, 1 = at the target
   const BLEND_MS = 650;
+  const target = () => (focus ? close : lobby);
 
   let height = 1.8;
   function frame() {
@@ -87,7 +91,7 @@ export function createStage(host) {
     lobby.look.set(0, lookY, 0);
     if (focus) frameClose(tan);
     camera.updateProjectionMatrix();
-    place();
+    if (blend >= 1) place();
   }
 
   // The print, straight on, filling the band of the screen between `top`
@@ -105,8 +109,9 @@ export function createStage(host) {
 
   function place() {
     const e = blend * blend * (3 - 2 * blend);
-    camera.position.lerpVectors(lobby.pos, close.pos, e);
-    camera.lookAt(look.lerpVectors(lobby.look, close.look, e));
+    const t = target();
+    camera.position.lerpVectors(from.pos, t.pos, e);
+    camera.lookAt(look.lerpVectors(from.look, t.look, e));
   }
   window.addEventListener('resize', frame);
   frame();
@@ -117,17 +122,17 @@ export function createStage(host) {
     // Move the camera to the print (pass its focus info and the screen band
     // it should fill), or back to the lobby (null).
     focusOn(f) {
-      if (f) focus = f;
-      frame();
-      blendFrom = blend;
-      blendTo = f ? 1 : 0;
+      from.pos.copy(camera.position);
+      from.look.copy(look);
+      focus = f || null;
+      blend = 0;
       blendStart = performance.now();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { blend = blendTo; place(); }
+      frame();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { blend = 1; place(); }
     },
     update(now) {
-      if (blend === blendTo) return;
-      const t = Math.min(1, (now - blendStart) / BLEND_MS);
-      blend = blendFrom + (blendTo - blendFrom) * t;
+      if (blend >= 1) return;
+      blend = Math.min(1, (now - blendStart) / BLEND_MS);
       place();
     },
   };

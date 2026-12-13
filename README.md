@@ -12,8 +12,8 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 2. Wear it | Swipe a bottom carousel to put graphics on the chest | ✅ v0.2 |
 | 3. Three-part designs | Mix Upper, Center and Bottom pieces of different designs; full-set moment | ✅ v0.3 |
 | 4. Price and buy | €5 per piece, tee colour, guided lock-in, review screen, hold to order | ✅ v0.4 |
-| 4b. Review polish | The whole design, sharp, in the review | next |
-| 5. Credit loop | Gift your credit as a link with a code | |
+| 4b. Review polish | The whole design, sharp, on the shirt in the review | ✅ v0.4.1 |
+| 5. Credit loop | Gift your credit as a link with a code | next |
 | 6. Front and back, and text | Design the back too (pricing to decide), then text | |
 | 7. Arcade look (test) | Live inverted-design background; late-90s arcade UI style | |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | |
@@ -52,7 +52,7 @@ Open the `Network:` address it prints on your phone.
 | Swipe the strip up / down | Switch part: swipe up for the next part down (Upper → Center → Bottom), down to go back. The part's band glows on the chest. |
 | Tap a chip | Bring it to the centre and wear it |
 | Tap the middle chip | Lock that piece in and move on to the next part. Locked parts get a pink mark at the left edge. Locking Bottom opens the review. |
-| In the review | The print fills the screen and the order slides up. Pick EU or outside the EU for shipping; swipe up/down on the shirt to change its colour; **hold** the order button until it fills to order (a prototype: nothing is charged). ‹ Edit, swiping the sheet down, or the phone's back gesture returns to designing. |
+| In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. Swipe up/down on the shirt to change its colour; **hold** the order button until it fills to order (a prototype: nothing is charged). ‹ Edit, swiping the small sheet down, or the phone's back gesture returns to designing. |
 | Laptop | Click a chip (click the middle one to lock it in); click the three marks at the left edge to switch part; arrow keys ←/→ browse, ↑/↓ switch part and Enter locks in; the mouse wheel scrolls the strip; hold the mouse button (or Space) on the order button |
 
 The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"

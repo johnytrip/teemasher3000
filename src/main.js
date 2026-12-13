@@ -158,17 +158,19 @@ const review = createReview($('review'), {
     parts: Object.fromEntries(PARTS.map((p) => [p, print.slots[p] ? designById(print.slots[p]) : null])),
     colour: character?.tee?.colour.name ?? 'Black',
   }),
-  onOpen: (sheetShare) => {
+  onOpen: (band) => {
     hideHint();
+    print.setSharp(true);
     spin.locked = true;
     spin.faceFront();
     const focus = character?.decal?.userData.focus;
     // The print fills the screen above the sheet.
-    if (focus) stage.focusOn({ ...focus, top: 0.09, bottom: Math.max(0.35, 1 - sheetShare - 0.03) });
+    if (focus) stage.focusOn({ ...focus, ...band });
   },
   onClose: () => {
     spin.locked = false;
     stage.focusOn(null);
+    print.setSharp(false);
   },
   onOrdered: () => {
     tick([12, 60, 12, 60, 30]);

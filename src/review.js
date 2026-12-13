@@ -1,6 +1,9 @@
 // The order review: after the last piece is locked in, the camera moves in on
 // the print (see stage.focusOn) and this sheet slides up with the order.
 //
+// The sheet starts small (a summary and the hold button) so the design gets
+// the screen; swipe it up or tap the summary for every line of the order.
+//
 // Leaving: the back button, a swipe down on the sheet, or the phone's own
 // back gesture (the review is a history entry, #review). Ordering: hold the
 // button until it fills, so a stray tap never orders.
@@ -15,6 +18,9 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   const sheet = $('.sheet'), lines = $('.lines'), note = $('.note');
   const totalEl = $('.total strong'), hold = $('.hold'), holdLabel = $('.hold-label');
   const orderView = $('.sheet-order'), doneView = $('.sheet-done');
+  const back = $('.review-back');
+  const summary = $('.summary'), details = $('.details');
+  let expanded = false;
 
   let region = store.get('tm.region') === 'world' ? 'world' : 'eu';
   let isOpen = false;
@@ -56,7 +62,36 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     totalEl.textContent = euro(current.total);
     holdLabel.textContent = `Hold to order · ${euro(current.total)}`;
     hold.disabled = !current.ok;
+    const pieces = current.lines.filter((l) => l.kind === 'part').length;
+    $('.summary-sub').textContent =
+      `${order.colour} · ${pieces === 1 ? '1 piece' : `${pieces} pieces`} · ${REGIONS[region].name} shipping`;
+    return band();                  // the sheet's height is known only now
   }
+
+  // The screen band the print fills on the shirt: below the back button,
+  // above the sheet. The stage frames the 3D print into it.
+  function band() {
+    const H = innerHeight;
+    const sheetH = sheet.getBoundingClientRect().height;
+    const top = Math.max(0.09, (back.getBoundingClientRect().bottom + 10) / H);
+    const bottom = Math.max(top + 0.25, (H - sheetH - 22) / H);
+    return { top, bottom };
+  }
+
+  // Small sheet ↔ the whole order. The camera follows the space.
+  function expand(on) {
+    if (on === expanded) return;
+    expanded = on;
+    details.hidden = !on;
+    sheet.classList.toggle('expanded', on);
+    summary.setAttribute('aria-expanded', String(on));
+    $('.summary-more').textContent = on ? 'Less' : 'Details';
+    const b = render();
+    onOpen?.(b);
+  }
+  summary.addEventListener('click', () => expand(!expanded));
+
+  addEventListener('resize', () => { if (isOpen) onOpen?.(orderView.hidden ? band() : render()); });
 
   // ---- open / close, as a history entry so "back" works ----
   function open() {
@@ -64,14 +99,19 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     isOpen = true;
     orderView.hidden = false;
     doneView.hidden = true;
-    render();
     el.hidden = false;
     sheet.style.translate = '';
+    expanded = false;
+    details.hidden = true;
+    sheet.classList.remove('expanded');
+    summary.setAttribute('aria-expanded', 'false');
+    $('.summary-more').textContent = 'Details';
+    const b = render();
     history.pushState({ review: true }, '', '#review');
     requestAnimationFrame(() => {
       el.classList.add('on');
       document.body.classList.add('reviewing');
-      onOpen?.(sheet.getBoundingClientRect().height / innerHeight);
+      onOpen?.(b);
     });
   }
   function hide() {
@@ -94,7 +134,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   $('.review-back').addEventListener('click', close);
   $('.again').addEventListener('click', () => { close(); onAgain?.(); });
 
-  // ---- swipe the sheet down to close ----
+  // ---- swipe the sheet: up for the details, down for less, then close ----
   let drag = null;
   sheet.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
@@ -104,16 +144,20 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   });
   sheet.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    drag.dy = Math.max(0, e.clientY - drag.y);
-    sheet.style.translate = `0 ${drag.dy}px`;
+    drag.dy = e.clientY - drag.y;
+    sheet.style.translate = `0 ${drag.dy > 0 ? drag.dy : drag.dy / 4}px`;   // stiff upwards
   });
   const endDrag = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const far = drag.dy > CLOSE_DRAG;
+    const dy = drag.dy;
     drag = null;
     sheet.classList.remove('dragging');
     sheet.style.translate = '';
-    if (far) close();
+    if (dy < -30 && !orderView.hidden) expand(true);
+    else if (dy > CLOSE_DRAG) {
+      if (expanded) expand(false);
+      else close();
+    }
   };
   sheet.addEventListener('pointerup', endDrag);
   sheet.addEventListener('pointercancel', endDrag);
@@ -162,7 +206,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     addEventListener('pointerup', arm);
     addEventListener('keyup', arm);
     onOrdered?.(q);
-    onOpen?.(sheet.getBoundingClientRect().height / innerHeight);
+    onOpen?.(band());
   }
 
   return {

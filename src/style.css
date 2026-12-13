@@ -274,6 +274,38 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   background: rgba(18, 21, 28, .18);
 }
 .sheet h2 { margin: 0 0 8px; font-size: 19px; letter-spacing: -.01em; }
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.summary-text { display: grid; gap: 2px; }
+.summary-title { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.summary-sub { color: var(--ink-soft); font-size: 13px; }
+.sheet.expanded .summary-sub { display: none; }
+.summary-more {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(18, 21, 28, .07);
+  font-size: 13px;
+  font-weight: 600;
+}
+.summary-more::after { content: " ⌃"; }
+.sheet.expanded .summary-more::after { content: " ⌄"; }
+.summary:focus-visible { outline: 3px solid #2f5bff; outline-offset: 2px; border-radius: 8px; }
+.details { animation: details-in .3s ease; }
+.details[hidden] { display: none; }
+@keyframes details-in { from { opacity: 0; translate: 0 8px; } }
 .lines { list-style: none; margin: 0; padding: 0; }
 .line {
   display: flex;
@@ -395,4 +427,5 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   .hint-dot { animation: none; left: 50%; }
   #stage canvas, .hint, .loader, .rails, .rail, .rail-name, .tip,
   .sheet, .review-back, .hold::before { transition: none; }
+  .details { animation: none; }
 }

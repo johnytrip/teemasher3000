@@ -12,10 +12,11 @@ import { drawPiece, PARTS, BANDS } from './graphics.js';
 export const PRINT = {
   width: 1.45,     // print square side, as a share of shoulder width
   lift: -0.75,     // centre height: 0 = chest bone, 1 = neck bone (below 0 = lower)
-  facing: 0.25,    // how squarely a triangle must face forward to take print
+  facing: -0.2,    // how squarely a triangle must face forward to take print
 };
 
-const SIZE = 1024;   // canvas pixels
+const SIZE = 1024;   // canvas pixels while designing
+const SHARP = 2048;  // and in the order review, where the camera is close
 const MARGIN = 0.06; // transparent border, so the clamped edge never smears
 
 export function createPrint() {
@@ -25,7 +26,8 @@ export function createPrint() {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;           // the chest curves away from the camera
+  let size = SIZE;
 
   // Which design's piece sits in each fixed slot (null = empty).
   const slots = { upper: null, center: null, bottom: null };
@@ -33,15 +35,15 @@ export function createPrint() {
   let glow = null;          // {part, start}: outline of the part being chosen
   let dirty = true;
 
-  const half = (SIZE * (1 - MARGIN * 2)) / 2;   // unit box -1..1 → canvas
 
   // 0.82 → overshoot → 1 in 300 ms.
   const popScale = (t) => 0.82 + 0.18 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
 
   function draw(now) {
-    ctx.clearRect(0, 0, SIZE, SIZE);
+    ctx.clearRect(0, 0, size, size);
     ctx.save();
-    ctx.translate(SIZE / 2, SIZE / 2);
+    ctx.translate(size / 2, size / 2);
+    const half = (size * (1 - MARGIN * 2)) / 2;   // unit box -1..1 → canvas
     ctx.scale(half, half);
     for (const part of PARTS) {
       const id = slots[part];
@@ -94,6 +96,14 @@ export function createPrint() {
     },
     pop(part) {
       if (slots[part]) pops[part] = performance.now();
+      dirty = true;
+    },
+    // Twice the pixels for the close-up review; back to normal for designing.
+    setSharp(on) {
+      const want = on ? SHARP : SIZE;
+      if (want === size) return;
+      size = canvas.width = canvas.height = want;
+      texture.dispose();            // a new size needs a new GPU texture
       dirty = true;
     },
     highlight(part) {
