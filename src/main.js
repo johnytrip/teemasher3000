@@ -10,6 +10,7 @@ import { redeem, REDEEM_MESSAGES } from './gift.js';
 import { PARTS, PART_NAMES, designById, artBox } from './graphics.js';
 import { PRICES, euro } from './pricing.js';
 import { createLook } from './look.js';
+import { addProps } from './props.js';
 import '@fontsource/press-start-2p/latin-400.css';   // the pixel fonts (SIL OFL)
 import '@fontsource/vt323/latin-400.css';
 
@@ -94,6 +95,7 @@ stage.renderer.setAnimationLoop((t) => {
   if (character) {
     character.mixer.update(dt);
     character.root.rotation.y = spin.angle;
+    character.props.update(dt);
   }
   stage.render();
 });
@@ -439,6 +441,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     character = c;
     stage.scene.add(c.root);
     stage.setCharacterHeight(HEIGHT);
+    c.props = addProps(c, stage.scene);
     if (c.body) {
       c.decals = {
         front: createPrintDecal(c.body, prints.front.texture, c.root, 'front'),

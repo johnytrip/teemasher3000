@@ -24,7 +24,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 7e. Polish pass | Rotation fix; double-tap turns round; one pixel style in the room's colours, round chips, depth; Room on/off | ✅ v0.7.4 |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | next |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
-| 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | |
+| 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Sound, haptics, emotes; old CRT screen look | |
 
 ## Try it on your phone
@@ -96,13 +96,16 @@ src/ui/                 the kit's pieces the page uses, at 3x (made by scripts/p
 src/room/env.jpg        the mood photo as a light map (made by scripts/room/build_env.py)
 src/look.js             the Room switch: the 3D room or a plain colour, remembered on the device
 src/depth.js            depth of field: the room goes soft behind the character (room only)
+src/props.js            what he holds: the cigarette (ember, smoke) and the old leather suitcase
+src/props/              the gonzo logo for the suitcase, as an alpha mask (made by scripts/props/)
 public/models/          the optimized model the app loads (3.2 MB)
 assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo,
                         designs/ the artwork as delivered (A4 pages, 300 dpi)
-scripts/optimize-model.mjs   source model → optimized model
+scripts/optimize-model.mjs   source model → optimized model (and takes out the model's own props)
 scripts/pixel-ui/        the pixel-art UI kit (build_pixel_ui_kit.py) and build_ui.py, which writes src/ui/
 scripts/room/            build_env.py: the mood photo → src/room/env.jpg
 scripts/designs/         build_designs.py: the artwork pages → src/designs/
+scripts/props/           build_logo.py: the gonzo logo → src/props/gonzo-logo.png
 ```
 
 ## Updating the character
@@ -113,9 +116,11 @@ Put the new export in `assets-src/` and run:
 npm run model -- assets-src/your-model.glb public/models/dr-gonzo.glb
 ```
 
-This fixes mislabelled textures, compresses the mesh (meshopt) and converts textures
-to WebP at 2048 px max. The app plays the first animation whose name contains
-`idle` (the current one is `Idle_A`).
+This fixes mislabelled textures, takes out what the model holds in its hands (the app
+gives him his own cigarette and suitcase, `src/props.js`), compresses the mesh (meshopt)
+and converts textures to WebP at 2048 px max. The app plays the first animation whose
+name contains `idle` (the current one is `Idle_A`). A new export whose hands hold
+nothing loses nothing: only triangles on a hand's bones that are not skin go.
 
 ## Adding a design
 
