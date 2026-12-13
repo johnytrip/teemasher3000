@@ -22,6 +22,7 @@ export const COLOURS = [
 // hip triangles are charcoal down to y ≈ -0.02 and blue denim below -0.03.
 const SHIRT_BONES = /^(spine_0[123]|clavicle_[lr]|upperarm_[lr]|neck_01|pelvis|thigh_[lr])$/;
 const HIP_BONES = /^(pelvis|thigh_[lr])$/;
+const SLEEVE_BONES = /^(clavicle_[lr]|upperarm_[lr])$/;
 const HEM_CUT = -0.03;
 const MASK_SIZE = 2048;
 
@@ -59,6 +60,10 @@ export function createTeeColour(body) {
   const bones = body.skeleton.bones;
   const shirtBone = bones.map((b) => SHIRT_BONES.test(b.name));
   const hipBone = bones.map((b) => HIP_BONES.test(b.name));
+  const sleeveBone = bones.map((b) => SLEEVE_BONES.test(b.name));
+  // Which vertices are shirt, for the print's layout (print.js):
+  // 1 = the shirt's body, 2 = a sleeve.
+  const shirt = new Uint8Array(geo.attributes.position.count);
   const pos = geo.attributes.position;
   const triCount = index ? index.count / 3 : geo.attributes.position.count / 3;
   const at = (t, c) => (index ? index.getX(t * 3 + c) : t * 3 + c);
@@ -92,6 +97,7 @@ export function createTeeColour(body) {
       const y = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
       if (y < HEM_CUT || col[2] - col[0] > 0.07) continue;   // shorts, or blue denim
     }
+    for (const i of [a, b, c]) shirt[i] = sleeveBone[dominant(i)] ? 2 : 1;
     if (lums.length < 20000) lums.push(0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2]);
     m.moveTo(u0 * MASK_SIZE, v0 * MASK_SIZE);
     m.lineTo(u1 * MASK_SIZE, v1 * MASK_SIZE);
@@ -177,5 +183,6 @@ uniform float uTeeRef;`)
     },
     maskCanvas: mask,
     shirtLightness: ref,
+    shirt,
   };
 }

@@ -179,7 +179,7 @@ light levels for the lobby and the review are `LEVELS` at the top of `src/room.j
 ## Tuning the feel
 
 - `src/spin.js`: `OMEGA` sets how fast it lands, `LEAD` how far a flick carries, `DEAD_ZONE` how far a finger must move before a touch counts as a swipe.
-- `src/print.js`: `PRINT` sets the print area: `width` (share of shoulder width), `lift` (height between the chest and neck bones; below 0 is lower) and `facing` (how squarely a surface must face forward to take print).
+- `src/print.js`: `PRINT` sets the print area. It is measured on the shirt: the art is centred between collar and hem and across the shirt, `fill` caps its height (share of the shirt, collar to hem) and `fillWidth` its width (times the shirt's middle panel). Front and back take the same size. `facing` says how squarely a surface must face forward to take print. `width` and `lift` only place it from the skeleton when the shirt can't be measured.
 - `src/carousel.js`: `CHIP` and `GAP` set the chip size and spacing.
 - `src/stage.js`: `FRAME` sets where the head and feet sit on screen. The bottom 30 % is kept free for the thumb-zone controls of step 2. `BLEND_MS` sets how long the camera takes to move to the print for the review.
 - `src/tee.js`: `COLOURS` lists the tee colours. `SHIRT_BONES` and `HEM_CUT` decide which part of the model counts as shirt; they are measured for this model and need checking if the character changes.

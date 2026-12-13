@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createStage } from './stage.js';
 import { loadCharacter, HEIGHT } from './character.js';
 import { Spin } from './spin.js';
-import { createPrint, createPrintDecal, PRINT_SPAN } from './print.js';
+import { createPrint, createPrintDecal, printLayout, PRINT_SPAN } from './print.js';
 import { createPartPicker } from './parts.js';
 import { createTeeColour } from './tee.js';
 import { createReview } from './review.js';
@@ -488,12 +488,14 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     c.props = addProps(c, stage.scene);
     c.head = c.model.getObjectByName('head');
     if (c.body) {
+      // The tee first: it finds the shirt, which the print is measured on.
+      c.tee = createTeeColour(c.body);
+      const layout = printLayout(c.body, c.root, c.tee?.shirt);
       c.decals = {
-        front: createPrintDecal(c.body, prints.front.texture, c.root, 'front'),
-        back: createPrintDecal(c.body, prints.back.texture, c.root, 'back'),
+        front: createPrintDecal(c.body, prints.front.texture, c.root, 'front', layout),
+        back: createPrintDecal(c.body, prints.back.texture, c.root, 'back', layout),
       };
       c.decals.back.visible = false;
-      c.tee = createTeeColour(c.body);
     }
     fill.style.width = '100%';
     requestAnimationFrame(() => {
