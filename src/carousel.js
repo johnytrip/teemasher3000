@@ -48,9 +48,36 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle } = 
     }
   }
 
+  // Scrolls by its own animation: some browsers (Safari) ignore or undo a
+  // smooth scrollTo() on a snapping scroller. Snap is off while it runs.
+  let anim = 0;
+  function stopAnim() {
+    if (!anim) return;
+    cancelAnimationFrame(anim);
+    anim = 0;
+    rail.style.scrollSnapType = '';
+  }
   function go(i, smooth = true) {
     i = Math.max(0, Math.min(items.length - 1, i));
-    rail.scrollTo({ left: i * STEP, behavior: smooth ? 'smooth' : 'instant' });
+    stopAnim();
+    const from = rail.scrollLeft, to = i * STEP;
+    if (!smooth || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      rail.scrollLeft = to;
+      return;
+    }
+    rail.style.scrollSnapType = 'none';
+    const start = performance.now(), ms = Math.min(420, 160 + Math.abs(to - from) * 0.6);
+    const stepAnim = (now) => {
+      const t = Math.min(1, (now - start) / ms);
+      rail.scrollLeft = from + (to - from) * (1 - (1 - t) ** 3);
+      if (t < 1) anim = requestAnimationFrame(stepAnim);
+      else { anim = 0; rail.style.scrollSnapType = ''; }
+    };
+    anim = requestAnimationFrame(stepAnim);
+  }
+  // A finger or wheel takes over from the animation at once.
+  for (const ev of ['pointerdown', 'touchstart', 'wheel']) {
+    rail.addEventListener(ev, stopAnim, { passive: true });
   }
 
   rail.addEventListener('scroll', () => {
