@@ -30,10 +30,64 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 15 | Choosing a part | **Swipe up or down on the strip.** It has three rows; sideways browses, vertical switches rows (scroll-style: swipe up moves down the list). |
 | 16 | Mixing | **Free mix, plus a set bonus** when all three pieces come from one design. |
 | 17 | Placement | **Fixed slots.** Pieces always sit in their band; no dragging or resizing. |
+| 18 | Prices | **Tee €20, hoodie €40, each design part €5.** Started at €15 / €35; raised €5 to cover the launch credit loop (decision 20). |
+| 19 | Credits | **Each order earns 1 credit = one free part.** A full set (all three parts from one design) earns **+1**. Up to **2 credits per order**, and at least one part is always paid. |
+| 20 | Credit loop | **Launch: allowed.** A full-set order paid with 2 credits still earns 2 credits, so regulars pay €25 for a full-set tee. **Later:** orders that use any credit earn nothing. |
+| 21 | Gifting | **Both sides win.** The friend gets 1 free part on their first order; the giver gets their credit back when the friend buys. |
+| 22 | Artist pay | **Reduced share on free parts.** The full share on paid parts. *Percentages open.* |
+| 23 | Price display | **On the chips.** Each chip shows its €5; the total appears at the buy moment. |
+| 24 | Garment | **Swipe up/down on the character** switches tee ↔ hoodie. Sideways still spins. |
 
 **Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
 
 ---
+
+## 0b. Pricing and the game loop
+
+The money rules and the gestures are one system: every gesture that changes the shirt also changes the price, and every purchase feeds the next visit.
+
+### Price of one order
+
+| What | Tee | Hoodie |
+|---|---|---|
+| Garment | €20 | €40 |
+| + each filled part (Upper, Center, Bottom) | €5 | €5 |
+| Full three-part design | **€35** | **€55** |
+| … with 2 credits (the most per order) | €25 | €45 |
+| One part only | €25 | €45 (credits can't make the only part free) |
+
+An empty slot costs nothing, so a cheaper shirt is always one swipe away.
+
+### Credits (one credit = one free part, €5)
+
+| Event | Credits |
+|---|---|
+| Any order | +1 |
+| The order is a full set (all three parts from one design) | +1 more |
+| A friend redeems your gift link and buys | your gifted credit comes back |
+| Your friend's first order | 1 free part for them |
+| Using credits | at most 2 per order, at least one part paid |
+
+**Launch phase:** credits used and credits earned don't affect each other, so the loop is open on purpose (decision 20). The €5 garment increase pays for it.
+**Later phase:** an order that uses any credit earns none, and referrals become the main source of credits.
+The phase is one setting in the code, so the switch needs no redesign.
+
+### How it maps onto gestures
+
+| Moment | Gesture | Money shown |
+|---|---|---|
+| Browsing pieces | swipe the strip sideways | each chip shows €5; the empty chip shows nothing |
+| Switching part | swipe the strip up/down | none |
+| Switching garment | swipe up/down on the character | the change shows in the total at the buy moment |
+| Spinning, flipping | swipe sideways, double-tap on the character | none |
+| Buying | *to decide (step 4)*: e.g. hold the character; a ring fills on the floor, then a receipt card | the full total, with credit lines, before paying (EU rules) |
+| After buying | the character celebrates; "+1 free part" (+1 for a full set); swipe up to keep, swipe right to gift as a link with a code | credits earned |
+
+### Open
+
+- The artist's share on paid parts, and the reduced share on free parts.
+- A hoodie model: ideally the same character and skeleton in a hoodie, so the switch can be an outfit-change animation.
+- Check the unit cost: at €25 for a full-set tee (the launch loop), what remains after garment, printing, shipping and artist pay?
 
 ## 1. What the current prototype is
 
@@ -87,7 +141,7 @@ The top area is for viewing only.
 1. ✅ **Lobby stage** (v0.1). Full-screen portrait stage with your new rigged model playing its idle animation. Podium or floor shadow, swipe-to-spin with inertia, snap to front. Load the model as a real `.glb` file and update three.js. No panels yet.
 2. ✅ **Wear it** (v0.2). A bottom carousel of the 6 graphics. Swipe to browse, and the centred one goes on the chest live. Delete the 2D Print panel. The print is projected from the idle pose onto the shirt's own triangles, keeps their skin weights, and bends with the body.
 3. ✅ **Three-part designs** (v0.3). The print is split into fixed Upper, Center and Bottom bands. The strip has a row per part: swipe sideways to pick a piece, up or down to switch rows. The active band glows on the chest. A "Full set" moment shows when all three pieces match. (The earlier free drag, pinch and twist was replaced by fixed slots, decision 17.)
-4. **Hold gestures and price.** Long-press to pick up or delete. A small price pill (base tee + graphics) with hold-to-buy. Save the outfit into swipeable "slots".
+4. **Price and buy.** €5 on each chip; tee ↔ hoodie by vertical swipe on the character; a buy gesture that ends in a receipt card with the full total and credit lines. Pricing rules from section 0b live in one module with a launch/later switch.
 5. **Credit loop.** After buying: the character's emote, then "+1 free graphic". Swipe up to use it yourself next time, or swipe right to send it to a friend as a link that also shows the code. Redeeming makes one graphic free in the price pill.
 6. **Text and back print.** The swipe-up drawer gets text (type, then the font is chosen by swipe). Double-tap flips to the back.
 7. **More game layer.** Daily theme, XP and unlocks, vote battles (see section 5).
