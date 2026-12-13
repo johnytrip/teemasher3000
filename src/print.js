@@ -130,10 +130,6 @@ export function createPrint() {
 // The print on one side of the shirt: 'front' (the chest) or 'back'. The
 // back is the same square seen from behind, so its picture is mirrored in x:
 // a design reads the right way round on both sides.
-export function createChestDecal(body, texture, space) {
-  return createPrintDecal(body, texture, space, 'front');
-}
-
 export function createPrintDecal(body, texture, space, which = 'front') {
   const back = which === 'back';
   const dir = back ? -1 : 1;

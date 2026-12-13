@@ -492,7 +492,6 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
         front: createPrintDecal(c.body, prints.front.texture, c.root, 'front'),
         back: createPrintDecal(c.body, prints.back.texture, c.root, 'back'),
       };
-      c.decal = c.decals.front;
       c.decals.back.visible = false;
       c.tee = createTeeColour(c.body);
     }

@@ -165,6 +165,31 @@ export function createStage(host) {
   new ResizeObserver(frame).observe(host);
   frame();
 
+  // A frame-rate guard: a phone that can't keep up (the room and its lens
+  // cost the most) draws fewer pixels. When most frames of the last ~2 s
+  // took longer than 24 ms, the pixel ratio steps down (2 → 1.5 → 1.25 → 1).
+  // It never steps back up, so it can't flicker between two; a reload
+  // starts from the top again. The first seconds (loading) don't count.
+  const STEPS = [2, 1.5, 1.25, 1];
+  let ratio = renderer.getPixelRatio();
+  let last = 0, frames = 0, slow = 0, warm = 0;
+  function pace(now) {
+    const ms = now - last;
+    last = now;
+    if (ms <= 0 || ms > 1000) return;           // a hidden tab, or a long hitch
+    if ((warm += ms) < 3000) return;
+    frames++;
+    if (ms > 24) slow++;
+    if (frames < 90) return;
+    const lower = STEPS.find((r) => r < ratio);
+    if (slow > frames * 0.6 && lower) {
+      ratio = lower;
+      renderer.setPixelRatio(ratio);
+      frame();
+    }
+    frames = slow = 0;
+  }
+
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
@@ -192,7 +217,9 @@ export function createStage(host) {
       if (inRoom()) lens.render(scene, camera, camera.position.distanceTo(look) + 0.25);
       else renderer.render(scene, camera);
     },
+    get pixelRatio() { return ratio; },
     update(now) {
+      pace(now);
       if (host.clientWidth !== sizeW || host.clientHeight !== sizeH) frame();
       if (blend >= 1) return;
       blend = Math.min(1, (now - blendStart) / BLEND_MS);

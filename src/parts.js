@@ -66,7 +66,6 @@ export function createPartPicker(host, { initial, startPart = 'upper', onPiece, 
     const from = PARTS.indexOf(active), to = PARTS.indexOf(part);
     PARTS.forEach((p, i) => {
       const el = rows[p].el;
-      el.classList.toggle('active', p === part);
       el.classList.toggle('above', i < to);
       el.classList.toggle('below', i > to);
       el.inert = p !== part;

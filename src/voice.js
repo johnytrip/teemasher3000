@@ -125,7 +125,7 @@ export function createVoice(el, live, { url, store, look, onLine }) {
   // it); else above his head; else, when his head is off the screen (as in
   // the review), at the top with no tail. (x, y): the middle of his face,
   // r: the head's radius, in CSS pixels.
-  let side = '', maxW = 0;
+  let side = '', maxW = 0, lastAt = '', lastTail = '';
   function place(x, y, r) {
     if (!showing) return;
     const vw = innerWidth, vh = innerHeight;
@@ -156,8 +156,10 @@ export function createVoice(el, live, { url, store, look, onLine }) {
       tail = 0;
     }
     const along = where === 'above' ? size.w : size.h;
-    el.style.translate = `${Math.round(left)}px ${Math.round(tp)}px`;
-    el.style.setProperty('--tail', `${Math.round(Math.min(Math.max(tail, 21), along - 21))}px`);
+    const at = `${Math.round(left)}px ${Math.round(tp)}px`;
+    const t = `${Math.round(Math.min(Math.max(tail, 21), along - 21))}px`;
+    if (at !== lastAt) { el.style.translate = at; lastAt = at; }     // only when it moved
+    if (t !== lastTail) { el.style.setProperty('--tail', t); lastTail = t; }
   }
 
   function load() {

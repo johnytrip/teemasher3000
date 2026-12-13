@@ -23,6 +23,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 7d. The real designs | The artists' three designs (3 × 3 pieces), stacked as layers | ✅ v0.7.3 |
 | 7e. Polish pass | Rotation fix; double-tap turns round; one pixel style in the room's colours, round chips, depth; Room on/off | ✅ v0.7.4 |
 | 8. AI character (test) | He reacts to your choices in a speech bubble, a new line every time (needs the voice server, `worker/`); later a chat | ✅ v0.8 |
+| 8b. Smoothness | Slow phones draw fewer pixels instead of stuttering; three.js cached apart from the game; dead code out | ✅ v0.8.1 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; sound, emotes next | part |
