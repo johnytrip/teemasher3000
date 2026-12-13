@@ -1,6 +1,8 @@
-// The lobby: renderer, camera, light and a floor that only shows shadow.
+// The lobby: renderer, camera, light, and either a floor that only shows
+// shadow on the page's plain colour, or the room (room.js).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createRoom } from './room.js';
 
 // Where the character sits on screen, as fractions of the height from the
 // top. The bottom ~30 % stays free for the thumb-zone controls of step 2.
@@ -17,7 +19,8 @@ export function createStage(host) {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const studio = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = studio;
   scene.environmentIntensity = 0.55;
   pmrem.dispose();
 
@@ -39,7 +42,7 @@ export function createStage(host) {
   const rim = new THREE.DirectionalLight(0xdfe9ff, 1.4);
   rim.position.set(2.2, 2.6, -3);
   scene.add(rim);
-  // A second rim from the other side, only in the arcade mood (setMood).
+  // A second rim from the other side (arcade style and the room, setLook).
   const rim2 = new THREE.DirectionalLight(0xf4692c, 0);
   rim2.position.set(-2.4, 2.2, -2.6);
   scene.add(rim2);
@@ -71,6 +74,7 @@ export function createStage(host) {
   const from = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   const look = new THREE.Vector3();          // where the camera looks now
   let focus = null;          // { center, size, top, bottom }
+  let lit = 0, litFrom = 0;  // the light, 0 = lobby, 1 = review (the room brightens the print)
   let blend = 1, blendStart = 0;             // 0 = at `from`, 1 = at the target
   const BLEND_MS = 650;
   const target = () => (focus ? close : lobby);
@@ -117,6 +121,43 @@ export function createStage(host) {
     const t = target();
     camera.position.lerpVectors(from.pos, t.pos, e);
     camera.lookAt(look.lerpVectors(from.look, t.look, e));
+    lit = litFrom + ((focus ? 1 : 0) - litFrom) * e;
+    if (inRoom()) light();
+  }
+
+  // ---------- the look: the UI style sets the rim colours on the plain
+  // background; the room brings its own light ----------
+  let ui = 'clean', bg = 'plain', room = null;
+  const inRoom = () => bg === 'room';
+  function setLook(next) {
+    ui = next.ui ?? ui;
+    bg = next.bg ?? bg;
+    if (inRoom() && !room) {
+      room = createRoom(renderer, { onEnv: () => inRoom() && (scene.environment = room.env) });
+      scene.add(room.group);
+    }
+    const on = inRoom();
+    if (room) room.group.visible = on;
+    // The room brings its whole light rig, and its floor takes the shadows.
+    for (const o of [hemi, key, rim, rim2, floor]) o.visible = !on;
+    scene.fog = on ? room.fog : null;
+    scene.background = on ? room.background : null;
+    scene.environment = on && room.env ? room.env : studio;
+    scene.environmentIntensity = on ? 0.35 : 0.55;
+    light();
+  }
+  function light() {
+    if (inRoom()) { room.setLevel(lit); return; }
+    // 'clean': the light studio. 'arcade': rim lights in the pixel kit's
+    // sky blue and orange, so the character stands out on the dark navy.
+    const arcade = ui === 'arcade';
+    key.intensity = 2.2;
+    rim.color.set(arcade ? 0x1fb4f1 : 0xdfe9ff);
+    rim.intensity = arcade ? 3 : 1.4;
+    rim2.color.set(0xf4692c);
+    rim2.intensity = arcade ? 1.6 : 0;
+    hemi.groundColor.set(arcade ? 0x2e6891 : 0xb8c0cc);
+    floor.material.opacity = arcade ? 0.3 : 0.13;
   }
   window.addEventListener('resize', frame);
   frame();
@@ -124,22 +165,15 @@ export function createStage(host) {
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
-    // 'clean': the light studio. 'arcade': rim lights in the pixel kit's
-    // sky blue and orange, so the character stands out on the dark navy.
-    setMood(mood) {
-      const arcade = mood === 'arcade';
-      rim.color.set(arcade ? 0x1fb4f1 : 0xdfe9ff);
-      rim.intensity = arcade ? 3 : 1.4;
-      rim2.color.set(0xf4692c);
-      rim2.intensity = arcade ? 1.6 : 0;
-      hemi.groundColor.set(arcade ? 0x2e6891 : 0xb8c0cc);
-      floor.material.opacity = arcade ? 0.3 : 0.13;
-    },
+    // { ui: 'clean' | 'arcade', bg: 'room' | 'plain' } (see look.js)
+    setLook,
+    get room() { return room; },
     // Move the camera to the print (pass its focus info and the screen band
     // it should fill), or back to the lobby (null).
     focusOn(f) {
       from.pos.copy(camera.position);
       from.look.copy(look);
+      litFrom = lit;
       focus = f || null;
       blend = 0;
       blendStart = performance.now();

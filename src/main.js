@@ -64,8 +64,8 @@ const spin = new Spin(host, {
   },
 });
 
-// Step 7 test switch: the clean or the arcade style.
-const look = createLook($('look'), { store, onChange: (s) => stage.setMood(s.ui) });
+// Test switch: the clean or the arcade style, the room or a plain background.
+const look = createLook($('look'), { store, onChange: (s) => stage.setLook(s) });
 
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
 document.addEventListener('gesturestart', (e) => e.preventDefault());

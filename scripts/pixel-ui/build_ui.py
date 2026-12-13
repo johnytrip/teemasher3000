@@ -27,8 +27,6 @@ import build_pixel_ui_kit as kit  # noqa: E402
 OUT = os.path.join(HERE, "..", "..", "src", "ui")
 SCALE = 3
 
-TEE = {"black": "#2e3434", "cream": "#ece3cf", "olive": "#4b5532"}
-
 
 # ---------- extra pieces, in the kit's style ----------
 
@@ -194,8 +192,6 @@ def pieces():
     items["button"], _ = button(18)
     items["button-small"], _ = button(16)
     items["button-dark"], _ = button(16, base="slot", hi="panel_hi", dk="panel_lo", ring="frame")
-    for name, hex_str in TEE.items():
-        items[f"swatch-{name}"] = kit.swatch(hex_str)[0]
     return items
 
 

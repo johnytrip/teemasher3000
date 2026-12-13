@@ -19,6 +19,8 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 6. Front and back | After the front, "Add a back? +€15"; the back's three pieces; both sides in the review | ✅ v0.6 |
 | 7. Arcade look (test) | A Test button switches the style: clean or late-90s arcade (the live background was tried and dropped) | ✅ v0.7 |
 | 7b. Pixel arcade style | The arcade style redrawn from the pixel-art UI kit | ✅ v0.7.1 |
+| 7c. The room | A 3D room after the mood photo behind the character: green window light, a magenta pool, film grain | ✅ v0.7.2 |
+| 7d. Your designs | The artists' own three designs (3 × 3 pieces) on the shirt | next |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | next |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | |
@@ -61,7 +63,7 @@ Open the `Network:` address it prints on your phone.
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
-| Test button (top right) | Switches the style between Clean and Arcade (pixel art from the UI kit), to compare them (or open the page with `?ui=arcade`). |
+| Test button (top right) | Switches the style between Clean and Arcade (pixel art from the UI kit), and the background between the Room and a plain colour, to compare them (or open the page with `?ui=arcade`, `?bg=plain`). |
 
 The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"
 tip once, until the first lock. Credits, gifts sent and gift codes used are kept in the browser
@@ -74,7 +76,8 @@ link in a private window or on another phone (your own link is recognised as you
 ```
 index.html              the page: stage, loader, first-run hint
 src/main.js             start-up and the render loop
-src/stage.js            renderer, camera framing, lights, floor shadow
+src/stage.js            renderer, camera framing, lights, floor shadow; the room or a plain background
+src/room.js             the 3D room after the mood photo: walls, window, bench, typewriter, its light
 src/character.js        loads the rigged model, scales it, plays the idle loop
 src/spin.js             swipe / inertia / snap / double-tap / face front or back
 src/print.js            print canvas (three bands) + the projected print mesh, front or back
@@ -89,11 +92,13 @@ test/                   tests for the pricing rules and gift codes
 src/style.css           minimal look (the clean style)
 src/arcade.css          the arcade test style (body.ui-arcade): pixel art from the UI kit
 src/ui/                 the kit's pieces the page uses, at 3x (made by scripts/pixel-ui/build_ui.py)
-src/look.js             the Test switch: clean or arcade, remembered on the device
+src/room/env.jpg        the mood photo as a light map (made by scripts/room/build_env.py)
+src/look.js             the Test switch: clean or arcade, room or plain, remembered on the device
 public/models/          the optimized model the app loads (3.2 MB)
-assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo
+assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo
 scripts/optimize-model.mjs   source model → optimized model
 scripts/pixel-ui/        the pixel-art UI kit (build_pixel_ui_kit.py) and build_ui.py, which writes src/ui/
+scripts/room/            build_env.py: the mood photo → src/room/env.jpg
 ```
 
 ## Updating the character
@@ -129,6 +134,19 @@ python3 scripts/pixel-ui/build_ui.py
 It needs Python with `pillow` and `numpy` (`pip3 install pillow numpy`), and writes the
 pieces to `src/ui/` at 3x. One kit pixel is 3 CSS pixels on the page; panels are 9-slice
 border-images, with the slice sizes noted in `src/arcade.css`.
+
+## The room (background)
+
+The room is built in `src/room.js` from simple shapes and seeded canvas textures; the
+mood photo (`assets-src/room/reference.png`) only lights it, as an environment map. After
+changing the photo, run:
+
+```bash
+python3 scripts/room/build_env.py
+```
+
+It mirrors the photo into a small seamless panorama and writes `src/room/env.jpg`. The
+light levels for the lobby and the review are `LEVELS` at the top of `src/room.js`.
 
 ## Tuning the feel
 

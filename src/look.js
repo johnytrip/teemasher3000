@@ -1,10 +1,13 @@
-// Step 7 test switch, to compare looks on the phone:
+// Test switch, to compare looks on the phone:
 //   ui: 'clean' (the minimal style) or 'arcade' (pixel art from the UI kit, see arcade.css)
-// Set with the small Test button in the lobby, or in the address: ?ui=arcade.
-// The choice is remembered on the device. (A live background, the design
-// zoomed in and inverted, was tried here and dropped.)
-export const LOOKS = { ui: ['clean', 'arcade'] };
-const KEY = { ui: 'tm.look.ui' };
+//   bg: 'room' (the 3D room after the mood photo, see room.js) or 'plain'
+// Set with the small Test button in the lobby, or in the address:
+// ?ui=arcade, ?bg=plain. The choice is remembered on the device. The first
+// value of each is the default. (A live background, the design zoomed in and
+// inverted, was tried in step 7 and dropped.)
+export const LOOKS = { ui: ['clean', 'arcade'], bg: ['room', 'plain'] };
+const KEY = { ui: 'tm.look.ui', bg: 'tm.look.bg' };
+const THEME = { room: '#07100b', arcade: '#141d2b', clean: '#eceef2' };
 
 export function createLook(el, { store, onChange }) {
   const q = new URLSearchParams(location.search);
@@ -15,9 +18,10 @@ export function createLook(el, { store, onChange }) {
     const v = store.get(KEY[k]);
     state[k] = LOOKS[k].includes(v) ? v : LOOKS[k][0];
   }
-  if (q.has('ui')) {
+  const asked = Object.keys(LOOKS).filter((k) => q.has(k));
+  if (asked.length) {
     const url = new URL(location.href);
-    url.searchParams.delete('ui');
+    for (const k of asked) url.searchParams.delete(k);
     history.replaceState(history.state, '', url);
   }
 
@@ -31,7 +35,7 @@ export function createLook(el, { store, onChange }) {
     }
     for (const b of buttons) b.setAttribute('aria-pressed', String(state[b.dataset.look] === b.dataset.value));
     document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', state.ui === 'arcade' ? '#141d2b' : '#eceef2');
+      ?.setAttribute('content', THEME[state.bg === 'room' ? 'room' : state.ui]);
     onChange?.({ ...state });
   }
 
