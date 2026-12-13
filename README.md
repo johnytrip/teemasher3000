@@ -18,6 +18,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 5c. Review touches | Tap the print: review ↔ editing; sheet swipe vs hold fixed; tee info; three designs per part | ✅ v0.5.2 |
 | 6. Front and back | After the front, "Add a back? +€15"; the back's three pieces; both sides in the review | ✅ v0.6 |
 | 7. Arcade look (test) | A Test button switches the style: clean or late-90s arcade (the live background was tried and dropped) | ✅ v0.7 |
+| 7b. Pixel arcade style | The arcade style redrawn from the pixel-art UI kit | ✅ v0.7.1 |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | next |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | |
@@ -60,7 +61,7 @@ Open the `Network:` address it prints on your phone.
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
-| Test button (top right) | Switches the style between Clean and Arcade, to compare them (or open the page with `?ui=arcade`). |
+| Test button (top right) | Switches the style between Clean and Arcade (pixel art from the UI kit), to compare them (or open the page with `?ui=arcade`). |
 
 The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"
 tip once, until the first lock. Credits, gifts sent and gift codes used are kept in the browser
@@ -86,11 +87,13 @@ src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, test
 src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
 test/                   tests for the pricing rules and gift codes
 src/style.css           minimal look (the clean style)
-src/arcade.css          the arcade test style (body.ui-arcade)
+src/arcade.css          the arcade test style (body.ui-arcade): pixel art from the UI kit
+src/ui/                 the kit's pieces the page uses, at 3x (made by scripts/pixel-ui/build_ui.py)
 src/look.js             the Test switch: clean or arcade, remembered on the device
 public/models/          the optimized model the app loads (3.2 MB)
 assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo
 scripts/optimize-model.mjs   source model → optimized model
+scripts/pixel-ui/        the pixel-art UI kit (build_pixel_ui_kit.py) and build_ui.py, which writes src/ui/
 ```
 
 ## Updating the character
@@ -113,6 +116,19 @@ the same two connectors across the cuts: a neck 0.36 wide from y -0.45 to -0.22,
 0.68 wide from y 0.22 to 0.45. See `src/graphics.js`.
 
 Each part offers exactly three designs (`DESIGNS` in `src/graphics.js`), with no empty option, so every tee is a full three-part print. Swapping a placeholder for a real design means replacing an entry there.
+
+## The pixel UI kit (arcade style)
+
+The arcade style's art comes from `scripts/pixel-ui/build_pixel_ui_kit.py`. To change it,
+edit the kit (or the extra pieces in `build_ui.py`), then run:
+
+```bash
+python3 scripts/pixel-ui/build_ui.py
+```
+
+It needs Python with `pillow` and `numpy` (`pip3 install pillow numpy`), and writes the
+pieces to `src/ui/` at 3x. One kit pixel is 3 CSS pixels on the page; panels are 9-slice
+border-images, with the slice sizes noted in `src/arcade.css`.
 
 ## Tuning the feel
 

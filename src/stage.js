@@ -40,7 +40,7 @@ export function createStage(host) {
   rim.position.set(2.2, 2.6, -3);
   scene.add(rim);
   // A second rim from the other side, only in the arcade mood (setMood).
-  const rim2 = new THREE.DirectionalLight(0xff2bd6, 0);
+  const rim2 = new THREE.DirectionalLight(0xf4692c, 0);
   rim2.position.set(-2.4, 2.2, -2.6);
   scene.add(rim2);
 
@@ -124,14 +124,15 @@ export function createStage(host) {
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
-    // 'clean': the light studio. 'arcade': cyan and magenta rim lights, so
-    // the character stands out on a dark or busy background.
+    // 'clean': the light studio. 'arcade': rim lights in the pixel kit's
+    // sky blue and orange, so the character stands out on the dark navy.
     setMood(mood) {
       const arcade = mood === 'arcade';
-      rim.color.set(arcade ? 0x00e5ff : 0xdfe9ff);
-      rim.intensity = arcade ? 3.2 : 1.4;
-      rim2.intensity = arcade ? 2.4 : 0;
-      hemi.groundColor.set(arcade ? 0x3a2a66 : 0xb8c0cc);
+      rim.color.set(arcade ? 0x1fb4f1 : 0xdfe9ff);
+      rim.intensity = arcade ? 3 : 1.4;
+      rim2.color.set(0xf4692c);
+      rim2.intensity = arcade ? 1.6 : 0;
+      hemi.groundColor.set(arcade ? 0x2e6891 : 0xb8c0cc);
       floor.material.opacity = arcade ? 0.3 : 0.13;
     },
     // Move the camera to the print (pass its focus info and the screen band

@@ -67,7 +67,8 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     }
     note.hidden = region !== 'world';
     totalEl.textContent = euro(current.total);
-    holdLabel.textContent = `Hold to order · ${euro(current.total)}`;
+    holdLabel.innerHTML = `Hold to order<span class="sep"> · </span><span class="sum"></span>`;
+    holdLabel.querySelector('.sum').textContent = euro(current.total);
     hold.disabled = !current.ok;
     $('.code-entry').hidden = !!store.get('tm.gift');
     const pieces = current.lines.filter((l) => l.kind === 'part').length;
@@ -76,7 +77,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
       : `${order.colour} · ${pieces === 1 ? '1 piece' : `${pieces} pieces`} · ${REGIONS[region].name} shipping`;
     // Front and back: a button turns the character round.
     sideBtn.hidden = !current.hasBack;
-    sideBtn.textContent = order.viewing === 'back' ? '⟲ Front' : '⟲ Back';
+    sideBtn.textContent = order.viewing === 'back' ? 'Front' : 'Back';      // the turn mark comes from CSS
     sideBtn.setAttribute('aria-label', order.viewing === 'back' ? 'Show the front' : 'Show the back');
     backBtn.textContent = current.hasBack ? 'Remove the back' : `Add a back · +${euro(PRICES.part * 3 * 100)}`;
     backBtn.classList.toggle('remove', current.hasBack);

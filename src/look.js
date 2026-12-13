@@ -1,5 +1,5 @@
 // Step 7 test switch, to compare looks on the phone:
-//   ui: 'clean' (the minimal style) or 'arcade' (late-90s arcade, see arcade.css)
+//   ui: 'clean' (the minimal style) or 'arcade' (pixel art from the UI kit, see arcade.css)
 // Set with the small Test button in the lobby, or in the address: ?ui=arcade.
 // The choice is remembered on the device. (A live background, the design
 // zoomed in and inverted, was tried here and dropped.)
@@ -31,7 +31,7 @@ export function createLook(el, { store, onChange }) {
     }
     for (const b of buttons) b.setAttribute('aria-pressed', String(state[b.dataset.look] === b.dataset.value));
     document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', state.ui === 'arcade' ? '#120f2a' : '#eceef2');
+      ?.setAttribute('content', state.ui === 'arcade' ? '#141d2b' : '#eceef2');
     onChange?.({ ...state });
   }
 

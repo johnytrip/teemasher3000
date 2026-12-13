@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""
+The arcade style's pixel art, for the web page.
+
+build_pixel_ui_kit.py (next to this file) is the UI kit: its palette, its
+drawing helpers and its pieces. This script takes the pieces the page uses,
+adds a few more drawn the same way (a taller orange button, a price tag, a
+plain panel that stretches cleanly, and so on), and writes them to src/ui/
+at 3x: one kit pixel = 3 image pixels = 3 CSS pixels on the page, so they
+stay sharp without any scaling.
+
+Panels are used as CSS border-image (9-slice). SLICES below lists, for each,
+the slice in kit pixels (top, right, bottom, left); the CSS uses 3x those.
+
+Setup:  pip3 install pillow numpy
+Run:    python3 scripts/pixel-ui/build_ui.py
+"""
+import os
+import sys
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import build_pixel_ui_kit as kit  # noqa: E402
+
+OUT = os.path.join(HERE, "..", "..", "src", "ui")
+SCALE = 3
+
+TEE = {"black": "#2e3434", "cream": "#ece3cf", "olive": "#4b5532"}
+
+
+# ---------- extra pieces, in the kit's style ----------
+
+def panel_plain():
+    """panel_main without the edge studs, so its edges stretch cleanly."""
+    W = H = 16
+    im, d = kit.canvas(W, H)
+    kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "frame"), (2, "ink"), (3, "panel")], c=3)
+    d.line([(4, 4), (W - 5, 4)], fill=kit.rgba("panel_hi"))
+    d.line([(4, H - 5), (W - 5, H - 5)], fill=kit.rgba("panel_lo"))
+    return im
+
+
+def stud():
+    im, d = kit.canvas(5, 5)
+    kit.dia(d, 2, 2, 2, "frame")
+    return im
+
+
+def plate():
+    """panel_text, small: a label plate."""
+    W = H = 12
+    im, d = kit.canvas(W, H)
+    kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "frame"), (2, "ink"), (3, "panel")], c=2)
+    d.line([(4, 4), (W - 5, 4)], fill=kit.rgba("panel_hi"))
+    return im
+
+
+def button(H, base="orange", hi="orange_hi", dk="orange_dk", ring=None):
+    """button_orange at another height. ring: an outline colour (dark buttons)."""
+    W = 40
+    k = round(H * 2 / 3) // 2 + 1          # how far the pointed ends reach in
+    mid = H // 2
+
+    def hexagon(i):
+        return [(k + i, i), (W - 1 - k - i, i), (W - 1 - i, mid), (W - 1 - k - i, H - 1 - i),
+                (k + i, H - 1 - i), (i, mid)]
+    im, d = kit.canvas(W, H)
+    d.polygon(hexagon(0), fill=kit.rgba("ink"))
+    if ring:
+        d.polygon(hexagon(1), fill=kit.rgba(ring))
+        d.polygon(hexagon(2), fill=kit.rgba(base))
+    else:
+        d.polygon(hexagon(1), fill=kit.rgba(base))
+    d.line([(k + 2, 2 + (1 if ring else 0)), (W - 3 - k, 2 + (1 if ring else 0))], fill=kit.rgba(hi))
+    d.line([(k + 2, H - 3 - (1 if ring else 0)), (W - 3 - k, H - 3 - (1 if ring else 0))], fill=kit.rgba(dk))
+    return im, k + 2
+
+
+def tag():
+    """The price tag under a chip."""
+    W, H = 12, 7
+    im, d = kit.canvas(W, H)
+    kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "orange")], c=1)
+    d.line([(2, 1), (W - 3, 1)], fill=kit.rgba("orange_hi"))
+    d.line([(2, H - 2), (W - 3, H - 2)], fill=kit.rgba("orange_dk"))
+    return im
+
+
+def choice(on):
+    """A choice button (region, keep/gift, test switch): slot style, lit when on."""
+    W = H = 12
+    im, d = kit.canvas(W, H)
+    if on:
+        kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "accent_hi"), (2, "accent")], c=2)
+        d.line([(3, H - 3), (W - 4, H - 3)], fill=kit.rgba("accent_dk"))
+    else:
+        kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "frame"), (2, "ink"), (3, "slot")], c=2)
+        d.line([(4, 4), (W - 5, 4)], fill=kit.rgba("panel_hi"))
+    return im
+
+
+def ticket():
+    W = H = 16
+    im, d = kit.canvas(W, H)
+    kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "orange_hi"), (2, "orange")], c=3)
+    d.line([(4, H - 4), (W - 5, H - 4)], fill=kit.rgba("orange_dk"))
+    return im
+
+
+def field():
+    """A text field that stretches: field_pill's look."""
+    W, H = 16, 13
+    im, d = kit.canvas(W, H)
+    kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "frame"), (2, "ink"), (3, "panel_lo")], c=2)
+    d.line([(4, 3), (W - 5, 3)], fill=kit.rgba("ink"))
+    return im
+
+
+def ribbon(base, hi, dk):
+    """tab_ribbon_active, in any colour."""
+    W, H = 36, 11
+    im, d = kit.canvas(W, H)
+    d.polygon([(0, 0), (35, 0), (29, 5), (35, 10), (0, 10), (6, 5)], fill=kit.rgba(base))
+    d.line([(2, 1), (33, 1)], fill=kit.rgba(hi))
+    d.line([(2, 9), (33, 9)], fill=kit.rgba(dk))
+    return im
+
+
+def dot(kind):
+    """The part marks at the strip's edge: idle, on (the kit's slider cap), done."""
+    import numpy as np
+    if kind == "idle":
+        im, d = kit.canvas(7, 7)
+        kit.dia(d, 3, 3, 2, "frame_dk")
+        return im
+    ys, xs = np.mgrid[0:7, 0:7]
+    diamond = (np.abs(xs - 3) + np.abs(ys - 3)) <= 3
+    if kind == "done":
+        return kit.bevel(diamond, base="orange", hi="orange_hi", dk="orange_dk")
+    return kit.bevel(diamond)
+
+
+def track(W):
+    im, d = kit.canvas(W, 7)
+    kit.stack(d, W - 1, 6, [(0, "ink"), (1, "frame"), (2, "slot")], c=1)
+    return im
+
+
+def hazard_orange():
+    """hazard_stripes in the button's colours: the hold fill."""
+    W, H = 12, 16
+    im, _ = kit.canvas(W, H)
+    for y in range(H):
+        for x in range(W):
+            on = ((x + y // 2) // 3) % 2 == 0
+            im.putpixel((x, y), kit.rgba("orange_hi" if on else "orange_dk"))
+    return im
+
+
+# ---------- what the page uses ----------
+
+def pieces():
+    items = {
+        "slot": kit.slot(False)[0],
+        "slot-on": kit.slot(True)[0],
+        "divider": kit.divider()[0],
+        "knob": kit.knob()[0],
+        "arrow-left": kit.arrow(True)[0],
+        "arrow-right": kit.arrow(False)[0],
+        "seg-on": kit.seg_tab(True)[0],
+        "seg-off": kit.seg_tab(False)[0],
+        "bar-track": kit.bar_track()[0],
+        "bar-fill": kit.bar_fill()[0],
+        "toggle-on": kit.toggle(True)[0],
+        "toggle-off": kit.toggle(False)[0],
+        "panel": panel_plain(),
+        "stud": stud(),
+        "plate": plate(),
+        "tag": tag(),
+        "choice": choice(False),
+        "choice-on": choice(True),
+        "ticket": ticket(),
+        "field": field(),
+        "ribbon": ribbon("accent", "accent_hi", "accent_dk"),
+        "ribbon-orange": ribbon("orange", "orange_hi", "orange_dk"),
+        "dot": dot("idle"),
+        "dot-on": dot("on"),
+        "dot-done": dot("done"),
+        "track": track(32),
+        "hazard": hazard_orange(),
+    }
+    items["button"], _ = button(18)
+    items["button-small"], _ = button(16)
+    items["button-dark"], _ = button(16, base="slot", hi="panel_hi", dk="panel_lo", ring="frame")
+    for name, hex_str in TEE.items():
+        items[f"swatch-{name}"] = kit.swatch(hex_str)[0]
+    return items
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for f in os.listdir(OUT):
+        if f.endswith(".png"):
+            os.remove(os.path.join(OUT, f))
+    items = pieces()
+    for name, im in items.items():
+        im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST).save(
+            os.path.join(OUT, name + ".png"), optimize=True)
+    for name in ("button", "button-small", "button-dark"):
+        H = items[name].height
+        print(f"{name}: {items[name].size}, ends {button(H)[1]} px")
+    print(f"Wrote {len(items)} pieces to {os.path.normpath(OUT)}")
+
+
+if __name__ == "__main__":
+    main()

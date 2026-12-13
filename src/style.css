@@ -320,6 +320,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 .sheet.dragging { transition: none; }
 .review.on .sheet { translate: 0 0; }
 .review-side { left: auto; right: 12px; }
+.review-side::before { content: "⟲ "; }
 .review-side[hidden] { display: none; }
 .review.on .review-back, .review.on .review-side { opacity: 1; translate: 0 0; }
 .grip {
