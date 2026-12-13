@@ -5,13 +5,17 @@
 // list: swipe up to go down the list (Upper → Center → Bottom), swipe down
 // to go back up. Three small marks at the left edge show where you are and
 // can be clicked on a laptop. Arrow up/down keys switch rows too.
+//
+// Guided order: start on Upper; tapping the middle chip locks that piece in
+// and moves on to the next part (onLock). Marks of locked parts fill in.
 import { createCarousel } from './carousel.js';
 import { PARTS, PART_NAMES, DESIGNS, pieceThumbnail } from './graphics.js';
+import { PRICES } from './pricing.js';
 
 const SWITCH_DISTANCE = 26;   // px of vertical travel that switches a row
 const VERTICAL_BIAS = 1.3;    // how much more vertical than sideways it must be
 
-export function createPartPicker(host, { initial, startPart = 'center', onPiece, onPart, onSettle }) {
+export function createPartPicker(host, { initial, startPart = 'upper', onPiece, onPart, onSettle, onLock }) {
   host.innerHTML = '';
   const dots = document.createElement('div');
   dots.className = 'part-dots';
@@ -21,17 +25,26 @@ export function createPartPicker(host, { initial, startPart = 'center', onPiece,
     const rail = document.createElement('nav');
     rail.className = 'rail';
     rail.tabIndex = 0;
-    rail.setAttribute('aria-label', `${PART_NAMES[part]} pieces. Swipe sideways to choose, up or down for another part.`);
+    rail.setAttribute('aria-label', `${PART_NAMES[part]} pieces. Swipe sideways to choose, tap the middle one to lock it in, swipe up or down for another part.`);
     host.append(rail);
     const items = [
       { id: null, name: 'Empty', render: (size) => pieceThumbnail(null, part, size) },
-      ...DESIGNS.map((d) => ({ id: d.id, name: d.name, design: d, render: (size) => pieceThumbnail(d.id, part, size) })),
+      ...DESIGNS.map((d) => ({
+        id: d.id, name: d.name, design: d, price: `€${PRICES.part}`,
+        render: (size) => pieceThumbnail(d.id, part, size),
+      })),
     ];
     const start = Math.max(0, items.findIndex((it) => it.id === initial[part]));
     rows[part] = createCarousel(rail, items, {
       start,
       onChange: (i, it) => onPiece?.(part, it),
       onSettle: () => { if (part === active) onSettle?.(); },
+      onPick: (i, it) => {
+        if (part !== active) return;
+        locked.add(part);
+        dots.children[PARTS.indexOf(part)].classList.add('done');
+        onLock?.(part, it, PARTS.indexOf(part) === PARTS.length - 1);
+      },
       onKey: (e) => {
         if (e.key === 'ArrowUp') { e.preventDefault(); step(-1, { focus: true }); }
         if (e.key === 'ArrowDown') { e.preventDefault(); step(1, { focus: true }); }
@@ -48,6 +61,7 @@ export function createPartPicker(host, { initial, startPart = 'center', onPiece,
   host.append(dots);
 
   let active = null;
+  const locked = new Set();
   function show(part, { quiet = false, focus = false } = {}) {
     if (part === active) return;
     const from = PARTS.indexOf(active), to = PARTS.indexOf(part);
@@ -103,6 +117,13 @@ export function createPartPicker(host, { initial, startPart = 'center', onPiece,
     step,
     get part() { return active; },
     rows,
+    get locked() { return new Set(locked); },
+    // Start the guided order again (after an order).
+    restart() {
+      locked.clear();
+      for (const d of dots.children) d.classList.remove('done');
+      show(PARTS[0]);
+    },
     selection() {
       const out = {};
       for (const part of PARTS) out[part] = rows[part].item;

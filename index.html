@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eceef2">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>TeeMasher 3000</title>
-  <meta name="claude:search" content="A mobile t-shirt customizer styled like a game lobby. A 3D character stands on a light stage playing an idle animation; swipe left or right to spin it, and it lands on its front or back. Double-tap flips it. Each design comes in three pieces, upper, center and bottom, that can be mixed between designs like the exquisite corpse drawing game: a strip of round chips along the bottom swipes sideways to pick a piece and up or down to switch part. Early prototype of a tee design app.">
+  <meta name="claude:search" content="A mobile t-shirt customizer styled like a game lobby. A 3D character stands on a light stage playing an idle animation; swipe left or right to spin it, and it lands on its front or back. Double-tap flips it. Each design comes in three pieces, upper, center and bottom, that can be mixed between designs like the exquisite corpse drawing game: a strip of round chips along the bottom swipes sideways to pick a piece and up or down to switch part; tapping the middle chip locks a piece in. Swiping up or down on the character changes the t-shirt colour (black, cream, olive). After the bottom piece, a review screen zooms in on the print and shows the order with prices, shipping and a hold-to-order button. Early prototype of a tee design app; no payment is taken.">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -18,7 +18,32 @@
 
   <p id="rail-name" class="rail-name" aria-live="polite"></p>
   <div id="rails" class="rails"></div>
-  <p id="tip" class="tip" aria-live="polite">Swipe up or down on the strip for Upper · Center · Bottom</p>
+  <p id="tip" class="tip" aria-live="polite">Tap the middle piece to lock it in</p>
+
+  <section id="review" class="review" hidden aria-label="Review your order">
+    <button class="review-back" type="button">‹ Edit</button>
+    <div class="sheet" aria-labelledby="review-title">
+      <div class="grip" aria-hidden="true"></div>
+      <div class="sheet-order">
+        <h2 id="review-title">Your tee</h2>
+        <ul class="lines"></ul>
+        <div class="region" role="group" aria-label="Ship to">
+          <button type="button" data-region="eu"></button>
+          <button type="button" data-region="world"></button>
+        </div>
+        <p class="note">Outside the EU, one t-shirt per order.</p>
+        <p class="total"><span>Total</span><strong></strong></p>
+        <button class="hold" type="button"><span class="hold-label"></span></button>
+        <p class="fine">Prototype: no payment is taken.</p>
+      </div>
+      <div class="sheet-done" hidden>
+        <h2>Order placed</h2>
+        <p class="earned"></p>
+        <p class="fine">Prototype: nothing was charged and nothing ships.</p>
+        <button class="again" type="button">Design another</button>
+      </div>
+    </div>
+  </section>
 
   <div id="hint" class="hint" aria-hidden="true">
     <div class="hint-track"><span class="hint-dot"></span></div>

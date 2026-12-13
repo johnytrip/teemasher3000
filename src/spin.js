@@ -13,9 +13,10 @@ const OMEGA = 8.5;          // spring stiffness; higher lands faster
 const MAX_SPEED = 28;       // rad/s cap on flick speed
 const TAP_TIME = 260;       // ms a tap may last
 const DOUBLE_TAP = 320;     // ms between taps of a double-tap
+const VERTICAL = 34;        // px of mostly vertical travel for a vertical swipe
 
 export class Spin {
-  constructor(el, { onSettle, onSwipe } = {}) {
+  constructor(el, { onSettle, onSwipe, onVertical } = {}) {
     this.el = el;
     this.angle = 0;
     this.vel = 0;
@@ -23,6 +24,8 @@ export class Spin {
     this.mode = 'rest';          // rest | drag | glide
     this.onSettle = onSettle;
     this.onSwipe = onSwipe;
+    this.onVertical = onVertical;   // a mostly vertical swipe: dir -1 (down) or 1 (up)
+    this.locked = false;            // true: no spinning by hand (taps and sideways swipes)
     this.pointer = null;
     this.lastTap = 0;
 
@@ -41,8 +44,8 @@ export class Spin {
   down(e) {
     if (this.pointer) return;                    // first finger only, for now
     this.pointer = {
-      id: e.pointerId, x0: e.clientX, x: e.clientX, t0: e.timeStamp,
-      swiping: false, samples: [{ x: e.clientX, t: e.timeStamp }],
+      id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, t0: e.timeStamp,
+      swiping: false, vertical: false, samples: [{ x: e.clientX, t: e.timeStamp }],
     };
     this.el.setPointerCapture?.(e.pointerId);
   }
@@ -50,6 +53,16 @@ export class Spin {
   move(e) {
     const p = this.pointer;
     if (!p || e.pointerId !== p.id) return;
+    if (p.vertical) return;
+    if (!p.swiping) {
+      const dx = e.clientX - p.x0, dy = e.clientY - p.y0;
+      if (Math.abs(dy) >= VERTICAL && Math.abs(dy) > Math.abs(dx) * 1.3) {
+        p.vertical = true;                       // one vertical swipe = one step
+        this.onVertical?.(dy < 0 ? 1 : -1);
+        return;
+      }
+      if (this.locked) return;
+    }
     if (!p.swiping && Math.abs(e.clientX - p.x0) < DEAD_ZONE) return;
     if (!p.swiping) {
       p.swiping = true;
@@ -70,7 +83,7 @@ export class Spin {
     this.pointer = null;
 
     if (!p.swiping) {
-      if (!cancelled && e.timeStamp - p.t0 < TAP_TIME) this.tap(e.timeStamp);
+      if (!cancelled && !p.vertical && !this.locked && e.timeStamp - p.t0 < TAP_TIME) this.tap(e.timeStamp);
       return;
     }
 
@@ -103,6 +116,12 @@ export class Spin {
     const front = Math.round(this.angle / TAU) * TAU;
     if (Math.abs(this.angle - front) < 0.01 && this.mode === 'rest') return;
     this.glideTo(front, this.vel);
+  }
+
+  // One full turn, landing on the front: a small celebration.
+  twirl() {
+    const front = Math.round(this.angle / TAU) * TAU;
+    this.glideTo(front + TAU, this.vel);
   }
 
   nearestFace(a) {

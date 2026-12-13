@@ -92,6 +92,10 @@ export function createPrint() {
       for (const part of PARTS) if (slots[part]) pops[part] = now;
       dirty = true;
     },
+    pop(part) {
+      if (slots[part]) pops[part] = performance.now();
+      dirty = true;
+    },
     highlight(part) {
       glow = { part, start: performance.now() };
       dirty = true;
@@ -154,6 +158,7 @@ export function createChestDecal(body, texture, space) {
   const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
   const out = { pos: [], nrm: [], uv: [], si: [], sw: [] };
+  let zSum = 0;
   const raw = new THREE.Vector3();
   for (let t = 0; t < triCount; t++) {
     let inBox = false, ok = true;
@@ -168,6 +173,7 @@ export function createChestDecal(body, texture, space) {
     if (!ok || !inBox) continue;
     n.crossVectors(e1.subVectors(p[1], p[0]), e2.subVectors(p[2], p[0])).normalize();
     if (n.z < PRINT.facing) continue;
+    zSum += p[0].z + p[1].z + p[2].z;
     for (let c = 0; c < 3; c++) {
       const i = at(t, c);
       raw.fromBufferAttribute(pos, i); out.pos.push(raw.x, raw.y, raw.z);
@@ -206,5 +212,12 @@ export function createChestDecal(body, texture, space) {
   body.parent.add(decal);
   decal.bind(sk, body.bindMatrix);
   decal.userData.triangles = out.pos.length / 9;
+  // Where the print is, for the camera: its centre on the shirt, in world
+  // space, and the side of its square, in metres (the character faces front).
+  const zMid = out.pos.length ? zSum / (out.pos.length / 3) : chest.z;
+  decal.userData.focus = {
+    center: space.localToWorld(new THREE.Vector3(cx, cy, zMid)),
+    size: side * new THREE.Vector3().setFromMatrixScale(space.matrixWorld).x,
+  };
   return decal;
 }

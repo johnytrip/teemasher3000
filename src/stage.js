@@ -57,6 +57,15 @@ export function createStage(host) {
   blob.renderOrder = -1;
   scene.add(blob);
 
+  // Two camera views: the lobby (the whole character) and a close-up of the
+  // print, for the order review. The camera blends between them.
+  const lobby = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+  const close = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+  const look = new THREE.Vector3();
+  let focus = null;          // { center, size, top, bottom }
+  let blend = 0, blendTo = 0, blendFrom = 0, blendStart = 0;
+  const BLEND_MS = 650;
+
   let height = 1.8;
   function frame() {
     const w = host.clientWidth, h = host.clientHeight;
@@ -74,9 +83,30 @@ export function createStage(host) {
     const mid = (FRAME.head + FRAME.feet) / 2;
     const lookY = height / 2 - (0.5 - mid) * visible;
 
-    camera.position.set(0, lookY + 0.22, dist);
-    camera.lookAt(0, lookY, 0);
+    lobby.pos.set(0, lookY + 0.22, dist);
+    lobby.look.set(0, lookY, 0);
+    if (focus) frameClose(tan);
     camera.updateProjectionMatrix();
+    place();
+  }
+
+  // The print, straight on, filling the band of the screen between `top`
+  // and `bottom` (fractions of the height from the top).
+  function frameClose(tan) {
+    const { center, size, top, bottom } = focus;
+    const want = size * 1.12;                            // a little air around it
+    let visible = want / (bottom - top);                 // world height on screen
+    visible = Math.max(visible, want / (camera.aspect * 0.92));   // and it fits across
+    const dist = visible / (2 * tan);
+    const lookY = center.y - (0.5 - (top + bottom) / 2) * visible;
+    close.pos.set(center.x, lookY, center.z + dist);
+    close.look.set(center.x, lookY, center.z);
+  }
+
+  function place() {
+    const e = blend * blend * (3 - 2 * blend);
+    camera.position.lerpVectors(lobby.pos, close.pos, e);
+    camera.lookAt(look.lerpVectors(lobby.look, close.look, e));
   }
   window.addEventListener('resize', frame);
   frame();
@@ -84,6 +114,22 @@ export function createStage(host) {
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
+    // Move the camera to the print (pass its focus info and the screen band
+    // it should fill), or back to the lobby (null).
+    focusOn(f) {
+      if (f) focus = f;
+      frame();
+      blendFrom = blend;
+      blendTo = f ? 1 : 0;
+      blendStart = performance.now();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { blend = blendTo; place(); }
+    },
+    update(now) {
+      if (blend === blendTo) return;
+      const t = Math.min(1, (now - blendStart) / BLEND_MS);
+      blend = blendFrom + (blendTo - blendFrom) * t;
+      place();
+    },
   };
 }
 

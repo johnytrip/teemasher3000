@@ -4,13 +4,15 @@
 // A native horizontal scroller with snap points, so it has the phone's own
 // momentum. The chip closest to the centre is the one being worn, and it
 // changes live while you swipe, like turning a dial. Chips grow as they near
-// the centre. Tap a chip to bring it to the centre.
+// the centre. Tap a chip to bring it to the centre; tap the centre chip (or
+// press Enter) to pick it for good (onPick). An item with a `price` shows it
+// as a small tag on its chip.
 
 const CHIP = 60;   // px, chip diameter at rest
 const GAP = 16;    // px between chips
 const STEP = CHIP + GAP;
 
-export function createCarousel(rail, items, { start = 0, onChange, onSettle, onKey } = {}) {
+export function createCarousel(rail, items, { start = 0, onChange, onSettle, onPick, onKey } = {}) {
   rail.style.setProperty('--chip', `${CHIP}px`);
   rail.style.setProperty('--gap', `${GAP}px`);
   rail.innerHTML = '';
@@ -20,7 +22,17 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onK
     b.type = 'button';
     b.setAttribute('aria-label', it.name);
     b.append(it.render(CHIP * 0.78));
-    b.addEventListener('click', () => go(i));
+    if (it.price) {
+      const tag = document.createElement('span');
+      tag.className = 'chip-price';
+      tag.textContent = it.price;
+      b.append(tag);
+      b.setAttribute('aria-label', `${it.name}, ${it.price}`);
+    }
+    b.addEventListener('click', () => {
+      if (i === current && !anim) onPick?.(i, items[i]);
+      else go(i);
+    });
     rail.append(b);
     return b;
   });
@@ -97,6 +109,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onK
   rail.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+    if (e.key === 'Enter' && e.target === rail) { e.preventDefault(); onPick?.(current, items[current]); }
     onKey?.(e);
   });
 

@@ -4,6 +4,8 @@ import { loadCharacter, HEIGHT } from './character.js';
 import { Spin } from './spin.js';
 import { createPrint, createChestDecal } from './print.js';
 import { createPartPicker } from './parts.js';
+import { createTeeColour } from './tee.js';
+import { createReview } from './review.js';
 import { PARTS, PART_NAMES, designById } from './graphics.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,10 +26,14 @@ try {
   throw err;
 }
 const HINT_KEY = 'tm.hint.spin';
-const TIP_KEY = 'tm.hint.parts';
+const TIP_KEY = 'tm.hint.lock';
 // Storage can be missing or throw (private mode, sandboxed frames).
 const seen = (k = HINT_KEY) => { try { return !!localStorage.getItem(k); } catch { return false; } };
 const markSeen = (k = HINT_KEY) => { try { localStorage.setItem(k, '1'); } catch { /* fine */ } };
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* fine */ } },
+};
 
 const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
 
@@ -35,6 +41,14 @@ const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed h
 const spin = new Spin(host, {
   onSwipe: () => { hideHint(); rails.classList.add('dim'); },
   onSettle: () => { tick(6); rails.classList.remove('dim'); },
+  onVertical: (dir) => {
+    const tee = character?.tee;
+    if (!tee) return;
+    const c = tee.step(dir);
+    tick(8);
+    showLabel(`T-shirt · ${c.name}`);
+    review.refresh();
+  },
 });
 
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
@@ -49,7 +63,10 @@ stage.renderer.setAnimationLoop((t) => {
   timer.update(t);
   const dt = Math.min(timer.getDelta(), 1 / 20);
   spin.update(dt);
-  print.update(performance.now());
+  const now = performance.now();
+  print.update(now);
+  stage.update(now);
+  character?.tee?.update(now);
   if (character) {
     character.mixer.update(dt);
     character.root.rotation.y = spin.angle;
@@ -66,7 +83,7 @@ function showLabel(text, kind = '') {
   labelTimer = setTimeout(() => label.classList.remove('on'), kind === 'set' ? 2400 : 1400);
 }
 
-// One-time tip, after the first piece the player picks: rows can switch.
+// One-time tip, after the first piece the player picks: how to lock it in.
 let tipShown = false;
 function maybeTip() {
   if (tipShown || seen(TIP_KEY)) return;
@@ -84,7 +101,7 @@ let userPicked = false;
 
 const picker = createPartPicker(rails, {
   initial: START,
-  startPart: 'center',
+  startPart: 'upper',
   onPiece: (part, it) => {
     print.setPiece(part, it.id);
     if (!character) return;
@@ -96,12 +113,27 @@ const picker = createPartPicker(rails, {
     print.highlight(part);
     tick(8);
     showLabel(PART_NAMES[part]);
-    tip.classList.remove('on');
-    markSeen(TIP_KEY);
   },
   onSettle: () => {
     spin.faceFront();              // see what you just put on
     checkSet();
+  },
+  // Guided order: the middle chip, tapped, locks the piece in and moves on.
+  onLock: (part, it, last) => {
+    tip.classList.remove('on');
+    markSeen(TIP_KEY);
+    tick(12);
+    print.pop(part);
+    if (!last) {
+      showLabel(`✓ ${PART_NAMES[part]}`);
+      setTimeout(() => picker.step(1), 320);
+      return;
+    }
+    if (!PARTS.some((p) => print.slots[p])) {
+      showLabel('Pick at least one piece first');
+      return;
+    }
+    setTimeout(() => review.open(), 320);
   },
 });
 for (const part of PARTS) print.setPiece(part, START[part]);
@@ -119,6 +151,33 @@ function checkSet() {
   lastSet = full;
 }
 
+// ---------- the order review ----------
+const review = createReview($('review'), {
+  store,
+  getOrder: () => ({
+    parts: Object.fromEntries(PARTS.map((p) => [p, print.slots[p] ? designById(print.slots[p]) : null])),
+    colour: character?.tee?.colour.name ?? 'Black',
+  }),
+  onOpen: (sheetShare) => {
+    hideHint();
+    spin.locked = true;
+    spin.faceFront();
+    const focus = character?.decal?.userData.focus;
+    // The print fills the screen above the sheet.
+    if (focus) stage.focusOn({ ...focus, top: 0.09, bottom: Math.max(0.35, 1 - sheetShare - 0.03) });
+  },
+  onClose: () => {
+    spin.locked = false;
+    stage.focusOn(null);
+  },
+  onOrdered: () => {
+    tick([12, 60, 12, 60, 30]);
+    spin.twirl();
+    print.popAll();
+  },
+  onAgain: () => picker.restart(),
+});
+
 // ---------- loading ----------
 // VITE_MODEL_URL lets a host that serves the model elsewhere point at it.
 const url = import.meta.env.VITE_MODEL_URL || `${import.meta.env.BASE_URL}models/dr-gonzo.glb`;
@@ -127,7 +186,10 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     character = c;
     stage.scene.add(c.root);
     stage.setCharacterHeight(HEIGHT);
-    if (c.body) c.decal = createChestDecal(c.body, print.texture, c.root);
+    if (c.body) {
+      c.decal = createChestDecal(c.body, print.texture, c.root);
+      c.tee = createTeeColour(c.body);
+    }
     fill.style.width = '100%';
     requestAnimationFrame(() => {
       host.classList.add('ready');
@@ -148,4 +210,4 @@ function hideHint() {
 }
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
-window.tee = { spin, stage, print, picker, get character() { return character; } };
+window.tee = { spin, stage, print, picker, review, get character() { return character; } };

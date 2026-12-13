@@ -1,0 +1,60 @@
+// Checks the order rules in src/pricing.js. Run: npm test
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { quote, CREDIT_RULES } from '../src/pricing.js';
+
+const bot = { id: 'robot', name: 'Bolt-Bot', artist: '@pixelhex' };
+const fuzz = { id: 'monster', name: 'Fuzz', artist: '@ayame.draws' };
+const set = { upper: bot, center: bot, bottom: bot };
+const mixed = { upper: bot, center: fuzz, bottom: bot };
+
+test('full three-part tee in the EU: €20 + 3×€5 + €5 shipping', () => {
+  const q = quote({ parts: set, colour: 'Black', region: 'eu' });
+  assert.equal(q.total, 4000);
+  assert.equal(q.fullSet, true);
+  assert.equal(q.creditsEarned, 2);
+  assert.equal(q.artistTotal, 750);
+});
+
+test('outside the EU shipping is €10', () => {
+  assert.equal(quote({ parts: mixed, colour: 'Olive', region: 'world' }).total, 4500);
+});
+
+test('mixed design earns one credit', () => {
+  const q = quote({ parts: mixed, colour: 'Black' });
+  assert.equal(q.fullSet, false);
+  assert.equal(q.creditsEarned, 1);
+});
+
+test('at most 2 credits per order', () => {
+  const q = quote({ parts: set, colour: 'Black', credits: 5 });
+  assert.equal(q.creditsUsed, 2);
+  assert.equal(q.total, 4000 - 1000);
+  // free parts pay the artist half: 1 × €2.50 + 2 × €1.25
+  assert.equal(q.artistTotal, 250 + 125 + 125);
+});
+
+test('at least one part is always paid', () => {
+  assert.equal(quote({ parts: { upper: bot }, colour: 'Black', credits: 3 }).creditsUsed, 0);
+  assert.equal(quote({ parts: { upper: bot, bottom: fuzz }, colour: 'Black', credits: 3 }).creditsUsed, 1);
+});
+
+test('empty slots cost nothing', () => {
+  assert.equal(quote({ parts: {}, colour: 'Cream' }).total, 2500);
+});
+
+test('launch phase: a credit order still earns; later phase: it earns nothing', () => {
+  assert.equal(quote({ parts: set, colour: 'Black', credits: 2 }).creditsEarned, 2);
+  CREDIT_RULES.phase = 'later';
+  try {
+    assert.equal(quote({ parts: set, colour: 'Black', credits: 2 }).creditsEarned, 0);
+    assert.equal(quote({ parts: set, colour: 'Black', credits: 0 }).creditsEarned, 2);
+  } finally {
+    CREDIT_RULES.phase = 'launch';
+  }
+});
+
+test('outside the EU: one t-shirt per order', () => {
+  assert.equal(quote({ parts: set, colour: 'Black', region: 'world', shirts: 2 }).ok, false);
+  assert.equal(quote({ parts: set, colour: 'Black', region: 'eu', shirts: 2 }).ok, true);
+});
