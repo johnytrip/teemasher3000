@@ -13,8 +13,8 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 3. Three-part designs | Mix Upper, Center and Bottom pieces of different designs; full-set moment | ✅ v0.3 |
 | 4. Price and buy | €5 per piece, tee colour, guided lock-in, review screen, hold to order | ✅ v0.4 |
 | 4b. Review polish | The whole design, sharp, on the shirt in the review | ✅ v0.4.1 |
-| 5. Credit loop | Gift your credit as a link with a code | next |
-| 6. Front and back, and text | Design the back too (pricing to decide), then text | |
+| 5. Credit loop | Keep or gift each credit as a ticket; friends redeem a link or code | ✅ v0.5 |
+| 6. Front and back, and text | Design the back too (pricing to decide), then text | next |
 | 7. Arcade look (test) | Live inverted-design background; late-90s arcade UI style | |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
@@ -53,11 +53,15 @@ Open the `Network:` address it prints on your phone.
 | Tap a chip | Bring it to the centre and wear it |
 | Tap the middle chip | Lock that piece in and move on to the next part. Locked parts get a pink mark at the left edge. Locking Bottom opens the review. |
 | In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. Swipe up/down on the shirt to change its colour; **hold** the order button until it fills to order (a prototype: nothing is charged). ‹ Edit, swiping the small sheet down, or the phone's back gesture returns to designing. |
+| After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
+| Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in); click the three marks at the left edge to switch part; arrow keys ←/→ browse, ↑/↓ switch part and Enter locks in; the mouse wheel scrolls the strip; hold the mouse button (or Space) on the order button |
 
 The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"
-tip once, until the first lock. Credits earned by an order are kept in the browser and used
-on the next order. To start fresh, run `localStorage.clear()` in the browser console.
+tip once, until the first lock. Credits, gifts sent and gift codes used are kept in the browser
+(there is no server yet), and credits are used on the next order. To start fresh, run
+`localStorage.clear()` in the browser console. To try a gift, gift a ticket, then open its
+link in a private window or on another phone (your own link is recognised as yours).
 
 ## Project layout
 
@@ -72,9 +76,10 @@ src/graphics.js         three-part designs (placeholders), the seam rule, piece 
 src/carousel.js         one strip row: snap scroller, live wear, chip scaling
 src/parts.js            the three rows (Upper, Center, Bottom), the vertical swipe, lock-in
 src/tee.js              t-shirt colour: a shirt mask in texture space + a shader tint
-src/review.js           the review sheet: order lines, shipping, hold to order, credits
-src/pricing.js          prices, shipping, credits, artist pay (pure, tested by npm test)
-test/                   tests for the pricing rules
+src/review.js           the review sheet: order lines, shipping, hold to order, tickets, gifts
+src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
+src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
+test/                   tests for the pricing rules and gift codes
 src/style.css           minimal look
 public/models/          the optimized model the app loads (3.2 MB)
 assets-src/             the original model export (17.8 MB)

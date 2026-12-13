@@ -380,7 +380,136 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 }
 .fine { margin: 8px 0 0; text-align: center; color: var(--ink-soft); font-size: 11px; }
 .sheet-done h2 { color: #e0457a; }
-.earned { margin: 0 0 14px; font-size: 15px; }
+/* ---------- after the order: tickets, gifts ---------- */
+.friend-note, .wallet { margin: 4px 0 12px; font-size: 14px; }
+.friend-note[hidden], .wallet[hidden], .ticket-hint[hidden], .ticket-actions[hidden] { display: none; }
+.done-fine { text-align: left; margin: 0 0 10px; }
+.tickets { display: grid; justify-items: center; min-height: 0; }
+.tickets:empty { display: none; }
+.ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  width: min(300px, 100%);
+  padding: 14px 22px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #e0457a, #ff8a5c);
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(224, 69, 122, .35);
+  /* the two notches of a ticket */
+  -webkit-mask: radial-gradient(circle 10px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 10px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 10px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle 10px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  touch-action: none;
+  cursor: grab;
+  animation: ticket-in .35s cubic-bezier(.2, .8, .2, 1);
+  transition: translate .3s cubic-bezier(.2, .8, .2, 1), rotate .3s ease, opacity .26s ease;
+}
+.ticket.dragging { transition: none; cursor: grabbing; }
+.ticket.fly { opacity: 0; transition: translate .28s ease-in, rotate .28s ease-in, opacity .26s ease-in; }
+.ticket.stacked { box-shadow: 0 10px 26px rgba(224, 69, 122, .35), 0 6px 0 -1px rgba(224, 69, 122, .35); }
+@keyframes ticket-in { from { opacity: 0; scale: .9; } }
+.ticket-kicker { grid-column: 1; font-size: 12px; opacity: .9; }
+.ticket-big { grid-column: 1; font-size: 22px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.ticket-value {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding-left: 14px;
+  border-left: 2px dashed rgba(255, 255, 255, .6);
+  font-size: 24px;
+  font-weight: 800;
+}
+.ticket-hint { margin: 10px 0 6px; text-align: center; color: var(--ink-soft); font-size: 12px; }
+.ticket-actions { display: flex; gap: 8px; margin: 0 0 12px; }
+.ticket-actions button, .gift-buttons button {
+  flex: 1;
+  padding: 10px 0;
+  border: 1.5px solid rgba(18, 21, 28, .15);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ticket-actions .give, .gift-buttons .share { border-color: #e0457a; color: #e0457a; }
+.ticket-actions button:focus-visible, .gift-buttons button:focus-visible { outline: 3px solid #2f5bff; outline-offset: 2px; }
+.gifts { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.gift-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(224, 69, 122, .08);
+  animation: details-in .3s ease;
+}
+.gift-say { margin: 0 0 6px; font-size: 13px; }
+.gift-code {
+  margin: 0;
+  font: 800 24px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .08em;
+  color: #e0457a;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.gift-url {
+  margin: 2px 0 8px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.gift-buttons { display: flex; gap: 8px; }
+.gift-buttons button[hidden] { display: none; }
+.sheet-done.arming .ticket { pointer-events: none; }
+
+/* A typed gift code, in the order details. */
+.code-entry { margin: 10px 0 0; }
+.code-entry[hidden] { display: none; }
+.code-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e0457a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.code-form { display: flex; gap: 8px; margin-top: 8px; }
+.code-form[hidden] { display: none; }
+.code-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1.5px solid rgba(18, 21, 28, .2);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: 600 16px ui-monospace, SFMono-Regular, Menlo, monospace;   /* 16px: no zoom on iOS */
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.code-form button {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.code-msg { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); }
+.code-msg:empty { display: none; }
+.code-msg.ok { color: #e0457a; font-weight: 600; }
+.line.gift { color: #e0457a; font-weight: 600; }
+.tip.gift { background: linear-gradient(120deg, #e0457a, #ff8a5c); }
 
 /* One-time tip about switching rows. */
 .tip {
@@ -427,5 +556,6 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   .hint-dot { animation: none; left: 50%; }
   #stage canvas, .hint, .loader, .rails, .rail, .rail-name, .tip,
   .sheet, .review-back, .hold::before { transition: none; }
-  .details { animation: none; }
+  .details, .ticket, .gift-card { animation: none; }
+  .ticket, .ticket.fly { transition: none; }
 }

@@ -7,13 +7,18 @@
 // Leaving: the back button, a swipe down on the sheet, or the phone's own
 // back gesture (the review is a history entry, #review). Ordering: hold the
 // button until it fills, so a stray tap never orders.
+//
+// After the order, each credit earned is a ticket: swipe it up to keep it,
+// or right to gift it to a friend as a link with a code (see gift.js).
 import { quote, euro, PRICES, REGIONS } from './pricing.js';
 import { PART_NAMES } from './graphics.js';
+import { makeCode, giftLink, redeem, REDEEM_MESSAGES, markSent, markUsed } from './gift.js';
 
 const HOLD_MS = 1200;
 const CLOSE_DRAG = 70;          // px down that closes the sheet
+const TICKET_FLING = 60;        // px a ticket must travel to be kept or gifted
 
-export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, onAgain }) {
+export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, onAgain, onTicket }) {
   const $ = (s) => el.querySelector(s);
   const sheet = $('.sheet'), lines = $('.lines'), note = $('.note');
   const totalEl = $('.total strong'), hold = $('.hold'), holdLabel = $('.hold-label');
@@ -36,7 +41,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
 
   function render() {
     const order = getOrder();
-    current = quote({ ...order, region, credits: credits() });
+    current = quote({ ...order, region, credits: credits(), gift: !!store.get('tm.gift') });
     lines.innerHTML = '';
     for (const l of current.lines) {
       const li = document.createElement('li');
@@ -62,6 +67,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     totalEl.textContent = euro(current.total);
     holdLabel.textContent = `Hold to order · ${euro(current.total)}`;
     hold.disabled = !current.ok;
+    $('.code-entry').hidden = !!store.get('tm.gift');
     const pieces = current.lines.filter((l) => l.kind === 'part').length;
     $('.summary-sub').textContent =
       `${order.colour} · ${pieces === 1 ? '1 piece' : `${pieces} pieces`} · ${REGIONS[region].name} shipping`;
@@ -137,7 +143,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   // ---- swipe the sheet: up for the details, down for less, then close ----
   let drag = null;
   sheet.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button, input, form, .gift-card')) return;
     drag = { id: e.pointerId, y: e.clientY, dy: 0 };
     sheet.setPointerCapture?.(e.pointerId);
     sheet.classList.add('dragging');
@@ -184,29 +190,165 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   });
   hold.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') cancelHold(); });
 
+  // ---- a gift code, typed ----
+  const codeForm = $('.code-form'), codeMsg = $('.code-msg');
+  $('.code-toggle').addEventListener('click', () => {
+    codeForm.hidden = !codeForm.hidden;
+    codeMsg.textContent = '';
+    if (!codeForm.hidden) codeForm.code.focus();
+    onOpen?.(render());
+  });
+  codeForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const why = redeem(codeForm.code.value, store);
+    codeMsg.textContent = REDEEM_MESSAGES[why];
+    codeMsg.classList.toggle('ok', why === 'ok');
+    if (why === 'ok') { codeForm.hidden = true; codeForm.code.value = ''; codeForm.code.blur(); }
+    onOpen?.(render());
+  });
+
+  // ---- after the order: tickets to keep or gift ----
+  const ticketsEl = $('.tickets'), giftsEl = $('.gifts'), wallet = $('.wallet');
+  let queue = [];               // credits earned and not yet kept or gifted
+
   function place() {
     const q = current;
-    const left = credits() - q.creditsUsed + q.creditsEarned;
-    store.set('tm.credits', String(left));
-    const n = q.creditsEarned;
-    $('.earned').textContent =
-      `You earned ${n === 1 ? 'a credit' : `${n} credits`}${q.fullSet ? ' (one for the full set)' : ''}. ` +
-      `${left === 1 ? 'One piece' : `Up to ${Math.min(left, 2)} pieces`} of your next tee ${left === 1 ? 'is' : 'are'} on us.`;
+    // Earned credits count as kept unless gifted, so leaving early loses nothing.
+    store.set('tm.credits', String(credits() - q.creditsUsed + q.creditsEarned));
+    store.set('tm.orders', String((parseInt(store.get('tm.orders'), 10) || 0) + 1));
+    if (q.giftUsed) { markUsed(store, store.get('tm.gift')); store.set('tm.gift', ''); }
+    $('.friend-note').hidden = !q.giftUsed;
+
+    queue = [];
+    for (let i = 0; i < q.creditsEarned; i++) queue.push(i === 1 && q.fullSet ? 'Full set bonus' : 'Earned with this order');
+    giftsEl.innerHTML = '';
     orderView.hidden = true;
     doneView.hidden = false;
-    // The finger is still down, and "Design another" may now sit under it:
-    // arm the button only once the hold has been let go.
-    const again = $('.again');
-    again.disabled = true;
+    showTicket();
+    // The finger is still down, and a button or the ticket may now sit
+    // under it: arm the done view only once the hold has been let go.
+    doneView.classList.add('arming');
+    for (const b of doneView.querySelectorAll('button')) b.disabled = true;
     const arm = () => {
       removeEventListener('pointerup', arm);
       removeEventListener('keyup', arm);
-      setTimeout(() => { again.disabled = false; }, 350);
+      setTimeout(() => {
+        doneView.classList.remove('arming');
+        for (const b of doneView.querySelectorAll('button')) b.disabled = false;
+      }, 350);
     };
     addEventListener('pointerup', arm);
     addEventListener('keyup', arm);
     onOrdered?.(q);
     onOpen?.(band());
+  }
+
+  function showTicket() {
+    ticketsEl.innerHTML = '';
+    const left = queue.length;
+    for (const sel of ['.ticket-hint', '.ticket-actions']) $(sel).hidden = !left;
+    wallet.hidden = !!left;
+    if (left) {
+      const t = document.createElement('div');
+      t.className = 'ticket';
+      t.innerHTML = '<span class="ticket-kicker"></span><span class="ticket-big">Free piece</span><span class="ticket-value"></span>';
+      t.querySelector('.ticket-kicker').textContent = left > 1 ? `${queue[0]} · 1 of ${left}` : queue[0];
+      t.querySelector('.ticket-value').textContent = euro(PRICES.part * 100);
+      t.setAttribute('aria-label', `A free piece, worth ${euro(PRICES.part * 100)}. ${queue[0]}.`);
+      if (left > 1) t.classList.add('stacked');
+      ticketsEl.append(t);
+      dragTicket(t);
+    } else {
+      const n = credits();
+      wallet.textContent = n === 0
+        ? 'No credits kept for now.'
+        : `You have ${n === 1 ? '1 credit' : `${n} credits`}: ${n === 1 ? 'a piece' : 'up to 2 pieces'} of your next tee ${n === 1 ? 'is' : 'are'} free.`;
+    }
+    if (isOpen) onOpen?.(band());
+  }
+
+  function resolve(kind) {
+    const t = ticketsEl.querySelector('.ticket');
+    if (!t || !queue.length || doneView.classList.contains('arming')) return;
+    // From wherever the finger let go: up and away, or off to the right.
+    t.classList.add('fly');
+    t.style.translate = kind === 'keep' ? '0 -170%' : '130% -10%';
+    t.style.rotate = kind === 'keep' ? '0deg' : '8deg';
+    queue.shift();
+    if (kind === 'gift') {
+      store.set('tm.credits', String(Math.max(0, credits() - 1)));
+      const code = makeCode();
+      markSent(store, code);
+      addGift(code);
+    }
+    onTicket?.(kind);
+    setTimeout(showTicket, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
+  }
+  $('.keep').addEventListener('click', () => resolve('keep'));
+  $('.give').addEventListener('click', () => resolve('gift'));
+
+  // The ticket follows the finger; far enough up keeps it, right gifts it.
+  function dragTicket(t) {
+    let d = null;
+    t.addEventListener('pointerdown', (e) => {
+      if (doneView.classList.contains('arming')) return;
+      d = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+      t.setPointerCapture?.(e.pointerId);
+      t.classList.add('dragging');
+      e.stopPropagation();          // not a sheet drag
+    });
+    t.addEventListener('pointermove', (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      d.dx = e.clientX - d.x; d.dy = e.clientY - d.y;
+      const x = Math.max(-20, d.dx), y = Math.min(20, d.dy);
+      t.style.translate = `${x}px ${y}px`;
+      t.style.rotate = `${x / 30}deg`;
+    });
+    const end = (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      const { dx, dy } = d;
+      d = null;
+      t.classList.remove('dragging');
+      if (-dy > TICKET_FLING && -dy > Math.abs(dx)) resolve('keep');
+      else if (dx > TICKET_FLING && dx > Math.abs(dy)) resolve('gift');
+      else t.style.translate = t.style.rotate = '';     // springs back
+    };
+    t.addEventListener('pointerup', end);
+    t.addEventListener('pointercancel', end);
+  }
+
+  function addGift(code) {
+    const url = giftLink(code, location.href);
+    const li = document.createElement('li');
+    li.className = 'gift-card';
+    li.innerHTML = `<p class="gift-say">Send this to a friend: their first order gets a free piece, and your credit comes back when they buy.</p>
+      <p class="gift-code"></p><p class="gift-url"></p>
+      <div class="gift-buttons"><button class="share" type="button">Share link</button><button class="copy" type="button">Copy link</button></div>`;
+    li.querySelector('.gift-code').textContent = code;
+    li.querySelector('.gift-url').textContent = url;
+    const copyBtn = li.querySelector('.copy');
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        copyBtn.textContent = 'Copied';
+      } catch {
+        // No clipboard here: select the link so it can be copied by hand.
+        const r = document.createRange();
+        r.selectNodeContents(li.querySelector('.gift-url'));
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        copyBtn.textContent = 'Selected: copy it';
+      }
+    };
+    copyBtn.addEventListener('click', copy);
+    const shareBtn = li.querySelector('.share');
+    if (!navigator.share) shareBtn.hidden = true;
+    shareBtn.addEventListener('click', async () => {
+      try {
+        await navigator.share({ title: 'A free piece for your tee', text: `A free piece for your first tee. Code: ${code}`, url });
+      } catch { /* cancelled */ }
+    });
+    giftsEl.append(li);
   }
 
   return {

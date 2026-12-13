@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eceef2">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>TeeMasher 3000</title>
-  <meta name="claude:search" content="A mobile t-shirt customizer styled like a game lobby. A 3D character stands on a light stage playing an idle animation; swipe left or right to spin it, and it lands on its front or back. Double-tap flips it. Each design comes in three pieces, upper, center and bottom, that can be mixed between designs like the exquisite corpse drawing game: a strip of round chips along the bottom swipes sideways to pick a piece and up or down to switch part; tapping the middle chip locks a piece in. Swiping up or down on the character changes the t-shirt colour (black, cream, olive). After the bottom piece, a review screen zooms in on the print and shows the order with prices, shipping and a hold-to-order button. Early prototype of a tee design app; no payment is taken.">
+  <meta name="claude:search" content="A mobile t-shirt customizer styled like a game lobby. A 3D character stands on a light stage playing an idle animation; swipe left or right to spin it, and it lands on its front or back. Double-tap flips it. Each design comes in three pieces, upper, center and bottom, that can be mixed between designs like the exquisite corpse drawing game: a strip of round chips along the bottom swipes sideways to pick a piece and up or down to switch part; tapping the middle chip locks a piece in. Swiping up or down on the character changes the t-shirt colour (black, cream, olive). After the bottom piece, a review screen zooms in on the print and shows the order with prices, shipping and a hold-to-order button. After ordering, each credit earned shows as a ticket: swipe it up to keep it or right to gift it to a friend as a link with a code; the friend's first order gets a free piece. Early prototype of a tee design app; no payment is taken.">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -39,6 +39,15 @@
             <button type="button" data-region="world"></button>
           </div>
           <p class="note">Outside the EU, one t-shirt per order.</p>
+          <div class="code-entry">
+            <button class="code-toggle" type="button">Have a gift code?</button>
+            <form class="code-form" hidden>
+              <input name="code" type="text" inputmode="text" autocapitalize="characters" autocomplete="off"
+                     spellcheck="false" maxlength="14" placeholder="TEE-XXXXX" aria-label="Gift code">
+              <button type="submit">Apply</button>
+            </form>
+            <p class="code-msg" aria-live="polite"></p>
+          </div>
           <p class="total"><span>Total</span><strong></strong></p>
         </div>
         <button class="hold" type="button"><span class="hold-label"></span></button>
@@ -46,8 +55,16 @@
       </div>
       <div class="sheet-done" hidden>
         <h2>Order placed</h2>
-        <p class="earned"></p>
-        <p class="fine">Prototype: nothing was charged and nothing ships.</p>
+        <p class="fine done-fine">Prototype: nothing was charged and nothing ships.</p>
+        <p class="friend-note" hidden>Your friend's gift is used. In the real shop they get their credit back now.</p>
+        <div class="tickets" aria-live="polite"></div>
+        <p class="ticket-hint">Swipe up to keep · swipe right to gift</p>
+        <div class="ticket-actions">
+          <button class="keep" type="button">Keep</button>
+          <button class="give" type="button">Gift to a friend</button>
+        </div>
+        <ul class="gifts"></ul>
+        <p class="wallet" aria-live="polite"></p>
         <button class="again" type="button">Design another</button>
       </div>
     </div>

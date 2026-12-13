@@ -38,15 +38,19 @@ const cents = (eur) => Math.round(eur * 100);
  * @param {string} o.colour      colour name, for the receipt
  * @param {'eu'|'world'} o.region
  * @param {number} o.credits     credits the player holds
+ * @param {boolean} [o.gift]     a friend's gift waiting (one free part, used first)
  * @param {number} [o.shirts=1]
  */
-export function quote({ parts, colour, region = 'eu', credits = 0, shirts = 1 }) {
+export function quote({ parts, colour, region = 'eu', credits = 0, gift = false, shirts = 1 }) {
   const filled = PART_ORDER.filter((p) => parts[p]);
   const fullSet = filled.length === 3 && filled.every((p) => parts[p].id === parts.upper.id);
 
-  // At most 2 credits, and at least one part is always paid.
-  const usable = Math.max(0, Math.min(credits, CREDIT_RULES.maxUsedPerOrder, filled.length - 1));
-  const freeParts = new Set(CREDIT_ORDER.filter((p) => parts[p]).slice(0, usable));
+  // At most 2 free parts (a gift counts as one), and at least one part is
+  // always paid. A gift that can't be used yet (one part only) waits.
+  const freeable = Math.min(CREDIT_RULES.maxUsedPerOrder, Math.max(0, filled.length - 1));
+  const giftUsed = gift && freeable > 0 ? 1 : 0;
+  const usable = Math.max(0, Math.min(credits, freeable - giftUsed));
+  const freeParts = new Set(CREDIT_ORDER.filter((p) => parts[p]).slice(0, giftUsed + usable));
 
   const lines = [{ kind: 'garment', label: `T-shirt · ${colour}`, cents: cents(PRICES.tee) }];
   const artists = [];
@@ -60,20 +64,21 @@ export function quote({ parts, colour, region = 'eu', credits = 0, shirts = 1 })
       cents: cents(PRICES.part * (free ? ARTIST_SHARE.free : ARTIST_SHARE.paid)),
     });
   }
+  if (giftUsed) lines.push({ kind: 'gift', label: 'Gift from a friend', cents: -cents(PRICES.part) });
   if (usable) lines.push({ kind: 'credit', label: usable === 1 ? '1 credit' : `${usable} credits`, cents: -cents(PRICES.part * usable) });
   lines.push({ kind: 'shipping', label: `Shipping · ${REGIONS[region].name}`, cents: cents(PRICES.shipping[region]) });
 
   const total = lines.reduce((sum, l) => sum + l.cents, 0);
 
   let earned = CREDIT_RULES.perOrder + (fullSet ? CREDIT_RULES.fullSetBonus : 0);
-  if (CREDIT_RULES.phase === 'later' && usable > 0) earned = 0;
+  if (CREDIT_RULES.phase === 'later' && usable + giftUsed > 0) earned = 0;
 
   const problems = [];
   if (shirts > REGIONS[region].maxShirts) problems.push('Outside the EU, one t-shirt per order.');
 
   return {
     lines, total, fullSet,
-    creditsUsed: usable, creditsEarned: earned,
+    creditsUsed: usable, giftUsed: giftUsed === 1, creditsEarned: earned,
     artists, artistTotal: artists.reduce((s, a) => s + a.cents, 0),
     problems, ok: problems.length === 0,
   };

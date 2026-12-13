@@ -6,6 +6,7 @@ import { createPrint, createChestDecal } from './print.js';
 import { createPartPicker } from './parts.js';
 import { createTeeColour } from './tee.js';
 import { createReview } from './review.js';
+import { redeem, REDEEM_MESSAGES } from './gift.js';
 import { PARTS, PART_NAMES, designById } from './graphics.js';
 
 const $ = (id) => document.getElementById(id);
@@ -178,7 +179,35 @@ const review = createReview($('review'), {
     print.popAll();
   },
   onAgain: () => picker.restart(),
+  onTicket: (kind) => {
+    if (kind === 'keep') tick(10);
+    else { tick([8, 40, 8]); print.popAll(); }
+  },
 });
+
+// A friend's gift link (?gift=TEE-XXXXX): take the gift, say so once the
+// character is in, and drop the code from the address bar.
+const giftParam = new URLSearchParams(location.search).get('gift');
+let giftNews = null;
+if (giftParam != null) {
+  const why = redeem(giftParam, store);
+  giftNews = { text: REDEEM_MESSAGES[why], ok: why === 'ok' };
+  const url = new URL(location.href);
+  url.searchParams.delete('gift');
+  history.replaceState(history.state, '', url);
+}
+function showGiftNews() {
+  if (!giftNews) return;
+  const lockTip = tip.textContent;
+  tip.textContent = giftNews.text;
+  tip.classList.toggle('gift', giftNews.ok);
+  tip.classList.add('on');
+  giftNews = null;
+  setTimeout(() => {
+    tip.classList.remove('on');
+    setTimeout(() => { tip.textContent = lockTip; tip.classList.remove('gift'); }, 400);
+  }, 5200);
+}
 
 // ---------- loading ----------
 // VITE_MODEL_URL lets a host that serves the model elsewhere point at it.
@@ -198,7 +227,8 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
       rails.classList.add('ready');
       loader.classList.add('done');
     });
-    if (!seen()) setTimeout(() => hint.classList.add('on'), 900);
+    if (giftNews) setTimeout(showGiftNews, 700);
+    else if (!seen()) setTimeout(() => hint.classList.add('on'), 900);
   })
   .catch((err) => {
     console.error(err);

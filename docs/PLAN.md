@@ -98,13 +98,16 @@ The phase is one setting in the code, so the switch needs no redesign.
 | Spinning, flipping | swipe sideways, double-tap on the character | none |
 | Review | locking Bottom opens it: the print fills the screen, the order sheet slides up | every line, credits, shipping (EU / outside EU), the total, before paying (EU rules) |
 | Buying | hold the order button until it fills (1.2 s), so a stray tap never orders | the total is on the button |
-| After buying | the character celebrates; "+1 free part" (+1 for a full set); swipe up to keep, swipe right to gift as a link with a code | credits earned |
+| After buying | the character twirls; one ticket per credit earned; swipe it up to keep, right to gift as a link with a code | credits earned |
+| Arriving with a gift | open the friend's link (or type the code under Details) | "Gift from a friend −€5" in the receipt |
 
 ### Open
 
 - Check the unit cost: at €25 for a full-set tee (the launch loop, plus €5 shipping), what remains after the blank, printing, shipping and €5 of artist pay?
 - Real payment and addresses (the prototype only pretends: nothing is charged).
 - More than one t-shirt per EU order: the rules allow it, the prototype orders one.
+- **A server for the credit loop:** credits and gift codes live on the device for now. A server would keep codes single-use, return the giver's credit when the friend buys, and keep credits when the phone or browser changes.
+- **The chips and gifts:** a friend arriving with a gift still sees €5 on every chip; the free part shows in the receipt. A "1 free" mark on the chips would make the gift visible while designing, but goes against "nothing about credits in the lobby" (decision 12).
 - **Front and back (step 6): pricing to reconsider.** Options to compare: (a) every part costs €5 wherever it is, so a front and back full set is €20 + €30; (b) the back as a flat add-on (e.g. +€10 for a back print) with its parts at €5; (c) the back's parts cheaper than the front's. Also: do credits work on back parts, and does a front full set plus a back full set earn two set bonuses?
 
 ## 1. What the current prototype is
@@ -161,7 +164,8 @@ The top area is for viewing only.
 3. ✅ **Three-part designs** (v0.3). The print is split into fixed Upper, Center and Bottom bands. The strip has a row per part: swipe sideways to pick a piece, up or down to switch rows. The active band glows on the chest. A "Full set" moment shows when all three pieces match. (The earlier free drag, pinch and twist was replaced by fixed slots, decision 17.)
 4. ✅ **Price and buy** (v0.4). €5 on each chip. Tee colour (black, cream, olive) by vertical swipe on the character, through a shirt mask in the texture. Guided order: tap the middle chip to lock each part in; after Bottom a review screen zooms in on the print and shows the order sheet (lines, credits, shipping EU / outside EU, total), with hold-to-order. Credits earned are kept on the device and used on the next order. Pricing rules from section 0b live in `src/pricing.js` with a launch/later switch, and are tested (`npm test`).
 4b. ✅ **Review polish** (v0.4.1). The whole design, sharp, on the shirt itself: the order sheet starts small (a summary and the hold button) so the shirt gets most of the screen, and swipes up for every line. The print is drawn at twice the resolution while the review is open. Fixed: a hairline at the seams between pieces, and thin dark scratches where shirt creases had no print. (A flat card of the design on a plain background was tried and dropped: the design belongs on the shirt.)
-5. **Credit loop.** After buying: the character's emote, then "+1 free graphic". Swipe up to use it yourself next time, or swipe right to send it to a friend as a link that also shows the code. Redeeming makes one graphic free in the price pill.
+5. ✅ **Credit loop** (v0.5). After ordering, the character twirls and each credit earned shows as a ticket ("Free piece · €5"; a full set gives two). Swipe a ticket up to keep it, right to gift it (or tap Keep / Gift to a friend). A gift becomes a link with a code (`TEE-XXXXX`, with a check character that catches typos), with Share and Copy buttons. A friend who opens the link gets a welcome message and one free part on their first order ("Gift from a friend" in the receipt); the code can also be typed under Details. Rules in `src/gift.js` and `src/pricing.js`, tested (`npm test`).
+   *Needs a server later:* giving the giver their credit back when the friend buys, and making a code work only once across all devices (today "used" and "sent" are remembered per device).
 6. **Front and back, and text.** Choose to design the front or the back (double-tap flips to the back, the strip then edits the back print). Needs the pricing decision in section 0b ("Front and back"). Then text in a swipe-up drawer (type, then pick the font by swipe).
 7. **Arcade look (test).** Two experiments, each switchable so they can be compared on the phone:
    - *Live background:* behind the character, a cropped, colour-inverted copy of the picked design, changing live as you swipe.

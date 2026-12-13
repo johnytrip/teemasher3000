@@ -58,3 +58,27 @@ test('outside the EU: one t-shirt per order', () => {
   assert.equal(quote({ parts: set, colour: 'Black', region: 'world', shirts: 2 }).ok, false);
   assert.equal(quote({ parts: set, colour: 'Black', region: 'eu', shirts: 2 }).ok, true);
 });
+
+test('a gift makes one part free, before credits', () => {
+  const q = quote({ parts: set, colour: 'Black', gift: true, credits: 5 });
+  assert.equal(q.giftUsed, true);
+  assert.equal(q.creditsUsed, 1);                  // 2 free parts at most
+  assert.equal(q.total, 4000 - 1000);
+  assert.deepEqual(q.lines.filter((l) => l.free).map((l) => l.part), ['center', 'bottom']);
+});
+
+test('a gift waits when the order has only one part', () => {
+  const q = quote({ parts: { center: fuzz }, colour: 'Black', gift: true });
+  assert.equal(q.giftUsed, false);
+  assert.equal(q.total, 2000 + 500 + 500);
+});
+
+test('later phase: an order with a gift earns nothing', () => {
+  const was = CREDIT_RULES.phase;
+  CREDIT_RULES.phase = 'later';
+  try {
+    assert.equal(quote({ parts: set, colour: 'Black', gift: true }).creditsEarned, 0);
+  } finally {
+    CREDIT_RULES.phase = was;
+  }
+});
