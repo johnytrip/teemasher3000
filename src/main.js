@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { createStage } from './stage.js';
 import { loadCharacter, HEIGHT } from './character.js';
 import { Spin } from './spin.js';
-import { createPrint, createChestDecal } from './print.js';
+import { createPrint, createPrintDecal } from './print.js';
 import { createPartPicker } from './parts.js';
 import { createTeeColour } from './tee.js';
 import { createReview } from './review.js';
 import { redeem, REDEEM_MESSAGES } from './gift.js';
 import { PARTS, PART_NAMES, designById } from './graphics.js';
+import { PRICES, euro } from './pricing.js';
 
 const $ = (id) => document.getElementById(id);
 const host = $('stage');
@@ -17,6 +18,7 @@ const hint = $('hint');
 const rails = $('rails');
 const label = $('rail-name');
 const tip = $('tip');
+const ask = $('ask');
 
 let stage;
 try {
@@ -41,7 +43,13 @@ const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed h
 // While the character spins, the carousel steps back.
 const spin = new Spin(host, {
   onSwipe: () => { hideHint(); rails.classList.add('dim'); },
-  onSettle: () => { tick(6); rails.classList.remove('dim'); },
+  onSettle: () => {
+    tick(6);
+    rails.classList.remove('dim');
+    // With a back, the strip edits the side that faces you (once the
+    // guided flow is done; during it, the flow decides).
+    if (hasBack && flowDone && !review.isOpen && !asking) setSide(spin.facing);
+  },
   onTap: (x, y) => onStageTap(x, y),
   onVertical: (dir) => {
     const tee = character?.tee;
@@ -56,7 +64,14 @@ const spin = new Spin(host, {
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-const print = createPrint();
+// Two prints: the front, and the back (optional, see "Add a back?" below).
+const prints = { front: createPrint(), back: createPrint() };
+let side = 'front';               // the side the strip edits
+let hasBack = false;
+let backAsked = false;            // asked once per design, after the front
+let flowDone = false;             // the guided flow has reached the review
+const print = () => prints[side];
+const decalOf = (s) => character?.decals?.[s];
 
 let character = null;
 const timer = new THREE.Timer();
@@ -66,7 +81,8 @@ stage.renderer.setAnimationLoop((t) => {
   const dt = Math.min(timer.getDelta(), 1 / 20);
   spin.update(dt);
   const now = performance.now();
-  print.update(now);
+  prints.front.update(now);
+  prints.back.update(now);
   stage.update(now);
   character?.tee?.update(now);
   if (character) {
@@ -98,26 +114,28 @@ function maybeTip() {
 
 // Start on a full set, so the first look is a whole picture.
 const START = { upper: 'robot', center: 'robot', bottom: 'robot' };
-let lastSet = 'robot';
+const lastSet = { front: 'robot', back: null };
 let userPicked = false;
+let syncing = 0;                  // the strip is being set to the other side
 
 const picker = createPartPicker(rails, {
   initial: START,
   startPart: 'upper',
   onPiece: (part, it) => {
-    print.setPiece(part, it.id);
-    if (!character) return;
+    print().setPiece(part, it.id);
+    if (!character || performance.now() < syncing) return;
     tick(4);
-    showLabel(`${PART_NAMES[part]} · ${it.name}`);
+    showLabel(`${sideName()}${PART_NAMES[part]} · ${it.name}`);
     if (!userPicked) { userPicked = true; maybeTip(); }
   },
   onPart: (part) => {
-    print.highlight(part);
+    print().highlight(part);
     tick(8);
-    showLabel(PART_NAMES[part]);
+    showLabel(`${sideName()}${PART_NAMES[part]}`);
   },
   onSettle: () => {
-    spin.faceFront();              // see what you just put on
+    if (performance.now() < syncing) return;
+    spin.face(side);               // see what you just put on
     checkSet();
   },
   // Guided order: the middle chip, tapped, locks the piece in and moves on.
@@ -125,22 +143,99 @@ const picker = createPartPicker(rails, {
     tip.classList.remove('on');
     markSeen(TIP_KEY);
     tick(12);
-    print.pop(part);
+    print().pop(part);
     if (!last) {
-      showLabel(`✓ ${PART_NAMES[part]}`);
+      showLabel(`✓ ${sideName()}${PART_NAMES[part]}`);
       setTimeout(() => picker.step(1), 320);
       return;
     }
-    setTimeout(() => review.open(), 320);
+    // The front is done: offer a back, once. Otherwise, the review.
+    if (side === 'front' && !backAsked) setTimeout(askBack, 320);
+    else setTimeout(openReview, 320);
   },
 });
-for (const part of PARTS) print.setPiece(part, START[part]);
+for (const part of PARTS) prints.front.setPiece(part, START[part]);
+const sideName = () => (hasBack ? (side === 'back' ? 'Back · ' : 'Front · ') : '');
+
+// The strip edits one side; switching shows that side's pieces in it.
+function setSide(s, { quiet = false } = {}) {
+  if (s === side) return;
+  side = s;
+  syncing = performance.now() + 400;
+  picker.setSelection(prints[s].slots);
+  if (!quiet) { tick(6); showLabel(s === 'back' ? 'Editing the back' : 'Editing the front'); }
+}
+
+// ---------- "Add a back?" ----------
+// After the front's last piece the character turns round and the back
+// shows, faint, with the front's pieces: add it (three more pieces, guided
+// like the front) or skip to the review.
+let asking = false;
+ask.querySelector('.ask-price').textContent = `+${euro(PRICES.part * 3 * 100)}`;
+function askBack() {
+  backAsked = true;
+  asking = true;
+  for (const part of PARTS) prints.back.setPiece(part, prints.front.slots[part]);
+  lastSet.back = null;
+  showBack('ghost');
+  spin.face('back');
+  hideHint();
+  ask.hidden = false;
+  document.body.classList.add('asking');
+  rails.inert = true;
+  requestAnimationFrame(() => ask.classList.add('on'));
+  if (matchMedia('(hover: hover)').matches) ask.querySelector('.ask-yes').focus({ preventScroll: true });
+}
+function closeAsk() {
+  asking = false;
+  ask.classList.remove('on');
+  document.body.classList.remove('asking');
+  rails.inert = false;
+  setTimeout(() => { if (!asking) ask.hidden = true; }, 350);
+}
+function addBack() {
+  closeAsk();
+  hasBack = true;
+  showBack('on');
+  prints.back.popAll();
+  tick([8, 40, 8]);
+  side = 'back';
+  picker.setSelection(prints.back.slots);
+  picker.restart();
+  showLabel('Back · Upper');
+  review.refresh();
+}
+function skipBack() {
+  closeAsk();
+  hasBack = false;
+  showBack('off');
+  openReview();
+}
+ask.querySelector('.ask-yes').addEventListener('click', addBack);
+ask.querySelector('.ask-skip').addEventListener('click', skipBack);
+ask.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); skipBack(); } });
+
+// The back print: 'off', 'ghost' (a preview while asking) or 'on'.
+function showBack(mode) {
+  const d = decalOf('back');
+  if (!d) return;
+  d.visible = mode !== 'off';
+  d.material.opacity = mode === 'ghost' ? 0.45 : 1;
+}
+
+// The review frames the side that faces you (with no back, the front).
+let reviewSide = 'front';
+function openReview() {
+  reviewSide = hasBack ? spin.facing : 'front';
+  flowDone = true;
+  review.open();
+}
 
 // Keyboard, wherever the focus is (except fields, and not in the review):
 // ← → browse pieces, ↑ ↓ switch part, Enter or Space locks the piece in.
 // Keys the focused strip already handled are skipped (defaultPrevented).
 addEventListener('keydown', (e) => {
-  if (review.isOpen || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (review.isOpen || asking || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const row = picker.rows[picker.part];
   if (e.key === 'ArrowLeft') row.go(row.index - 1);
@@ -156,15 +251,15 @@ addEventListener('keydown', (e) => {
 
 // Free mix, with a small moment when all three pieces come from one design.
 function checkSet() {
-  const ids = PARTS.map((p) => print.slots[p]);
+  const ids = PARTS.map((p) => print().slots[p]);
   const full = ids[0] && ids.every((id) => id === ids[0]) ? ids[0] : null;
-  if (full && full !== lastSet) {
+  if (full && full !== lastSet[side]) {
     const d = designById(full);
-    print.popAll();
+    print().popAll();
     tick([10, 50, 10]);
     showLabel(`Full set · ${d.name} by ${d.artist}`, 'set');
   }
-  lastSet = full;
+  lastSet[side] = full;
 }
 
 // ---------- tap on the print: review ↔ editing ----------
@@ -175,8 +270,10 @@ const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let reviewReached = false;
 function hitsPrint(x, y) {
-  const decal = character?.decal;
-  if (!decal) return false;
+  // Only the print on the side that faces the camera (the other one is
+  // behind the body, which the ray would pass through).
+  const decal = decalOf(spin.facing);
+  if (!decal?.visible) return false;
   const r = host.getBoundingClientRect();
   ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, stage.camera);
@@ -188,9 +285,9 @@ function onStageTap(x, y) {
   if (review.isOpen) {
     review.close();
     showLabel('Tap the print to review your order');
-  } else if (reviewReached) {
+  } else if (reviewReached && !asking) {
     tick(8);
-    review.open();
+    openReview();
   }
 }
 
@@ -198,36 +295,74 @@ function onStageTap(x, y) {
 const review = createReview($('review'), {
   store,
   getOrder: () => ({
-    parts: Object.fromEntries(PARTS.map((p) => [p, print.slots[p] ? designById(print.slots[p]) : null])),
+    parts: pieces(prints.front),
+    back: hasBack ? pieces(prints.back) : null,
     colour: character?.tee?.colour.name ?? 'Black',
+    viewing: reviewSide,
   }),
   onOpen: (band) => {
     hideHint();
     reviewReached = true;
-    print.setSharp(true);
+    prints.front.setSharp(true);
+    if (hasBack) prints.back.setSharp(true);
     spin.locked = true;
-    spin.faceFront();
-    const focus = character?.decal?.userData.focus;
+    spin.face(reviewSide);
+    const focus = decalOf(reviewSide)?.userData.focus;
     // The print fills the screen above the sheet.
     if (focus) stage.focusOn({ ...focus, ...band });
   },
   onClose: () => {
     spin.locked = false;
     stage.focusOn(null);
-    print.setSharp(false);
+    prints.front.setSharp(false);
+    prints.back.setSharp(false);
+    if (hasBack) setSide(spin.facing, { quiet: true });
   },
   onOrdered: () => {
     reviewReached = false;           // a new order starts from the guided flow
     tick([12, 60, 12, 60, 30]);
+    reviewSide = 'front';
     spin.twirl();
-    print.popAll();
+    popAll();
   },
-  onAgain: () => picker.restart(),
+  onAgain: () => {
+    // A new design: front first, and the back is offered again.
+    hasBack = false;
+    backAsked = false;
+    flowDone = false;
+    showBack('off');
+    setSide('front', { quiet: true });
+    picker.restart();
+  },
   onTicket: (kind) => {
     if (kind === 'keep') tick(10);
-    else { tick([8, 40, 8]); print.popAll(); }
+    else { tick([8, 40, 8]); popAll(); }
+  },
+  onSide: () => {
+    reviewSide = reviewSide === 'back' ? 'front' : 'back';
+    tick(6);
+    review.reframe();
+  },
+  onBack: (what) => {
+    if (what === 'remove') {
+      hasBack = false;
+      showBack('off');
+      reviewSide = 'front';
+      setSide('front', { quiet: true });
+      tick(8);
+      review.reframe();
+      return;
+    }
+    // Add a back from the review: back to the lobby for the guided back.
+    review.close();
+    setTimeout(askBack, 380);
   },
 });
+const pieces = (pr) => Object.fromEntries(PARTS.map((p) => [p, pr.slots[p] ? designById(pr.slots[p]) : null]));
+function popAll() {
+  prints.front.popAll();
+  if (hasBack) prints.back.popAll();
+}
 
 // A friend's gift link (?gift=TEE-XXXXX): take the gift, say so once the
 // character is in, and drop the code from the address bar.
@@ -262,7 +397,12 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     stage.scene.add(c.root);
     stage.setCharacterHeight(HEIGHT);
     if (c.body) {
-      c.decal = createChestDecal(c.body, print.texture, c.root);
+      c.decals = {
+        front: createPrintDecal(c.body, prints.front.texture, c.root, 'front'),
+        back: createPrintDecal(c.body, prints.back.texture, c.root, 'back'),
+      };
+      c.decal = c.decals.front;
+      c.decals.back.visible = false;
       c.tee = createTeeColour(c.body);
     }
     fill.style.width = '100%';
@@ -286,4 +426,8 @@ function hideHint() {
 }
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
-window.tee = { spin, stage, print, picker, review, hitsPrint, get character() { return character; } };
+window.tee = {
+  spin, stage, prints, picker, review, hitsPrint, askBack, addBack, skipBack, setSide,
+  get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
+  get character() { return character; },
+};

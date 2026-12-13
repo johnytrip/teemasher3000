@@ -25,43 +25,58 @@ export const REGIONS = {
 };
 
 const PART_ORDER = ['upper', 'center', 'bottom'];
-// Credits cover parts from the bottom up; all parts cost the same, so this
-// only decides which artist line shows the reduced share.
-const CREDIT_ORDER = ['bottom', 'center', 'upper'];
+// Credits and gifts cover pieces in this order: the back first, bottom up.
+// Every piece costs the same, so this only decides which artist line shows
+// the reduced share.
+const FREE_ORDER = [
+  ['back', 'bottom'], ['back', 'center'], ['back', 'upper'],
+  ['front', 'bottom'], ['front', 'center'], ['front', 'upper'],
+];
 
 const cents = (eur) => Math.round(eur * 100);
+const isFullSet = (parts) =>
+  !!parts && PART_ORDER.every((p) => parts[p]) && PART_ORDER.every((p) => parts[p].id === parts.upper.id);
 
 /**
  * @param {object} o
  * @param {{upper?: object|null, center?: object|null, bottom?: object|null}} o.parts
- *        each a design ({id, name, artist}) or null for an empty slot
+ *        the front: each a design ({id, name, artist}) or null for an empty slot
+ * @param {object|null} [o.back]  the back, the same shape, or null for no back
  * @param {string} o.colour      colour name, for the receipt
  * @param {'eu'|'world'} o.region
  * @param {number} o.credits     credits the player holds
- * @param {boolean} [o.gift]     a friend's gift waiting (one free part, used first)
+ * @param {boolean} [o.gift]     a friend's gift waiting (one free piece, used first)
  * @param {number} [o.shirts=1]
  */
-export function quote({ parts, colour, region = 'eu', credits = 0, gift = false, shirts = 1 }) {
-  const filled = PART_ORDER.filter((p) => parts[p]);
-  const fullSet = filled.length === 3 && filled.every((p) => parts[p].id === parts.upper.id);
+export function quote({ parts, back = null, colour, region = 'eu', credits = 0, gift = false, shirts = 1 }) {
+  const sides = { front: parts, back };
+  const pieces = [];
+  for (const side of ['front', 'back']) {
+    if (!sides[side]) continue;
+    for (const p of PART_ORDER) if (sides[side][p]) pieces.push([side, p]);
+  }
+  // One full-set bonus per order, whichever side (or both) is a full set.
+  const fullSides = ['front', 'back'].filter((s) => isFullSet(sides[s]));
+  const fullSet = fullSides.length > 0;
 
-  // At most 2 free parts (a gift counts as one), and at least one part is
-  // always paid. A gift that can't be used yet (one part only) waits.
-  const freeable = Math.min(CREDIT_RULES.maxUsedPerOrder, Math.max(0, filled.length - 1));
+  // At most 2 free pieces (a gift counts as one), and at least one piece is
+  // always paid. A gift that can't be used yet (one piece only) waits.
+  const freeable = Math.min(CREDIT_RULES.maxUsedPerOrder, Math.max(0, pieces.length - 1));
   const giftUsed = gift && freeable > 0 ? 1 : 0;
   const usable = Math.max(0, Math.min(credits, freeable - giftUsed));
-  const freeParts = new Set(CREDIT_ORDER.filter((p) => parts[p]).slice(0, giftUsed + usable));
+  const free = new Set(
+    FREE_ORDER.filter(([s, p]) => sides[s]?.[p]).slice(0, giftUsed + usable).map(([s, p]) => `${s}.${p}`),
+  );
 
   const lines = [{ kind: 'garment', label: `T-shirt · ${colour}`, cents: cents(PRICES.tee) }];
   const artists = [];
-  for (const p of PART_ORDER) {
-    const d = parts[p];
-    if (!d) continue;
-    const free = freeParts.has(p);
-    lines.push({ kind: 'part', part: p, label: d.name, artist: d.artist, cents: cents(PRICES.part), free });
+  for (const [side, p] of pieces) {
+    const d = sides[side][p];
+    const isFree = free.has(`${side}.${p}`);
+    lines.push({ kind: 'part', side, part: p, label: d.name, artist: d.artist, cents: cents(PRICES.part), free: isFree });
     artists.push({
-      part: p, artist: d.artist,
-      cents: cents(PRICES.part * (free ? ARTIST_SHARE.free : ARTIST_SHARE.paid)),
+      side, part: p, artist: d.artist,
+      cents: cents(PRICES.part * (isFree ? ARTIST_SHARE.free : ARTIST_SHARE.paid)),
     });
   }
   if (giftUsed) lines.push({ kind: 'gift', label: 'Gift from a friend', cents: -cents(PRICES.part) });
@@ -77,7 +92,7 @@ export function quote({ parts, colour, region = 'eu', credits = 0, gift = false,
   if (shirts > REGIONS[region].maxShirts) problems.push('Outside the EU, one t-shirt per order.');
 
   return {
-    lines, total, fullSet,
+    lines, total, fullSet, fullSides, hasBack: !!back,
     creditsUsed: usable, giftUsed: giftUsed === 1, creditsEarned: earned,
     artists, artistTotal: artists.reduce((s, a) => s + a.cents, 0),
     problems, ok: problems.length === 0,

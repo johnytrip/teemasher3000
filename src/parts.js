@@ -123,6 +123,15 @@ export function createPartPicker(host, { initial, startPart = 'upper', onPiece, 
       for (const d of dots.children) d.classList.remove('done');
       show(PARTS[0]);
     },
+    // Show another selection (the other side of the shirt) without moving
+    // through the pieces in between. onPiece still fires for the rows that
+    // change.
+    setSelection(sel) {
+      for (const part of PARTS) {
+        const i = rows[part].items.findIndex((it) => it.id === sel[part]);
+        if (i >= 0 && i !== rows[part].index) rows[part].go(i, false);
+      }
+    },
     selection() {
       const out = {};
       for (const part of PARTS) out[part] = rows[part].item;

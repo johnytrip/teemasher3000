@@ -123,7 +123,16 @@ export function createPrint() {
 // now (the idle pose, as the player sees it). Projecting from the rest pose
 // instead tears the print where the shirt creases differently.
 // Returns a SkinnedMesh to add to the scene (it places itself beside the body).
+// The print on one side of the shirt: 'front' (the chest) or 'back'. The
+// back is the same square seen from behind, so its picture is mirrored in x:
+// a design reads the right way round on both sides.
 export function createChestDecal(body, texture, space) {
+  return createPrintDecal(body, texture, space, 'front');
+}
+
+export function createPrintDecal(body, texture, space, which = 'front') {
+  const back = which === 'back';
+  const dir = back ? -1 : 1;
   const sk = body.skeleton;
   // "space" is the character's own frame: Y up, facing +Z, in metres.
   space.updateMatrixWorld(true);
@@ -141,8 +150,10 @@ export function createChestDecal(body, texture, space) {
   const side = shoulders * PRINT.width;
   const cx = (armL.x + armR.x) / 2;
   const cy = THREE.MathUtils.lerp(chest.y, neck.y, PRINT.lift);
-  const zBack = chest.z;                 // nothing behind the spine
-  const zFront = chest.z + shoulders;    // nothing far in front (props)
+  // Only the half of the body on this side of the spine, and nothing far
+  // out (props).
+  const zBack = back ? chest.z - shoulders : chest.z;
+  const zFront = back ? chest.z : chest.z + shoulders;
 
   const geo = body.geometry;
   const pos = geo.attributes.position, nrm = geo.attributes.normal;
@@ -176,13 +187,13 @@ export function createChestDecal(body, texture, space) {
     for (let c = 0; c < 3; c++) {
       posedAt(at(t, c), p[c]);
       if (p[c].z < zBack || p[c].z > zFront) { ok = false; break; }
-      u[c] = (p[c].x - cx) / side + 0.5;
+      u[c] = (dir * (p[c].x - cx)) / side + 0.5;
       v[c] = (p[c].y - cy) / side + 0.5;
       if (u[c] > -0.02 && u[c] < 1.02 && v[c] > -0.02 && v[c] < 1.02) inBox = true;
     }
     if (!ok || !inBox) continue;
     n.crossVectors(e1.subVectors(p[1], p[0]), e2.subVectors(p[2], p[0])).normalize();
-    if (n.z < PRINT.facing) continue;
+    if (dir * n.z < PRINT.facing) continue;
     zSum += p[0].z + p[1].z + p[2].z;
     for (let c = 0; c < 3; c++) {
       const i = at(t, c);
@@ -213,7 +224,8 @@ export function createChestDecal(body, texture, space) {
   });
 
   const decal = new THREE.SkinnedMesh(g, mat);
-  decal.name = 'chest-print';
+  decal.name = `${which}-print`;
+  decal.userData.side = which;
   decal.frustumCulled = false;
   decal.renderOrder = 1;
   decal.position.copy(body.position);
@@ -223,10 +235,11 @@ export function createChestDecal(body, texture, space) {
   decal.bind(sk, body.bindMatrix);
   decal.userData.triangles = out.pos.length / 9;
   // Where the print is, for the camera: its centre on the shirt, in world
-  // space, and the side of its square, in metres (the character faces front).
+  // space, and the side of its square, in metres, once this side is turned
+  // to the camera (half a turn round the character's Y axis for the back).
   const zMid = out.pos.length ? zSum / (out.pos.length / 3) : chest.z;
   decal.userData.focus = {
-    center: space.localToWorld(new THREE.Vector3(cx, cy, zMid)),
+    center: space.localToWorld(new THREE.Vector3(dir * cx, cy, dir * zMid)),
     size: side * new THREE.Vector3().setFromMatrixScale(space.matrixWorld).x,
   };
   return decal;

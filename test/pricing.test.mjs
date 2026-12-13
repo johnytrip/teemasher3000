@@ -82,3 +82,37 @@ test('later phase: an order with a gift earns nothing', () => {
     CREDIT_RULES.phase = was;
   }
 });
+
+test('a back adds €5 per piece: front + back set is €50 + shipping', () => {
+  const q = quote({ parts: set, back: set, colour: 'Black' });
+  assert.equal(q.total, 5500);
+  assert.equal(q.hasBack, true);
+  assert.equal(q.lines.filter((l) => l.kind === 'part' && l.side === 'back').length, 3);
+  assert.equal(q.artistTotal, 1500);
+});
+
+test('one full-set bonus per order, even with two full sides', () => {
+  assert.equal(quote({ parts: set, back: set, colour: 'Black' }).creditsEarned, 2);
+  assert.deepEqual(quote({ parts: set, back: set, colour: 'Black' }).fullSides, ['front', 'back']);
+});
+
+test('a full back alone earns the bonus', () => {
+  const q = quote({ parts: mixed, back: set, colour: 'Black' });
+  assert.equal(q.fullSet, true);
+  assert.equal(q.creditsEarned, 2);
+});
+
+test('credits cover back pieces first, still at most 2', () => {
+  const q = quote({ parts: set, back: mixed, colour: 'Black', credits: 5 });
+  const free = q.lines.filter((l) => l.free);
+  assert.equal(free.length, 2);
+  assert.ok(free.every((l) => l.side === 'back'));
+  assert.equal(q.total, 5500 - 1000);
+});
+
+test('a gift and a credit together on a front + back tee', () => {
+  const q = quote({ parts: set, back: set, colour: 'Black', credits: 3, gift: true });
+  assert.equal(q.giftUsed, true);
+  assert.equal(q.creditsUsed, 1);
+  assert.equal(q.total, 4500);
+});

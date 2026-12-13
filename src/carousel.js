@@ -159,7 +159,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
   go(start, false);
   paint();
   return {
-    go, el: rail,
+    go, el: rail, items,
     pick() { onPick?.(current, items[current]); },
     get index() { return current; }, get item() { return items[current]; },
   };

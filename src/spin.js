@@ -118,11 +118,23 @@ export class Spin {
   }
 
   // Turn to the front (the nearest whole turn), unless already there.
-  faceFront() {
+  faceFront() { this.face('front'); }
+
+  // Turn to a side, 'front' or 'back' (half a turn), the shortest way.
+  face(side) {
     if (this.mode === 'drag') return;
-    const front = Math.round(this.angle / TAU) * TAU;
-    if (Math.abs(this.angle - front) < 0.01 && this.mode === 'rest') return;
-    this.glideTo(front, this.vel);
+    const off = side === 'back' ? Math.PI : 0;
+    const to = Math.round((this.angle - off) / TAU) * TAU + off;
+    if (Math.abs(this.angle - to) < 0.01 && this.mode === 'rest') return;
+    if (this.mode === 'glide' && Math.abs(this.target - to) < 0.01) return;
+    this.glideTo(to, this.vel);
+  }
+
+  // Which side faces the camera now (or will, once a glide lands).
+  get facing() {
+    const a = this.mode === 'glide' ? this.target : this.angle;
+    const r = ((a % TAU) + TAU) % TAU;
+    return Math.abs(r - Math.PI) < Math.PI / 2 ? 'back' : 'front';
   }
 
   // One full turn, landing on the front: a small celebration.

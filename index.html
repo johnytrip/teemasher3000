@@ -19,9 +19,18 @@
   <p id="rail-name" class="rail-name" aria-live="polite"></p>
   <div id="rails" class="rails"></div>
   <p id="tip" class="tip" aria-live="polite">Tap the middle piece to lock it in</p>
+  <div id="ask" class="ask" hidden role="dialog" aria-labelledby="ask-title" aria-describedby="ask-sub">
+    <p id="ask-title" class="ask-title">Add a back? <span class="ask-price"></span></p>
+    <p id="ask-sub" class="ask-sub">Three more pieces, starting from your front.</p>
+    <div class="ask-actions">
+      <button class="ask-skip" type="button">Skip</button>
+      <button class="ask-yes" type="button">Add a back</button>
+    </div>
+  </div>
 
   <section id="review" class="review" hidden aria-label="Review your order">
     <button class="review-back" type="button">‹ Edit</button>
+    <button class="review-side" type="button" hidden>⟲ Back</button>
     <div class="sheet" aria-labelledby="review-title">
       <div class="grip" aria-hidden="true"></div>
       <div class="sheet-order">
@@ -34,6 +43,7 @@
         </button>
         <div id="order-details" class="details" hidden>
           <ul class="lines"></ul>
+          <button class="back-toggle" type="button"></button>
           <p class="about">100% organic cotton, made in the EU. Printed with a mix of screen printing and heat transfers.</p>
           <div class="region" role="group" aria-label="Ship to">
             <button type="button" data-region="eu"></button>

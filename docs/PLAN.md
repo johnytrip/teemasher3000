@@ -45,6 +45,10 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 30 | Options per part | **Exactly three designs per part, no empty option.** Every tee carries a full three-part print, so every tee is €35 before credits and shipping. |
 | 31 | The tee | **100 % organic cotton, made in the EU, printed with a mix of screen printing and heat transfers.** Shown in the order details. |
 | 32 | Review ↔ editing | **Tap the print.** In the review, a tap on the print goes back to editing; in the lobby, a tap on the print returns to the review (once it has been reached for this design). Double-tap still flips. |
+| 33 | Back price | **€5 per piece, like the front.** A front + back tee is €20 + 6 × €5 = **€50** before credits and shipping. Artists get €2.50 per paid piece wherever it sits. |
+| 34 | Back fill | **Optional, and then all three pieces.** No back, or a full three-piece back (+€15). |
+| 35 | Credits and the back | **Anywhere, one bonus.** Credits and gifts work on any piece, front or back (still at most 2 per order, at least one piece paid). An order earns **one** full-set bonus if the front or the back (or both) is a full set. |
+| 36 | Getting to the back | **Right after the front.** When the front's Bottom is locked, the character turns round, the back shows faintly with the front's pieces, and a card asks "Add a back? +€15". Add → the guided flow again on the back (Upper → Center → Bottom), then the review. Skip → the review. The review can also add or remove the back (under Details). |
 
 **Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
 
@@ -61,7 +65,8 @@ The money rules and the gestures are one system: every gesture that changes the 
 | Garment | €20 |
 | + each filled part (Upper, Center, Bottom) | €5 |
 | Every tee (three parts, decision 30) | **€35** |
-| … with 2 credits or a gift (the most per order) | €25 |
+| Front + back (six parts, decisions 33–34) | **€50** |
+| … with 2 credits or a gift (the most per order) | €10 off: €25, or €40 with a back |
 | + shipping | €5 to the EU, €10 outside it (one t-shirt per order there) |
 
 Every part is always filled, so the price only changes with credits, gifts and shipping. (`src/pricing.js` still handles empty slots, should they come back.)
@@ -80,10 +85,10 @@ A full-set tee pays its artist €7.50; with two credits, €5.
 | Event | Credits |
 |---|---|
 | Any order | +1 |
-| The order is a full set (all three parts from one design) | +1 more |
+| The order is a full set (all three parts from one design, on the front or the back; one bonus per order) | +1 more |
 | A friend redeems your gift link and buys | your gifted credit comes back |
 | Your friend's first order | 1 free part for them |
-| Using credits | at most 2 per order, at least one part paid |
+| Using credits | at most 2 per order, on any piece (front or back), at least one part paid |
 
 **Launch phase:** credits used and credits earned don't affect each other, so the loop is open on purpose (decision 20). The €5 garment increase pays for it.
 **Later phase:** an order that uses any credit earns none, and referrals become the main source of credits.
@@ -98,6 +103,7 @@ The phase is one setting in the code, so the switch needs no redesign.
 | Locking a piece in | tap the middle chip | none; the next part comes up |
 | Tee colour | swipe up/down on the character | none (same price) |
 | Spinning, flipping | swipe sideways, double-tap on the character | none |
+| Adding a back | after the front's Bottom, the character turns round: "Add a back?" (Add / Skip). With a back, the strip edits the side that faces you | +€15 on the card |
 | Review | locking Bottom opens it: the print fills the screen, the order sheet slides up | every line, credits, shipping (EU / outside EU), the total, before paying (EU rules) |
 | Buying | hold the order button until it fills (1.2 s), so a stray tap never orders | the total is on the button |
 | After buying | the character twirls; one ticket per credit earned; swipe it up to keep, right to gift as a link with a code | credits earned |
@@ -110,7 +116,8 @@ The phase is one setting in the code, so the switch needs no redesign.
 - More than one t-shirt per EU order: the rules allow it, the prototype orders one.
 - **A server for the credit loop:** credits and gift codes live on the device for now. A server would keep codes single-use, return the giver's credit when the friend buys, and keep credits when the phone or browser changes.
 - **The chips and gifts:** a friend arriving with a gift still sees €5 on every chip; the free part shows in the receipt. A "1 free" mark on the chips would make the gift visible while designing, but goes against "nothing about credits in the lobby" (decision 12).
-- **Front and back (step 6): pricing to reconsider.** Options to compare: (a) every part costs €5 wherever it is, so a front and back full set is €20 + €30; (b) the back as a flat add-on (e.g. +€10 for a back print) with its parts at €5; (c) the back's parts cheaper than the front's. Also: do credits work on back parts, and does a front full set plus a back full set earn two set bonuses?
+- ~~Front and back: pricing to reconsider.~~ Decided: decisions 33–36.
+- **Unit cost of a back:** a second print run (screen or transfer) on every tee with a back; check that €15 covers it after €7.50 of artist pay.
 
 ## 1. What the current prototype is
 
@@ -170,13 +177,15 @@ The top area is for viewing only.
    *Needs a server later:* giving the giver their credit back when the friend buys, and making a code work only once across all devices (today "used" and "sent" are remembered per device).
 5b. ✅ **Laptop controls** (v0.5.1). The strip can be dragged sideways with a mouse (a quick drag carries on and snaps), and the keys work wherever the focus is: ← → browse, ↑ ↓ switch part, Enter or Space locks the piece in. Before, the keys only worked after clicking the strip, and a mouse could only click chips or use the wheel.
 5c. ✅ **Review touches** (v0.5.2). Tap the print to go from the review back to editing, and tap it in the lobby to return to the review. Swiping the order sheet no longer fights the hold button: a finger that moves on the button swipes the sheet and the hold stops (the fill now starts 0.1 s in, so a swipe never shows it). The order details say what the tee is (decision 31). Each part now offers exactly three designs, no empty chip (decision 30).
-6. **Front and back, and text.** Choose to design the front or the back (double-tap flips to the back, the strip then edits the back print). Needs the pricing decision in section 0b ("Front and back"). Then text in a swipe-up drawer (type, then pick the font by swipe).
+6. ✅ **Front and back** (v0.6). After the front's Bottom, the character turns round and asks "Add a back? +€15" (decision 36). Add runs the guided flow on the back, starting from the front's pieces; Skip goes to the review. The back print is the front's square seen from behind (mirrored, so it reads the right way round). With a back, the strip edits the side that faces you: spin or double-tap to switch. The review lists both sides ("Front upper", "Back upper" …), has a ⟲ Back / ⟲ Front button that turns the character, and can add or remove the back under Details. Pricing (decisions 33–35) in `src/pricing.js`, tested.
+   *Seen:* the model's earbud cable crosses the top of the back print. It is part of the character mesh; step 10 can hide it with the other prop fixes.
+6b. **Text.** Text in a swipe-up drawer (type, then pick the font by swipe).
 7. **Arcade look (test).** Two experiments, each switchable so they can be compared on the phone:
    - *Live background:* behind the character, a cropped, colour-inverted copy of the picked design, changing live as you swipe.
    - *UI style:* chips, labels, the order sheet and the hold button redrawn in a late-90s arcade style, in the spirit of futuristic racers, skate games and fighting games (bold angled type, hard edges, neon, "PRESS AND HOLD" energy). Our own artwork and type, not those games' logos, fonts or screens.
 8. **AI character (test).** First the character reacts to your choices (a piece, a full set, a colour, an order) with a line and an emote, written fresh each time so no reaction repeats. Later: chatting with the character. Needs a small server for the AI key (GitHub Pages only serves files).
 9. **More game layer.** Daily theme, XP and unlocks, vote battles (see section 5).
-10. **Character props.** Two fixes to the character, so he looks as intended:
+10. **Character props.** Fixes to the character, so he looks as intended (and the earbud cable that crosses the back print, step 6, could go here too):
     - *Cigarette:* his right hand was meant to hold a cigarette. The object in that hand goes (hidden through a texture/triangle mask, as the shirt colour does) and a small cigarette is attached to the right-hand bone, with a glowing tip and a thin wisp of smoke, so it moves with the idle animation. If a re-exported model with the cigarette comes instead, `npm run model` takes it.
     - *Suitcase:* the case in his left hand becomes old, light-brown leather (worn edges, darker seams, a little grain) with the gonzo logo printed on its side in dark brown, projected onto the case the way the chest print is. The logo is in `assets-src/brand/gonzo-logo.png` (216 px; a larger or vector version would print sharper).
 11. **Juice and CRT finish.** Sound, haptics, more emotes, transitions. The final polish: the whole experience looks like playing on an old CRT screen (scanlines, slight curve and glow, colour fringing, a power-on flicker at start), with a setting to tone it down.

@@ -229,7 +229,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   inset: 0;
   pointer-events: none;              /* the stage stays touchable above the sheet */
 }
-.review-back {
+.review-back, .review-side {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 12px);
   left: 12px;
@@ -269,7 +269,9 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 }
 .sheet.dragging { transition: none; }
 .review.on .sheet { translate: 0 0; }
-.review.on .review-back { opacity: 1; translate: 0 0; }
+.review-side { left: auto; right: 12px; }
+.review-side[hidden] { display: none; }
+.review.on .review-back, .review.on .review-side { opacity: 1; translate: 0 0; }
 .grip {
   width: 40px;
   height: 4px;
@@ -346,6 +348,21 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   cursor: pointer;
 }
 .region button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+/* Add a back from the review, or take it off again. */
+.back-toggle {
+  width: 100%;
+  margin: 2px 0 10px;
+  padding: 9px 0;
+  border: 1.5px dashed rgba(18, 21, 28, .25);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.back-toggle.remove { border-style: solid; color: var(--ink-soft); font-weight: 500; }
 .note { margin: 6px 0 0; color: var(--ink-soft); font-size: 12px; }
 .note[hidden] { display: none; }
 .total {
@@ -386,7 +403,8 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 .hold:disabled { opacity: .4; cursor: default; }
 .again { transition: opacity .2s ease; }
 .again:disabled { opacity: .5; cursor: default; }
-.hold:focus-visible, .again:focus-visible, .review-back:focus-visible, .region button:focus-visible {
+.hold:focus-visible, .again:focus-visible, .review-back:focus-visible, .review-side:focus-visible, .back-toggle:focus-visible,
+.ask button:focus-visible, .region button:focus-visible {
   outline: 3px solid #2f5bff;
   outline-offset: 2px;
 }
@@ -567,7 +585,45 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 @media (prefers-reduced-motion: reduce) {
   .hint-dot { animation: none; left: 50%; }
   #stage canvas, .hint, .loader, .rails, .rail, .rail-name, .tip,
-  .sheet, .review-back, .hold::before { transition: none; }
+  .sheet, .review-back, .review-side, .hold::before, .ask { transition: none; }
   .details, .ticket, .gift-card { animation: none; }
   .ticket, .ticket.fly { transition: none; }
 }
+
+/* "Add a back?": asked once the front's last piece is locked in. It takes
+   the strip's place, in the thumb zone. */
+.ask {
+  position: fixed;
+  left: 50%;
+  bottom: var(--rail-bottom);
+  width: min(360px, calc(100vw - 28px));
+  padding: 14px 16px 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px rgba(18, 21, 28, .16);
+  translate: -50% 16px;
+  opacity: 0;
+  transition: opacity .3s ease, translate .35s cubic-bezier(.2, .8, .2, 1);
+}
+.ask[hidden] { display: none; }
+.ask.on { opacity: 1; translate: -50% 0; }
+.ask-title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.ask-price { margin-left: 4px; color: #e0457a; }
+.ask-sub { margin: 2px 0 12px; color: var(--ink-soft); font-size: 13px; }
+.ask-actions { display: flex; gap: 10px; }
+.ask-actions button {
+  flex: 1;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ask-skip { flex: 0 0 36%; background: rgba(18, 21, 28, .07); color: var(--ink); }
+.ask-yes { background: var(--ink); color: #fff; }
+body.asking .rails { opacity: 0; pointer-events: none; translate: 0 12px; }
+body.asking .tip { opacity: 0 !important; }

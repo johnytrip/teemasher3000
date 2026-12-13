@@ -18,13 +18,14 @@ const HOLD_MS = 1200;
 const CLOSE_DRAG = 70;          // px down that closes the sheet
 const TICKET_FLING = 60;        // px a ticket must travel to be kept or gifted
 
-export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, onAgain, onTicket }) {
+export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack }) {
   const $ = (s) => el.querySelector(s);
   const sheet = $('.sheet'), lines = $('.lines'), note = $('.note');
   const totalEl = $('.total strong'), hold = $('.hold'), holdLabel = $('.hold-label');
   const orderView = $('.sheet-order'), doneView = $('.sheet-done');
   const back = $('.review-back');
   const summary = $('.summary'), details = $('.details');
+  const sideBtn = $('.review-side'), backBtn = $('.back-toggle');
   let expanded = false;
 
   let region = store.get('tm.region') === 'world' ? 'world' : 'eu';
@@ -49,7 +50,8 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
       const name = document.createElement('span');
       if (l.kind === 'part') {
         name.innerHTML = `<b></b> <small></small>`;
-        name.querySelector('b').textContent = `${PART_NAMES[l.part]} · ${l.label}`;
+        const where = current.hasBack ? `${l.side === 'back' ? 'Back' : 'Front'} ${PART_NAMES[l.part].toLowerCase()}` : PART_NAMES[l.part];
+        name.querySelector('b').textContent = `${where} · ${l.label}`;
         name.querySelector('small').textContent = `by ${l.artist}`;
       } else {
         name.textContent = l.label;
@@ -69,8 +71,15 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     hold.disabled = !current.ok;
     $('.code-entry').hidden = !!store.get('tm.gift');
     const pieces = current.lines.filter((l) => l.kind === 'part').length;
-    $('.summary-sub').textContent =
-      `${order.colour} · ${pieces === 1 ? '1 piece' : `${pieces} pieces`} · ${REGIONS[region].name} shipping`;
+    $('.summary-sub').textContent = current.hasBack
+      ? `${order.colour} · front + back · ${pieces} pieces · ${REGIONS[region].name}`
+      : `${order.colour} · ${pieces === 1 ? '1 piece' : `${pieces} pieces`} · ${REGIONS[region].name} shipping`;
+    // Front and back: a button turns the character round.
+    sideBtn.hidden = !current.hasBack;
+    sideBtn.textContent = order.viewing === 'back' ? '⟲ Front' : '⟲ Back';
+    sideBtn.setAttribute('aria-label', order.viewing === 'back' ? 'Show the front' : 'Show the back');
+    backBtn.textContent = current.hasBack ? 'Remove the back' : `Add a back · +${euro(PRICES.part * 3 * 100)}`;
+    backBtn.classList.toggle('remove', current.hasBack);
     return band();                  // the sheet's height is known only now
   }
 
@@ -138,6 +147,8 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   if (location.hash === '#review') history.replaceState(null, '', location.pathname + location.search);
 
   $('.review-back').addEventListener('click', close);
+  sideBtn.addEventListener('click', () => onSide?.());
+  backBtn.addEventListener('click', () => onBack?.(current.hasBack ? 'remove' : 'add'));
   $('.again').addEventListener('click', () => { close(); onAgain?.(); });
 
   // ---- swipe the sheet: up for the details, down for less, then close ----
@@ -374,6 +385,8 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   return {
     open, close,
     refresh() { if (isOpen && !orderView.hidden) render(); },
+    // The order changed in a way that moves the camera (a side, the back).
+    reframe() { if (isOpen) onOpen?.(orderView.hidden ? band() : render()); },
     get isOpen() { return isOpen; },
     get quote() { return current; },
   };
