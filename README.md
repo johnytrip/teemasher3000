@@ -14,11 +14,13 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 4. Price and buy | €5 per piece, tee colour, guided lock-in, review screen, hold to order | ✅ v0.4 |
 | 4b. Review polish | The whole design, sharp, on the shirt in the review | ✅ v0.4.1 |
 | 5. Credit loop | Keep or gift each credit as a ticket; friends redeem a link or code | ✅ v0.5 |
+| 5b. Laptop controls | Drag the strip with a mouse; keys work without clicking the strip first | ✅ v0.5.1 |
 | 6. Front and back, and text | Design the back too (pricing to decide), then text | next |
 | 7. Arcade look (test) | Live inverted-design background; late-90s arcade UI style | |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
-| 10. Juice and CRT finish | Sound, haptics, emotes; old CRT screen look | |
+| 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | |
+| 11. Juice and CRT finish | Sound, haptics, emotes; old CRT screen look | |
 
 ## Try it on your phone
 
@@ -55,7 +57,7 @@ Open the `Network:` address it prints on your phone.
 | In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. Swipe up/down on the shirt to change its colour; **hold** the order button until it fills to order (a prototype: nothing is charged). ‹ Edit, swiping the small sheet down, or the phone's back gesture returns to designing. |
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
-| Laptop | Click a chip (click the middle one to lock it in); click the three marks at the left edge to switch part; arrow keys ←/→ browse, ↑/↓ switch part and Enter locks in; the mouse wheel scrolls the strip; hold the mouse button (or Space) on the order button |
+| Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in. In the review, hold the mouse button (or Space) on the order button. |
 
 The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"
 tip once, until the first lock. Credits, gifts sent and gift codes used are kept in the browser
@@ -82,7 +84,7 @@ src/gift.js             gift codes (TEE-XXXXX with a check character), links, re
 test/                   tests for the pricing rules and gift codes
 src/style.css           minimal look
 public/models/          the optimized model the app loads (3.2 MB)
-assets-src/             the original model export (17.8 MB)
+assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo
 scripts/optimize-model.mjs   source model → optimized model
 ```
 

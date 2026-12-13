@@ -7,6 +7,9 @@
 // the centre. Tap a chip to bring it to the centre; tap the centre chip (or
 // press Enter) to pick it for good (onPick). An item with a `price` shows it
 // as a small tag on its chip.
+//
+// With a mouse the strip can also be dragged sideways, like a finger does;
+// a quick drag carries on and snaps to the nearest chip.
 
 const CHIP = 60;   // px, chip diameter at rest
 const GAP = 16;    // px between chips
@@ -30,6 +33,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
       b.setAttribute('aria-label', `${it.name}, ${it.price}`);
     }
     b.addEventListener('click', () => {
+      if (dragged) return;            // the end of a mouse drag, not a tap
       if (i === current && !anim) onPick?.(i, items[i]);
       else go(i);
     });
@@ -75,6 +79,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
     const from = rail.scrollLeft, to = i * STEP;
     if (!smooth || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       rail.scrollLeft = to;
+      rail.style.scrollSnapType = '';
       return;
     }
     rail.style.scrollSnapType = 'none';
@@ -99,6 +104,44 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
     settleTimer = setTimeout(() => onSettle?.(current, items[current]), 140);
   }, { passive: true });
 
+  // Mouse drag. Touch already scrolls natively; a mouse needs this.
+  let md = null;
+  let dragged = false;
+  rail.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    md = { id: e.pointerId, x: e.clientX, y: e.clientY, left: rail.scrollLeft, moved: false, samples: [] };
+  });
+  rail.addEventListener('pointermove', (e) => {
+    if (!md || e.pointerId !== md.id) return;
+    const dx = e.clientX - md.x, dy = e.clientY - md.y;
+    if (!md.moved) {
+      if (Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx)) { md = null; return; }   // vertical: switches part
+      if (Math.abs(dx) < 6) return;
+      md.moved = true;
+      stopAnim();
+      rail.style.scrollSnapType = 'none';
+      rail.setPointerCapture?.(e.pointerId);
+      rail.classList.add('grabbing');
+    }
+    rail.scrollLeft = md.left - dx;
+    md.samples.push({ x: e.clientX, t: e.timeStamp });
+    while (md.samples.length > 2 && e.timeStamp - md.samples[0].t > 100) md.samples.shift();
+  });
+  const mouseUp = (e) => {
+    if (!md || e.pointerId !== md.id) return;
+    const d = md;
+    md = null;
+    if (!d.moved) return;
+    rail.classList.remove('grabbing');
+    dragged = true;                   // swallow the click that follows
+    setTimeout(() => { dragged = false; }, 0);
+    const a = d.samples[0], b = d.samples[d.samples.length - 1];
+    const v = a && b && b.t > a.t && e.timeStamp - b.t < 80 ? (b.x - a.x) / (b.t - a.t) : 0;   // px/ms
+    go(Math.round((rail.scrollLeft - v * 180) / STEP));
+  };
+  rail.addEventListener('pointerup', mouseUp);
+  rail.addEventListener('pointercancel', mouseUp);
+
   // Desktop: the mouse wheel scrolls sideways; arrow keys step.
   rail.addEventListener('wheel', (e) => {
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
@@ -115,5 +158,9 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
 
   go(start, false);
   paint();
-  return { go, el: rail, get index() { return current; }, get item() { return items[current]; } };
+  return {
+    go, el: rail,
+    pick() { onPick?.(current, items[current]); },
+    get index() { return current; }, get item() { return items[current]; },
+  };
 }

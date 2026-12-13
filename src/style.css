@@ -142,6 +142,10 @@ body {
   transition: opacity .28s ease, translate .32s cubic-bezier(.2, .8, .2, 1);
 }
 .rail::-webkit-scrollbar { display: none; }
+@media (pointer: fine) {
+  .rail { cursor: grab; }
+  .rail.grabbing, .rail.grabbing .chip { cursor: grabbing; }
+}
 .rail.above { opacity: 0; translate: 0 -46px; pointer-events: none; }
 .rail.below { opacity: 0; translate: 0 46px; pointer-events: none; }
 

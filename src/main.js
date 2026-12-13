@@ -139,6 +139,24 @@ const picker = createPartPicker(rails, {
 });
 for (const part of PARTS) print.setPiece(part, START[part]);
 
+// Keyboard, wherever the focus is (except fields, and not in the review):
+// ← → browse pieces, ↑ ↓ switch part, Enter or Space locks the piece in.
+// Keys the focused strip already handled are skipped (defaultPrevented).
+addEventListener('keydown', (e) => {
+  if (review.isOpen || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  const row = picker.rows[picker.part];
+  if (e.key === 'ArrowLeft') row.go(row.index - 1);
+  else if (e.key === 'ArrowRight') row.go(row.index + 1);
+  else if (e.key === 'ArrowUp') picker.step(-1);
+  else if (e.key === 'ArrowDown') picker.step(1);
+  else if (e.key === 'Enter' || e.key === ' ') {
+    if (e.target.closest?.('button')) return;       // a focused button acts by itself
+    row.pick();
+  } else return;
+  e.preventDefault();
+});
+
 // Free mix, with a small moment when all three pieces come from one design.
 function checkSet() {
   const ids = PARTS.map((p) => print.slots[p]);
