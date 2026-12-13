@@ -26,6 +26,11 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | — | Model received | `modern_dr_gonzo_v1.1-animated.glb`: 66-bone skeleton, one animation (`Idle_A`, 3.1 s), 195k triangles. The source export labels its PNG textures as WebP, which `npm run model` fixes. Optimized from 17.8 MB to 3.2 MB. |
 | — | Repo | `johnytrip/teemasher3000` |
 
+| 14 | Design parts | **Three interchangeable parts: Upper, Center, Bottom.** They are pieces of one picture, "exquisite corpse" style. Every piece keeps the same neck and waist widths at the seams, so any top lines up with any middle and bottom. |
+| 15 | Choosing a part | **Swipe up or down on the strip.** It has three rows; sideways browses, vertical switches rows (scroll-style: swipe up moves down the list). |
+| 16 | Mixing | **Free mix, plus a set bonus** when all three pieces come from one design. |
+| 17 | Placement | **Fixed slots.** Pieces always sit in their band; no dragging or resizing. |
+
 **Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
 
 ---
@@ -81,7 +86,7 @@ The top area is for viewing only.
 
 1. ✅ **Lobby stage** (v0.1). Full-screen portrait stage with your new rigged model playing its idle animation. Podium or floor shadow, swipe-to-spin with inertia, snap to front. Load the model as a real `.glb` file and update three.js. No panels yet.
 2. ✅ **Wear it** (v0.2). A bottom carousel of the 6 graphics. Swipe to browse, and the centred one goes on the chest live. Delete the 2D Print panel. The print is projected from the idle pose onto the shirt's own triangles, keeps their skin weights, and bends with the body.
-3. **Touch the shirt.** Tap, drag, pinch and twist the graphic directly on the 3D chest using raycasting into the print canvas. The print wraps onto the body (projected decal) instead of floating.
+3. ✅ **Three-part designs** (v0.3). The print is split into fixed Upper, Center and Bottom bands. The strip has a row per part: swipe sideways to pick a piece, up or down to switch rows. The active band glows on the chest. A "Full set" moment shows when all three pieces match. (The earlier free drag, pinch and twist was replaced by fixed slots, decision 17.)
 4. **Hold gestures and price.** Long-press to pick up or delete. A small price pill (base tee + graphics) with hold-to-buy. Save the outfit into swipeable "slots".
 5. **Credit loop.** After buying: the character's emote, then "+1 free graphic". Swipe up to use it yourself next time, or swipe right to send it to a friend as a link that also shows the code. Redeeming makes one graphic free in the price pill.
 6. **Text and back print.** The swipe-up drawer gets text (type, then the font is chosen by swipe). Double-tap flips to the back.

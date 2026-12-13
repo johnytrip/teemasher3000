@@ -1,16 +1,16 @@
-// Bottom carousel of graphics, in the thumb zone.
+// One row of the bottom strip, in the thumb zone. Each item brings its own
+// thumbnail: { name, render(cssSize) → canvas }.
 //
 // A native horizontal scroller with snap points, so it has the phone's own
 // momentum. The chip closest to the centre is the one being worn, and it
 // changes live while you swipe, like turning a dial. Chips grow as they near
 // the centre. Tap a chip to bring it to the centre.
-import { thumbnail } from './graphics.js';
 
 const CHIP = 60;   // px, chip diameter at rest
 const GAP = 16;    // px between chips
 const STEP = CHIP + GAP;
 
-export function createCarousel(rail, items, { start = 0, onChange, onSettle } = {}) {
+export function createCarousel(rail, items, { start = 0, onChange, onSettle, onKey } = {}) {
   rail.style.setProperty('--chip', `${CHIP}px`);
   rail.style.setProperty('--gap', `${GAP}px`);
   rail.innerHTML = '';
@@ -19,7 +19,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle } = 
     b.className = 'chip';
     b.type = 'button';
     b.setAttribute('aria-label', it.name);
-    b.append(thumbnail(it.k, CHIP * 0.78));
+    b.append(it.render(CHIP * 0.78));
     b.addEventListener('click', () => go(i));
     rail.append(b);
     return b;
@@ -97,9 +97,10 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle } = 
   rail.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+    onKey?.(e);
   });
 
   go(start, false);
   paint();
-  return { go, get index() { return current; } };
+  return { go, el: rail, get index() { return current; }, get item() { return items[current]; } };
 }

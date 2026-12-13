@@ -6,12 +6,12 @@
 // body's skin weights and shares its skeleton, so the print bends with the
 // shirt as the character breathes and moves.
 import * as THREE from 'three';
-import { drawGraphic } from './graphics.js';
+import { drawPiece, PARTS, BANDS } from './graphics.js';
 
 // Print area, measured from the skeleton so it fits any body.
 export const PRINT = {
-  width: 1.2,      // print square side, as a share of shoulder width
-  lift: -0.5,      // centre height: 0 = chest bone, 1 = neck bone (below 0 = lower)
+  width: 1.45,     // print square side, as a share of shoulder width
+  lift: -0.75,     // centre height: 0 = chest bone, 1 = neck bone (below 0 = lower)
   facing: 0.25,    // how squarely a triangle must face forward to take print
 };
 
@@ -27,41 +27,80 @@ export function createPrint() {
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.anisotropy = 4;
 
-  let items = [];
-  let pop = null; // {start} while a newly worn graphic springs in
+  // Which design's piece sits in each fixed slot (null = empty).
+  const slots = { upper: null, center: null, bottom: null };
+  const pops = {};          // part -> start time, while a new piece springs in
+  let glow = null;          // {part, start}: outline of the part being chosen
+  let dirty = true;
 
-  function draw(popScale = 1) {
+  const half = (SIZE * (1 - MARGIN * 2)) / 2;   // unit box -1..1 → canvas
+
+  // 0.82 → overshoot → 1 in 300 ms.
+  const popScale = (t) => 0.82 + 0.18 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
+
+  function draw(now) {
     ctx.clearRect(0, 0, SIZE, SIZE);
-    const area = SIZE * (1 - MARGIN * 2);
-    for (const it of items) {
-      if (!it.k) continue;
+    ctx.save();
+    ctx.translate(SIZE / 2, SIZE / 2);
+    ctx.scale(half, half);
+    for (const part of PARTS) {
+      const id = slots[part];
+      if (!id) continue;
+      const [y0, y1] = BANDS[part];
       ctx.save();
-      ctx.translate(SIZE * MARGIN + it.x * area, SIZE * MARGIN + it.y * area);
-      ctx.rotate((it.r * Math.PI) / 180);
-      const s = (area / 2) * it.s * popScale;
-      ctx.scale(s, s);
-      drawGraphic(ctx, it.k);
+      if (pops[part] != null) {
+        const t = Math.min(1, (now - pops[part]) / 300);
+        const k = popScale(t);
+        const cy = (y0 + y1) / 2;
+        ctx.translate(0, cy); ctx.scale(k, k); ctx.translate(0, -cy);
+        if (t === 1) delete pops[part];
+      }
+      drawPiece(ctx, id, part);
       ctx.restore();
     }
+    if (glow) {
+      // Visible for 0.7 s, then fades out over 0.6 s.
+      const t = (now - glow.start) / 1000;
+      const a = t < 0.7 ? 1 : Math.max(0, 1 - (t - 0.7) / 0.6);
+      const [y0, y1] = BANDS[glow.part];
+      ctx.save();
+      ctx.globalAlpha = 0.85 * a;
+      ctx.setLineDash([0.06, 0.045]);
+      ctx.lineWidth = 0.022;
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(-0.96, y0 + 0.015, 1.92, y1 - y0 - 0.03, 0.06);
+      ctx.stroke();
+      ctx.restore();
+      if (a === 0) glow = null;
+    }
+    ctx.restore();
     texture.needsUpdate = true;
   }
 
   return {
     texture,
-    get items() { return items; },
-    // Step 2: one graphic at a time, centred. Step 3 adds moving and sizing.
-    wear(k) {
-      items = k ? [{ k, x: 0.5, y: 0.5, s: 0.9, r: 0 }] : [];
-      pop = k ? { start: performance.now() } : null;
-      draw(k ? 0.6 : 1);
+    slots,
+    setPiece(part, id) {
+      if (slots[part] === id) return;
+      slots[part] = id;
+      if (id) pops[part] = performance.now();
+      dirty = true;
     },
+    popAll() {
+      const now = performance.now();
+      for (const part of PARTS) if (slots[part]) pops[part] = now;
+      dirty = true;
+    },
+    highlight(part) {
+      glow = { part, start: performance.now() };
+      dirty = true;
+    },
+    // Redraws only while something changes or animates.
     update(now) {
-      if (!pop) return;
-      const t = Math.min(1, (now - pop.start) / 280);
-      // Ease out with a little overshoot: 0.6 → ~1.06 → 1.
-      const e = 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
-      draw(0.6 + 0.4 * e);
-      if (t === 1) pop = null;
+      if (!dirty && !glow && !Object.keys(pops).length) return;
+      dirty = false;
+      draw(now);
     },
   };
 }

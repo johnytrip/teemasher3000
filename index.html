@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eceef2">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>TeeMasher 3000</title>
-  <meta name="claude:search" content="A mobile t-shirt customizer styled like a game lobby. A 3D character stands on a light stage playing an idle animation; swipe left or right to spin it, and it lands on its front or back. Double-tap flips it. A swipeable strip of round graphic chips along the bottom puts the centred graphic on the character's chest. Early prototype of a tee design app.">
+  <meta name="claude:search" content="A mobile t-shirt customizer styled like a game lobby. A 3D character stands on a light stage playing an idle animation; swipe left or right to spin it, and it lands on its front or back. Double-tap flips it. Each design comes in three pieces, upper, center and bottom, that can be mixed between designs like the exquisite corpse drawing game: a strip of round chips along the bottom swipes sideways to pick a piece and up or down to switch part. Early prototype of a tee design app.">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -17,7 +17,8 @@
   </div>
 
   <p id="rail-name" class="rail-name" aria-live="polite"></p>
-  <nav id="rail" class="rail" tabindex="0" aria-label="Graphics. Swipe to put one on the shirt."></nav>
+  <div id="rails" class="rails"></div>
+  <p id="tip" class="tip" aria-live="polite">Swipe up or down on the strip for Upper · Center · Bottom</p>
 
   <div id="hint" class="hint" aria-hidden="true">
     <div class="hint-track"><span class="hint-dot"></span></div>

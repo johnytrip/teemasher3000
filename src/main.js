@@ -3,16 +3,17 @@ import { createStage } from './stage.js';
 import { loadCharacter, HEIGHT } from './character.js';
 import { Spin } from './spin.js';
 import { createPrint, createChestDecal } from './print.js';
-import { createCarousel } from './carousel.js';
-import { GRAPHICS } from './graphics.js';
+import { createPartPicker } from './parts.js';
+import { PARTS, PART_NAMES, designById } from './graphics.js';
 
 const $ = (id) => document.getElementById(id);
 const host = $('stage');
 const loader = $('loader');
 const fill = $('loader-fill');
 const hint = $('hint');
-const rail = $('rail');
+const rails = $('rails');
 const label = $('rail-name');
+const tip = $('tip');
 
 let stage;
 try {
@@ -23,16 +24,17 @@ try {
   throw err;
 }
 const HINT_KEY = 'tm.hint.spin';
+const TIP_KEY = 'tm.hint.parts';
 // Storage can be missing or throw (private mode, sandboxed frames).
-const seen = () => { try { return !!localStorage.getItem(HINT_KEY); } catch { return false; } };
-const markSeen = () => { try { localStorage.setItem(HINT_KEY, '1'); } catch { /* fine */ } };
+const seen = (k = HINT_KEY) => { try { return !!localStorage.getItem(k); } catch { return false; } };
+const markSeen = (k = HINT_KEY) => { try { localStorage.setItem(k, '1'); } catch { /* fine */ } };
 
 const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
 
 // While the character spins, the carousel steps back.
 const spin = new Spin(host, {
-  onSwipe: () => { hideHint(); rail.classList.add('dim'); },
-  onSettle: () => { tick(6); rail.classList.remove('dim'); },
+  onSwipe: () => { hideHint(); rails.classList.add('dim'); },
+  onSettle: () => { tick(6); rails.classList.remove('dim'); },
 });
 
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
@@ -55,24 +57,67 @@ stage.renderer.setAnimationLoop((t) => {
   stage.renderer.render(stage.scene, stage.camera);
 });
 
-// ---------- the carousel: swipe to wear ----------
+// ---------- the strip: three rows of pieces ----------
 let labelTimer = 0;
-function showLabel(it) {
-  label.textContent = it.k ? it.name : 'Blank tee';
-  label.classList.add('on');
+function showLabel(text, kind = '') {
+  label.textContent = text;
+  label.className = `rail-name on ${kind}`;
   clearTimeout(labelTimer);
-  labelTimer = setTimeout(() => label.classList.remove('on'), 1400);
+  labelTimer = setTimeout(() => label.classList.remove('on'), kind === 'set' ? 2400 : 1400);
 }
 
-const START = 1; // Sunset
-const carousel = createCarousel(rail, GRAPHICS, {
-  start: START,
-  onChange: (i, it) => {
-    print.wear(it.k);
-    if (character) { tick(4); showLabel(it); }
+// One-time tip, after the first piece the player picks: rows can switch.
+let tipShown = false;
+function maybeTip() {
+  if (tipShown || seen(TIP_KEY)) return;
+  tipShown = true;
+  setTimeout(() => {
+    tip.classList.add('on');
+    setTimeout(() => tip.classList.remove('on'), 3600);
+  }, 900);
+}
+
+// Start on a full set, so the first look is a whole picture.
+const START = { upper: 'robot', center: 'robot', bottom: 'robot' };
+let lastSet = 'robot';
+let userPicked = false;
+
+const picker = createPartPicker(rails, {
+  initial: START,
+  startPart: 'center',
+  onPiece: (part, it) => {
+    print.setPiece(part, it.id);
+    if (!character) return;
+    tick(4);
+    showLabel(`${PART_NAMES[part]} · ${it.id ? it.name : 'empty'}`);
+    if (!userPicked) { userPicked = true; maybeTip(); }
   },
-  onSettle: () => spin.faceFront(),   // see what you just put on
+  onPart: (part) => {
+    print.highlight(part);
+    tick(8);
+    showLabel(PART_NAMES[part]);
+    tip.classList.remove('on');
+    markSeen(TIP_KEY);
+  },
+  onSettle: () => {
+    spin.faceFront();              // see what you just put on
+    checkSet();
+  },
 });
+for (const part of PARTS) print.setPiece(part, START[part]);
+
+// Free mix, with a small moment when all three pieces come from one design.
+function checkSet() {
+  const ids = PARTS.map((p) => print.slots[p]);
+  const full = ids[0] && ids.every((id) => id === ids[0]) ? ids[0] : null;
+  if (full && full !== lastSet) {
+    const d = designById(full);
+    print.popAll();
+    tick([10, 50, 10]);
+    showLabel(`Full set · ${d.name} by ${d.artist}`, 'set');
+  }
+  lastSet = full;
+}
 
 // ---------- loading ----------
 // VITE_MODEL_URL lets a host that serves the model elsewhere point at it.
@@ -86,7 +131,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     fill.style.width = '100%';
     requestAnimationFrame(() => {
       host.classList.add('ready');
-      rail.classList.add('ready');
+      rails.classList.add('ready');
       loader.classList.add('done');
     });
     if (!seen()) setTimeout(() => hint.classList.add('on'), 900);
@@ -102,5 +147,5 @@ function hideHint() {
   markSeen();
 }
 
-// For testing in the browser console: tee.spin.flip(), tee.carousel.go(3) …
-window.tee = { spin, stage, print, carousel, get character() { return character; } };
+// For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
+window.tee = { spin, stage, print, picker, get character() { return character; } };
