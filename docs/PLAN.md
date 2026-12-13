@@ -54,6 +54,7 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 39 | Arcade style | **Pixel art from the UI kit** (`scripts/pixel-ui/build_pixel_ui_kit.py`, blue sci-fi). The first arcade try (neon, slanted plates, modern fonts) looked too modern. Every control now uses the kit's pieces: slots for chips, chamfered panels, the orange button, ribbons, hazard stripes, diamond marks; pixel fonts (Press Start 2P, VT323). One kit pixel = 3 CSS pixels. |
 
 | 40 | Tee colours and pieces | **Three tee colours and 3 × 3 pieces, no colour swatches.** Black, cream and olive (swipe up or down on the character); three designs, each in three pieces. There are no colour swatches anywhere (the pixel kit's swatch pieces are not exported). |
+| 41 | Designs | **The artists' artwork, as layers.** Three designs, each three pieces (a top line, a picture, a bottom line) drawn in place on the same A4 page at 300 dpi; the pieces are stacked, not cut into bands, and pair up by the number in their file names. The procedural placeholders and the neck/waist seam rule are gone. |
 
 **Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
 
@@ -123,6 +124,8 @@ The phase is one setting in the code, so the switch needs no redesign.
 - **A server for the credit loop:** credits and gift codes live on the device for now. A server would keep codes single-use, return the giver's credit when the friend buys, and keep credits when the phone or browser changes.
 - **The chips and gifts:** a friend arriving with a gift still sees €5 on every chip; the free part shows in the receipt. A "1 free" mark on the chips would make the gift visible while designing, but goes against "nothing about credits in the lobby" (decision 12).
 - ~~Front and back: pricing to reconsider.~~ Decided: decisions 33–36.
+- **Artist credits:** the designs have no artist name yet, so the strip and receipt show only the design's name (the "by …" part is left out until there is one).
+- **The grinning cat on dark tees:** *Play Stupid*'s picture is black ink only (no white), so it almost disappears on the black tee, is faint on olive, and is hard to see in the arcade style's dark chip slots. A version with a white fill (like the pug's) would fix it; or it could be offered on cream only.
 - **Unit cost of a back:** a second print run (screen or transfer) on every tee with a back; check that €15 covers it after €7.50 of artist pay.
 
 ## 1. What the current prototype is
@@ -199,7 +202,14 @@ The top area is for viewing only.
    - *Light:* the photo lights the scene as its environment map (`src/room/env.jpg`, made by `scripts/room/build_env.py`), so glossy things reflect its greens and pinks. A green light at the window washes the back wall; a magenta spot from high up and a little behind makes the pool on the floor and throws the character's shadow forward across it; a white key and green and magenta rims are spots aimed at the character only, so the room around stays dark. In the review the white key comes up and the colours step back, so the print reads true. Dark green fog.
    - *Film:* a vignette and a little moving grain over the 3D view (CSS, under the controls; still with reduced motion). The clean style's dark text turns light over the room.
    - Also: the tee colour swatches are gone from the pixel kit's export (decision 40).
-7d. **Your designs** (next). The three designs become the artwork sent in: three top lines (*play stupid*, *keep trashin'*, *Fuck around*), three centre pictures (a halftone yawning cat, a pug, a grinning cat with an eye patch) and three bottom lines (*win stupid*, *get bashin'*, *and find out*). Each piece is a layer on the same A4 page, so any mix lines up: the picture in the middle, a line arching over it, a line under it. White inside the artwork stays white on the shirt; the page around it goes.
+7d. ✅ **The real designs** (v0.7.3). The placeholders give way to the artwork sent in (decision 41), three designs paired by the number in their file names:
+   1. *Fuck Around*: "Fuck around" / a halftone photo of a yawning cat / "and find out";
+   2. *Keep Trashin'* (the first look): "keep trashin'" / a pug / "get bashin'";
+   3. *Play Stupid*: "play stupid" / a grinning cat with an eye patch / "win stupid".
+   - *Layers, not bands:* each piece is drawn in its place on the same A4 page, so a mix lines up when the pieces are stacked: the picture first, the two lines over it. `scripts/designs/build_designs.py` crops each piece, scales it to print resolution and writes its place on the page to `src/designs/layers.json`. The part's outline (when switching part) and a new piece's pop follow the pieces' boxes.
+   - *Size on the shirt:* the widest artwork takes about two thirds of the print's square (`ART_WIDTH`), the part of it that faces forward; at full width the lines ran off onto the sides. The review now frames the artwork worn, not the whole square.
+   - *Download:* the art is black and white, stored as 16 grey levels and 16 levels of transparency, losslessly (WebP): 340 KB for all nine, which load at the start for the chips.
+   - The pages came with the paper already transparent and the holes in the letters see-through; white inside the artwork stays white on the shirt.
 8. **AI character (test).** First the character reacts to your choices (a piece, a full set, a colour, an order) with a line and an emote, written fresh each time so no reaction repeats. Later: chatting with the character. Needs a small server for the AI key (GitHub Pages only serves files).
 9. **More game layer.** Daily theme, XP and unlocks, vote battles (see section 5).
 10. **Character props.** Fixes to the character, so he looks as intended (and the earbud cable that crosses the back print, step 6, could go here too):

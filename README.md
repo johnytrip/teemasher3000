@@ -20,7 +20,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 7. Arcade look (test) | A Test button switches the style: clean or late-90s arcade (the live background was tried and dropped) | ✅ v0.7 |
 | 7b. Pixel arcade style | The arcade style redrawn from the pixel-art UI kit | ✅ v0.7.1 |
 | 7c. The room | A 3D room after the mood photo behind the character: green window light, a magenta pool, film grain | ✅ v0.7.2 |
-| 7d. Your designs | The artists' own three designs (3 × 3 pieces) on the shirt | next |
+| 7d. The real designs | The artists' three designs (3 × 3 pieces), stacked as layers | ✅ v0.7.3 |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | next |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | |
@@ -81,7 +81,8 @@ src/room.js             the 3D room after the mood photo: walls, window, bench, 
 src/character.js        loads the rigged model, scales it, plays the idle loop
 src/spin.js             swipe / inertia / snap / double-tap / face front or back
 src/print.js            print canvas (three bands) + the projected print mesh, front or back
-src/graphics.js         three-part designs (placeholders), the seam rule, piece thumbnails
+src/graphics.js         the designs: their pieces as layers, drawing order, chip thumbnails
+src/designs/            the pieces as the app loads them, and their places (made by scripts/designs/)
 src/carousel.js         one strip row: snap scroller, live wear, chip scaling
 src/parts.js            the three rows (Upper, Center, Bottom), the vertical swipe, lock-in
 src/tee.js              t-shirt colour: a shirt mask in texture space + a shader tint
@@ -95,10 +96,12 @@ src/ui/                 the kit's pieces the page uses, at 3x (made by scripts/p
 src/room/env.jpg        the mood photo as a light map (made by scripts/room/build_env.py)
 src/look.js             the Test switch: clean or arcade, room or plain, remembered on the device
 public/models/          the optimized model the app loads (3.2 MB)
-assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo
+assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo,
+                        designs/ the artwork as delivered (A4 pages, 300 dpi)
 scripts/optimize-model.mjs   source model → optimized model
 scripts/pixel-ui/        the pixel-art UI kit (build_pixel_ui_kit.py) and build_ui.py, which writes src/ui/
 scripts/room/            build_env.py: the mood photo → src/room/env.jpg
+scripts/designs/         build_designs.py: the artwork pages → src/designs/
 ```
 
 ## Updating the character
@@ -115,12 +118,21 @@ to WebP at 2048 px max. The app plays the first animation whose name contains
 
 ## Adding a design
 
-Each design is one picture in a box from -1 to 1 (y down). It is cut at y = -1/3 and y = +1/3
-into Upper, Center and Bottom. So pieces from different designs line up, every design draws
-the same two connectors across the cuts: a neck 0.36 wide from y -0.45 to -0.22, and a waist
-0.68 wide from y 0.22 to 0.45. See `src/graphics.js`.
+Each design is three pieces: a line of text at the top, a picture in the middle, a line at
+the bottom. Each piece comes as its own A4 page (300 dpi, transparent around the art), drawn
+in its place on the shared page, so pieces from different designs line up when stacked.
 
-Each part offers exactly three designs (`DESIGNS` in `src/graphics.js`), with no empty option, so every tee is a full three-part print. Swapping a placeholder for a real design means replacing an entry there.
+1. Put the pages in `assets-src/designs/` as `upper_graphicN.png`, `center_graphicN.png` and
+   `bottom_graphicN.png`, where N is the design's number.
+2. Run `python3 scripts/designs/build_designs.py` (Python with `pillow` and `numpy`). It crops
+   each piece, scales it to print resolution and writes `src/designs/N-part.webp` and the
+   places in `src/designs/layers.json`. `ART_WIDTH` sets how wide the widest artwork is on
+   the shirt.
+3. Name the design in `DESIGNS` in `src/graphics.js` (`n` is its number; add the artist's
+   handle once known).
+
+Each part offers exactly three designs, with no empty option, so every tee is a full
+three-part print. Art that is black only (no white) hardly shows on the black tee.
 
 ## The pixel UI kit (arcade style)
 

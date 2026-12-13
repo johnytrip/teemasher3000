@@ -52,7 +52,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
         name.innerHTML = `<b></b> <small></small>`;
         const where = current.hasBack ? `${l.side === 'back' ? 'Back' : 'Front'} ${PART_NAMES[l.part].toLowerCase()}` : PART_NAMES[l.part];
         name.querySelector('b').textContent = `${where} · ${l.label}`;
-        name.querySelector('small').textContent = `by ${l.artist}`;
+        name.querySelector('small').textContent = l.artist ? `by ${l.artist}` : '';
       } else {
         name.textContent = l.label;
       }

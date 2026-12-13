@@ -716,6 +716,8 @@ body.bg-room #stage.ready + .film { opacity: 1; }
   67% { transform: translate(44px, 9px); }
   83% { transform: translate(-29px, -17px); }
 }
+/* In the review, less grain over the print being checked. */
+body.reviewing .film::after { opacity: .18; }
 @media (prefers-reduced-motion: reduce) { .film::after { animation: none; } }
 
 /* The clean style's dark ink, turned light over the dark room. */

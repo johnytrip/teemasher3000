@@ -6,7 +6,7 @@
 // body's skin weights and shares its skeleton, so the print bends with the
 // shirt as the character breathes and moves.
 import * as THREE from 'three';
-import { drawPiece, PARTS, BANDS } from './graphics.js';
+import { drawPiece, PARTS, PART_BOX, pieceRect, stacked, designsReady } from './graphics.js';
 
 // Print area, measured from the skeleton so it fits any body.
 export const PRINT = {
@@ -18,6 +18,7 @@ export const PRINT = {
 const SIZE = 1024;   // canvas pixels while designing
 const SHARP = 2048;  // and in the order review, where the camera is close
 const MARGIN = 0.06; // transparent border, so the clamped edge never smears
+export const PRINT_SPAN = 1 - MARGIN * 2;   // the share of the print's square the unit box takes
 
 export function createPrint() {
   const canvas = document.createElement('canvas');
@@ -34,7 +35,7 @@ export function createPrint() {
   const pops = {};          // part -> start time, while a new piece springs in
   let glow = null;          // {part, start}: outline of the part being chosen
   let dirty = true;
-
+  designsReady.then(() => { dirty = true; });    // the artwork arrives after the start
 
   // 0.82 → overshoot → 1 in 300 ms.
   const popScale = (t) => 0.82 + 0.18 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
@@ -45,16 +46,17 @@ export function createPrint() {
     ctx.translate(size / 2, size / 2);
     const half = (size * (1 - MARGIN * 2)) / 2;   // unit box -1..1 → canvas
     ctx.scale(half, half);
-    for (const part of PARTS) {
+    // The picture first, the two lines over it; a new piece springs in
+    // from its own centre.
+    for (const part of stacked(slots)) {
       const id = slots[part];
-      if (!id) continue;
-      const [y0, y1] = BANDS[part];
       ctx.save();
       if (pops[part] != null) {
         const t = Math.min(1, (now - pops[part]) / 300);
         const k = popScale(t);
-        const cy = (y0 + y1) / 2;
-        ctx.translate(0, cy); ctx.scale(k, k); ctx.translate(0, -cy);
+        const [x, y, w, h] = pieceRect(id, part);
+        const cx = x + w / 2, cy = y + h / 2;
+        ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy);
         if (t === 1) delete pops[part];
       }
       drawPiece(ctx, id, part);
@@ -64,14 +66,16 @@ export function createPrint() {
       // Visible for 0.7 s, then fades out over 0.6 s.
       const t = (now - glow.start) / 1000;
       const a = t < 0.7 ? 1 : Math.max(0, 1 - (t - 0.7) / 0.6);
-      const [y0, y1] = BANDS[glow.part];
+      const [x, y, w, h] = PART_BOX[glow.part];
+      const pad = 0.03;
       ctx.save();
       ctx.globalAlpha = 0.85 * a;
       ctx.setLineDash([0.06, 0.045]);
       ctx.lineWidth = 0.022;
       ctx.strokeStyle = '#ffffff';
       ctx.beginPath();
-      ctx.roundRect(-0.96, y0 + 0.015, 1.92, y1 - y0 - 0.03, 0.06);
+      ctx.roundRect(Math.max(-0.97, x - pad), Math.max(-0.97, y - pad),
+        Math.min(1.94, w + 2 * pad), Math.min(1.94, h + 2 * pad), 0.06);
       ctx.stroke();
       ctx.restore();
       if (a === 0) glow = null;

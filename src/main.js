@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { createStage } from './stage.js';
 import { loadCharacter, HEIGHT } from './character.js';
 import { Spin } from './spin.js';
-import { createPrint, createPrintDecal } from './print.js';
+import { createPrint, createPrintDecal, PRINT_SPAN } from './print.js';
 import { createPartPicker } from './parts.js';
 import { createTeeColour } from './tee.js';
 import { createReview } from './review.js';
 import { redeem, REDEEM_MESSAGES } from './gift.js';
-import { PARTS, PART_NAMES, designById } from './graphics.js';
+import { PARTS, PART_NAMES, designById, artBox } from './graphics.js';
 import { PRICES, euro } from './pricing.js';
 import { createLook } from './look.js';
 import '@fontsource/press-start-2p/latin-400.css';   // the arcade test style: pixel fonts (SIL OFL)
@@ -120,8 +120,8 @@ function maybeTip() {
 }
 
 // Start on a full set, so the first look is a whole picture.
-const START = { upper: 'robot', center: 'robot', bottom: 'robot' };
-const lastSet = { front: 'robot', back: null };
+const START = { upper: 'trashin', center: 'trashin', bottom: 'trashin' };
+const lastSet = { front: 'trashin', back: null };
 let userPicked = false;
 let syncing = 0;                  // the strip is being set to the other side
 
@@ -264,9 +264,19 @@ function checkSet() {
     const d = designById(full);
     print().popAll();
     tick([10, 50, 10]);
-    showLabel(`Full set · ${d.name} by ${d.artist}`, 'set');
+    showLabel(`Full set · ${d.name}${d.artist ? ` by ${d.artist}` : ''}`, 'set');
   }
   lastSet[side] = full;
+}
+
+// The print's square is larger than the artwork in it: frame the pieces
+// actually worn (their box, from the unit box to metres on the shirt).
+function artFocus(focus, pr) {
+  const [, y, w, h] = artBox(pr.slots);
+  const metres = (focus.size * PRINT_SPAN) / 2;     // per unit of the box
+  const center = focus.center.clone();
+  center.y -= (y + h / 2) * metres;                 // the box's y points down
+  return { center, size: Math.max(w, h) * metres };
 }
 
 // ---------- tap on the print: review ↔ editing ----------
@@ -315,8 +325,8 @@ const review = createReview($('review'), {
     spin.locked = true;
     spin.face(reviewSide);
     const focus = decalOf(reviewSide)?.userData.focus;
-    // The print fills the screen above the sheet.
-    if (focus) stage.focusOn({ ...focus, ...band });
+    // The artwork worn fills the screen above the sheet.
+    if (focus) stage.focusOn({ ...artFocus(focus, prints[reviewSide]), ...band });
   },
   onClose: () => {
     spin.locked = false;
