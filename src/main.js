@@ -9,6 +9,10 @@ import { createReview } from './review.js';
 import { redeem, REDEEM_MESSAGES } from './gift.js';
 import { PARTS, PART_NAMES, designById } from './graphics.js';
 import { PRICES, euro } from './pricing.js';
+import { createLook } from './look.js';
+import '@fontsource/russo-one/latin-400.css';      // the arcade test style (SIL OFL)
+import '@fontsource/chakra-petch/latin-500.css';
+import '@fontsource/chakra-petch/latin-600.css';
 
 const $ = (id) => document.getElementById(id);
 const host = $('stage');
@@ -61,6 +65,9 @@ const spin = new Spin(host, {
   },
 });
 
+// Step 7 test switch: the clean or the arcade style.
+const look = createLook($('look'), { store, onChange: (s) => stage.setMood(s.ui) });
+
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
@@ -107,6 +114,7 @@ function maybeTip() {
   if (tipShown || seen(TIP_KEY)) return;
   tipShown = true;
   setTimeout(() => {
+    hint.classList.remove('on');   // one hint at a time (it comes back next visit until a swipe)
     tip.classList.add('on');
     setTimeout(() => tip.classList.remove('on'), 3600);
   }, 900);
@@ -427,7 +435,7 @@ function hideHint() {
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
 window.tee = {
-  spin, stage, prints, picker, review, hitsPrint, askBack, addBack, skipBack, setSide,
+  spin, stage, prints, picker, review, hitsPrint, look, askBack, addBack, skipBack, setSide,
   get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
   get character() { return character; },
 };

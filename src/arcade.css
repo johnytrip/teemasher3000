@@ -1,0 +1,223 @@
+/* Step 7 test: the arcade style (body.ui-arcade, see look.js).
+   Late-90s arcade energy, in the spirit of futuristic racers, skate games
+   and fighting games: hard cut corners, slanted plates, neon edges, bold
+   wide type. All our own: two open-licence fonts (Russo One for display,
+   Chakra Petch for text, SIL OFL 1.1) and plain CSS shapes. */
+
+body.ui-arcade {
+  --a-bg: #0b0a18;
+  --a-panel: rgba(12, 11, 26, .92);
+  --a-cyan: #00e5ff;
+  --a-pink: #ff2bd6;
+  --a-violet: #7a3cff;
+  --a-yellow: #e8ff00;
+  --a-text: #f3f4ff;
+  --a-soft: rgba(243, 244, 255, .58);
+  --a-line: rgba(243, 244, 255, .18);
+  --a-display: "Russo One", system-ui, sans-serif;
+  --a-body: "Chakra Petch", system-ui, sans-serif;
+  /* a slanted plate, and a panel with two cut corners */
+  --a-slant: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  --a-cut: polygon(0 16px, 16px 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  --a-chip: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%);
+  background: #120f2a;               /* a plain colour for now; a new backdrop idea comes later */
+  color: var(--a-text);
+  font-family: var(--a-body);
+  color-scheme: dark;
+}
+/* display type */
+.ui-arcade .summary-title, .ui-arcade .sheet h2, .ui-arcade .ask-title, .ui-arcade .ticket-big,
+.ui-arcade .ticket-value, .ui-arcade .total strong, .ui-arcade .look-title {
+  font-family: var(--a-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* ---------- loading, hints, labels ---------- */
+.ui-arcade .loader-bar { border-radius: 0; background: rgba(0, 229, 255, .15); }
+.ui-arcade .loader-bar span { background: linear-gradient(90deg, var(--a-pink), var(--a-cyan)); }
+
+.ui-arcade .hint {
+  color: var(--a-cyan);
+  font: 400 13px/1.2 var(--a-display);
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  text-shadow: 0 0 8px var(--a-bg), 0 1px 0 var(--a-bg);
+}
+.ui-arcade .hint-track { border-radius: 0; background: rgba(0, 229, 255, .3); }
+.ui-arcade .hint-dot {
+  border-radius: 0;
+  rotate: 45deg;
+  scale: .8;
+  background: var(--a-cyan);
+  box-shadow: 0 0 14px var(--a-cyan);
+  opacity: 1;
+}
+
+.ui-arcade .rail-name {
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin-inline: auto;
+  padding: 4px 16px 5px;
+  background: rgba(12, 11, 26, .86);
+  border-left: 3px solid var(--a-cyan);
+  color: var(--a-text);
+  font: 400 14px/1.2 var(--a-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-shadow: 1.5px 0 rgba(255, 43, 214, .85), -1.5px 0 rgba(0, 229, 255, .85);
+  transform: skewX(-12deg);
+}
+.ui-arcade .rail-name.on { opacity: 1; }
+.ui-arcade .rail-name.set { color: var(--a-yellow); border-left-color: var(--a-yellow); }
+
+.ui-arcade .tip {
+  padding: 9px 24px;
+  border-radius: 0;
+  clip-path: var(--a-slant);
+  background: var(--a-yellow);
+  color: var(--a-bg);
+  font: 400 13px/1.2 var(--a-display);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.ui-arcade .tip.on { opacity: 1; animation: a-pulse 1s ease-in-out 3; }
+.ui-arcade .tip.gift { background: linear-gradient(90deg, var(--a-pink), #ff8a3d); color: #fff; }
+@keyframes a-pulse { 50% { opacity: .55; } }
+
+/* ---------- the strip ---------- */
+.ui-arcade .chip { background: none; box-shadow: none; border-radius: 0; }
+.ui-arcade .chip::before, .ui-arcade .chip::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--a-chip);
+}
+.ui-arcade .chip::before { inset: 0; background: rgba(0, 229, 255, .45); }
+.ui-arcade .chip::after { inset: 2px; background: rgba(12, 11, 26, .88); }
+.ui-arcade .chip canvas { position: relative; z-index: 1; }
+.ui-arcade .chip[aria-current] {
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(255, 43, 214, .55));
+}
+.ui-arcade .chip[aria-current]::before { background: linear-gradient(135deg, var(--a-pink), var(--a-cyan)); }
+.ui-arcade .chip[aria-current]::after { inset: 3px; }
+.ui-arcade .rail:focus-visible .chip[aria-current] { box-shadow: none; outline: 2px solid var(--a-yellow); outline-offset: 5px; }
+.ui-arcade .chip-price {
+  z-index: 2;
+  bottom: -6px;
+  padding: 1px 8px;
+  border-radius: 0;
+  background: var(--a-yellow);
+  color: var(--a-bg);
+  font: 400 10px/14px var(--a-display);
+  transform: skewX(-14deg);
+}
+.ui-arcade .part-dot::before { border-radius: 0; background: var(--a-line); transform: skewY(-24deg); }
+.ui-arcade .part-dot.on::before { background: var(--a-cyan); box-shadow: 0 0 8px var(--a-cyan); }
+.ui-arcade .part-dot.done::before { background: var(--a-pink); }
+.ui-arcade .part-dot.on.done::before { box-shadow: 0 0 8px var(--a-pink); }
+
+/* ---------- panels: the order sheet and "Add a back?" ---------- */
+.ui-arcade .sheet, .ui-arcade .ask {
+  --ink: var(--a-text);
+  --ink-soft: var(--a-soft);
+  border-radius: 0;
+  clip-path: var(--a-cut);
+  background:
+    linear-gradient(90deg, var(--a-pink), var(--a-cyan)) top / 100% 2px no-repeat,
+    var(--a-panel);
+  box-shadow: none;
+  color: var(--a-text);
+}
+.ui-arcade .ask { clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+.ui-arcade .grip { border-radius: 0; background: var(--a-line); }
+.ui-arcade .summary-more, .ui-arcade .about { border-radius: 0; background: rgba(243, 244, 255, .08); }
+.ui-arcade .summary-more { font-family: var(--a-display); font-weight: 400; text-transform: uppercase; font-size: 12px; letter-spacing: .05em; }
+.ui-arcade .line.credit, .ui-arcade .line.gift, .ui-arcade .code-toggle, .ui-arcade .code-msg.ok { color: var(--a-pink); }
+.ui-arcade .total strong { color: var(--a-yellow); }
+.ui-arcade .region button, .ui-arcade .back-toggle, .ui-arcade .ticket-actions button, .ui-arcade .gift-buttons button {
+  border-radius: 0;
+  border-color: var(--a-line);
+  color: var(--a-text);
+}
+.ui-arcade .region button[aria-pressed="true"] { border-color: var(--a-cyan); background: var(--a-cyan); color: var(--a-bg); font-weight: 600; }
+.ui-arcade .back-toggle { border-color: rgba(0, 229, 255, .5); color: var(--a-cyan); }
+.ui-arcade .back-toggle.remove { border-color: var(--a-line); color: var(--a-soft); }
+.ui-arcade .code-form input { border-radius: 0; background: rgba(243, 244, 255, .08); border-color: var(--a-line); color: var(--a-text); }
+.ui-arcade .code-form button { border-radius: 0; background: var(--a-cyan); color: var(--a-bg); }
+
+/* The order button: a slanted plate; holding fills it with hazard stripes
+   and it starts to shake. */
+.ui-arcade .hold, .ui-arcade .again, .ui-arcade .ask-yes {
+  border-radius: 0;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  background: linear-gradient(90deg, var(--a-pink), var(--a-violet));
+  color: #fff;
+  font: 400 17px var(--a-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+}
+.ui-arcade .ask-yes { font-size: 15px; }
+.ui-arcade .hold::before { background: repeating-linear-gradient(-45deg, var(--a-yellow) 0 14px, var(--a-bg) 14px 28px); }
+.ui-arcade .hold.holding .hold-label { text-shadow: 0 0 6px #000, 0 2px 0 #000; }
+.ui-arcade .hold.holding { animation: a-shake .09s linear infinite .45s; }
+@keyframes a-shake {
+  25% { translate: 1px -1px; }
+  50% { translate: -1px 1px; }
+  75% { translate: 1px 1px; }
+}
+.ui-arcade .ask-skip {
+  border-radius: 0;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  background: rgba(243, 244, 255, .1);
+  color: var(--a-text);
+  font: 400 15px var(--a-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.ui-arcade .ask-price { color: var(--a-yellow); }
+
+.ui-arcade .review-back, .ui-arcade .review-side, .ui-arcade .look-toggle {
+  padding: 9px 20px;
+  border-radius: 0;
+  clip-path: var(--a-slant);
+  background: rgba(12, 11, 26, .86);
+  box-shadow: inset 0 -2px 0 var(--a-cyan);
+  color: var(--a-text);
+  font: 400 13px var(--a-display);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* ---------- after the order ---------- */
+.ui-arcade .sheet-done h2 { color: var(--a-yellow); text-shadow: 2px 0 var(--a-pink), -2px 0 var(--a-cyan); }
+.ui-arcade .ticket {
+  background: linear-gradient(120deg, var(--a-yellow), #ffb800);
+  color: var(--a-bg);
+  box-shadow: 0 0 24px rgba(232, 255, 0, .35);
+}
+.ui-arcade .ticket-value { border-left-color: rgba(11, 10, 24, .45); }
+.ui-arcade .ticket.stacked { box-shadow: 0 0 24px rgba(232, 255, 0, .35), 0 6px 0 -1px rgba(232, 255, 0, .4); }
+.ui-arcade .ticket-actions .give, .ui-arcade .gift-buttons .share { border-color: var(--a-pink); color: var(--a-pink); }
+.ui-arcade .gift-card { border-radius: 0; background: rgba(255, 43, 214, .1); }
+.ui-arcade .gift-code { color: var(--a-yellow); }
+
+/* ---------- the test switches ---------- */
+.ui-arcade .look-panel {
+  border-radius: 0;
+  clip-path: var(--a-cut);
+  background: var(--a-panel);
+  color: var(--a-text);
+}
+.ui-arcade .look-row span { color: var(--a-soft); }
+.ui-arcade .look-row button { border-radius: 0; border-color: var(--a-line); color: var(--a-text); }
+.ui-arcade .look-row button[aria-pressed="true"] { background: var(--a-cyan); border-color: var(--a-cyan); color: var(--a-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-arcade .tip.on, .ui-arcade .hold.holding { animation: none; }
+}

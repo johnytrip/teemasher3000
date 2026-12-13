@@ -50,6 +50,7 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 35 | Credits and the back | **Anywhere, one bonus.** Credits and gifts work on any piece, front or back (still at most 2 per order, at least one piece paid). An order earns **one** full-set bonus if the front or the back (or both) is a full set. |
 | 36 | Getting to the back | **Right after the front.** When the front's Bottom is locked, the character turns round, the back shows faintly with the front's pieces, and a card asks "Add a back? +€15". Add → the guided flow again on the back (Upper → Center → Bottom), then the review. Skip → the review. The review can also add or remove the back (under Details). |
 | 37 | Text | **No text input.** The tee is made only of the artists' pieces; there is no text field or font picker. (Step 6b, text in a drawer, is dropped.) |
+| 38 | Background | **Plain colours for now.** The live background (the design zoomed in and colour-inverted behind the character) was tried in step 7 and dropped; a different idea comes later. The clean style keeps its light backdrop, the arcade style a flat dark one. |
 
 **Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
 
@@ -112,6 +113,7 @@ The phase is one setting in the code, so the switch needs no redesign.
 
 ### Open
 
+- **A new background idea** to replace the dropped live background (decision 38).
 - Check the unit cost: at €25 for a full-set tee (the launch loop, plus €5 shipping), what remains after the blank, printing, shipping and €5 of artist pay?
 - Real payment and addresses (the prototype only pretends: nothing is charged).
 - More than one t-shirt per EU order: the rules allow it, the prototype orders one.
@@ -181,9 +183,10 @@ The top area is for viewing only.
 6. ✅ **Front and back** (v0.6). After the front's Bottom, the character turns round and asks "Add a back? +€15" (decision 36). Add runs the guided flow on the back, starting from the front's pieces; Skip goes to the review. The back print is the front's square seen from behind (mirrored, so it reads the right way round). With a back, the strip edits the side that faces you: spin or double-tap to switch. The review lists both sides ("Front upper", "Back upper" …), has a ⟲ Back / ⟲ Front button that turns the character, and can add or remove the back under Details. Pricing (decisions 33–35) in `src/pricing.js`, tested.
    *Seen:* the model's earbud cable crosses the top of the back print. It is part of the character mesh; step 10 can hide it with the other prop fixes.
 6b. ~~**Text.** Text in a swipe-up drawer (type, then pick the font by swipe).~~ Dropped: no text input (decision 37).
-7. **Arcade look (test).** Two experiments, each switchable so they can be compared on the phone:
-   - *Live background:* behind the character, a cropped, colour-inverted copy of the picked design, changing live as you swipe.
-   - *UI style:* chips, labels, the order sheet and the hold button redrawn in a late-90s arcade style, in the spirit of futuristic racers, skate games and fighting games (bold angled type, hard edges, neon, "PRESS AND HOLD" energy). Our own artwork and type, not those games' logos, fonts or screens.
+7. ✅ **Arcade look (test)** (v0.7). A **Test** button at the top right of the lobby switches the style between *Clean* and *Arcade* (also `?ui=arcade` in the address; remembered on the device), so the two can be compared on the phone.
+   - *Arcade style:* every control redrawn in a late-90s arcade style, in the spirit of futuristic racers, skate games and fighting games: chips with cut corners and neon edges, yellow slanted price tags, labels on slanted plates with a colour-split shadow, the order sheet and "Add a back?" as dark panels with cut corners, and a slanted HOLD TO ORDER button that fills with hazard stripes and shakes while held. The character gets cyan and magenta rim lights. Our own shapes and two open-licence fonts (Russo One, Chakra Petch; SIL OFL), not those games' logos, fonts or screens. Styles in `src/arcade.css`, the switch in `src/look.js`.
+   - *Live background:* ~~behind the character, a cropped, colour-inverted copy of the picked design, changing live as you swipe.~~ Built, tried and dropped (decision 38): the background stays a plain colour, and a different idea comes later.
+   - Also fixed: the "Swipe to spin" hint and the "Tap the middle piece" tip could show on top of each other; the tip now hides the hint.
 8. **AI character (test).** First the character reacts to your choices (a piece, a full set, a colour, an order) with a line and an emote, written fresh each time so no reaction repeats. Later: chatting with the character. Needs a small server for the AI key (GitHub Pages only serves files).
 9. **More game layer.** Daily theme, XP and unlocks, vote battles (see section 5).
 10. **Character props.** Fixes to the character, so he looks as intended (and the earbud cable that crosses the back print, step 6, could go here too):

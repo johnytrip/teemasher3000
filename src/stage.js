@@ -23,7 +23,8 @@ export function createStage(host) {
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c0cc, 0.9));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb8c0cc, 0.9);
+  scene.add(hemi);
 
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(-1.6, 4.2, 3.2);
@@ -38,6 +39,10 @@ export function createStage(host) {
   const rim = new THREE.DirectionalLight(0xdfe9ff, 1.4);
   rim.position.set(2.2, 2.6, -3);
   scene.add(rim);
+  // A second rim from the other side, only in the arcade mood (setMood).
+  const rim2 = new THREE.DirectionalLight(0xff2bd6, 0);
+  rim2.position.set(-2.4, 2.2, -2.6);
+  scene.add(rim2);
 
   // Floor: invisible except for the cast shadow and a soft contact blob.
   const floor = new THREE.Mesh(
@@ -119,6 +124,16 @@ export function createStage(host) {
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
+    // 'clean': the light studio. 'arcade': cyan and magenta rim lights, so
+    // the character stands out on a dark or busy background.
+    setMood(mood) {
+      const arcade = mood === 'arcade';
+      rim.color.set(arcade ? 0x00e5ff : 0xdfe9ff);
+      rim.intensity = arcade ? 3.2 : 1.4;
+      rim2.intensity = arcade ? 2.4 : 0;
+      hemi.groundColor.set(arcade ? 0x3a2a66 : 0xb8c0cc);
+      floor.material.opacity = arcade ? 0.3 : 0.13;
+    },
     // Move the camera to the print (pass its focus info and the screen band
     // it should fill), or back to the lobby (null).
     focusOn(f) {

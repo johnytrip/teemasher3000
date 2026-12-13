@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#eceef2">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>TeeMasher 3000</title>
-  <meta name="claude:search" content="A mobile t-shirt customizer styled like a game lobby. A 3D character stands on a light stage playing an idle animation; swipe left or right to spin it, and it lands on its front or back. Double-tap flips it. Each design comes in three pieces, upper, center and bottom, that can be mixed between designs like the exquisite corpse drawing game: a strip of round chips along the bottom swipes sideways to pick a piece and up or down to switch part; tapping the middle chip locks a piece in. Swiping up or down on the character changes the t-shirt colour (black, cream, olive). After the bottom piece, a review screen zooms in on the print and shows the order with prices, shipping and a hold-to-order button. After ordering, each credit earned shows as a ticket: swipe it up to keep it or right to gift it to a friend as a link with a code; the friend's first order gets a free piece. Early prototype of a tee design app; no payment is taken. The tee is 100% organic cotton, made in the EU, printed with a mix of screen printing and heat transfers. In the review, tapping the print goes back to editing; tapping it in the lobby returns to the review.">
+  <meta name="claude:search" content="A mobile t-shirt customizer styled like a game lobby. A 3D character stands on a light stage playing an idle animation; swipe left or right to spin it, and it lands on its front or back. Double-tap flips it. Each design comes in three pieces, upper, center and bottom, that can be mixed between designs like the exquisite corpse drawing game: a strip of round chips along the bottom swipes sideways to pick a piece and up or down to switch part; tapping the middle chip locks a piece in. Swiping up or down on the character changes the t-shirt colour (black, cream, olive). After the bottom piece, a review screen zooms in on the print and shows the order with prices, shipping and a hold-to-order button. After ordering, each credit earned shows as a ticket: swipe it up to keep it or right to gift it to a friend as a link with a code; the friend's first order gets a free piece. Early prototype of a tee design app; no payment is taken. The tee is 100% organic cotton, made in the EU, printed with a mix of screen printing and heat transfers. In the review, tapping the print goes back to editing; tapping it in the lobby returns to the review. After the front, the character turns round and offers a back print. A Test button switches between a clean and a late-90s arcade style.">
   <link rel="stylesheet" href="./src/style.css">
+  <link rel="stylesheet" href="./src/arcade.css">
 </head>
 <body>
   <main id="stage" aria-label="Character lobby. Swipe left or right to spin the character."></main>
@@ -80,6 +81,19 @@
       </div>
     </div>
   </section>
+
+  <!-- Step 7 test switch (see src/look.js) -->
+  <div id="look" class="look">
+    <button class="look-toggle" type="button" aria-expanded="false" aria-controls="look-panel">Test</button>
+    <div id="look-panel" class="look-panel" hidden>
+      <p class="look-title">Look test</p>
+      <div class="look-row" role="group" aria-label="Style">
+        <span>Style</span>
+        <button type="button" data-look="ui" data-value="clean">Clean</button>
+        <button type="button" data-look="ui" data-value="arcade">Arcade</button>
+      </div>
+    </div>
+  </div>
 
   <div id="hint" class="hint" aria-hidden="true">
     <div class="hint-track"><span class="hint-dot"></span></div>
