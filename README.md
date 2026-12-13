@@ -25,7 +25,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | next |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
-| 11. Juice and CRT finish | Sound, haptics, emotes; old CRT screen look | |
+| 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; sound, emotes next | part |
 
 ## Try it on your phone
 
@@ -95,7 +95,7 @@ src/style.css           the look: pixel art from the UI kit in the room's colour
 src/ui/                 the kit's pieces the page uses, at 3x (made by scripts/pixel-ui/build_ui.py)
 src/room/env.jpg        the mood photo as a light map (made by scripts/room/build_env.py)
 src/look.js             the Room switch: the 3D room or a plain colour, remembered on the device
-src/depth.js            depth of field: the room goes soft behind the character (room only)
+src/lens.js             the room seen through a lens: depth of field, CRT colour fringing (room only)
 src/props.js            what he holds: the cigarette (ember, smoke) and the old leather suitcase
 src/props/              the gonzo logo for the suitcase, as an alpha mask (made by scripts/props/)
 public/models/          the optimized model the app loads (3.2 MB)

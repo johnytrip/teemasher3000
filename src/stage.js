@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createRoom } from './room.js';
-import { createDepthBlur } from './depth.js';
+import { createLens } from './lens.js';
 
 // Where the character sits on screen, as fractions of the height from the
 // top. The bottom ~30 % stays free for the thumb-zone controls of step 2.
@@ -139,7 +139,7 @@ export function createStage(host) {
   // ---------- the background: the room, or a plain colour (look.js).
   // On the plain colour, rim lights in the room's mint and magenta keep
   // the character apart from it; the room brings its own light ----------
-  let bg = 'plain', room = null, depth = null;
+  let bg = 'plain', room = null, lens = null;
   const inRoom = () => bg === 'room';
   rim.color.set(0x3ddc8f);
   rim.intensity = 3;
@@ -150,7 +150,7 @@ export function createStage(host) {
     if (inRoom() && !room) {
       room = createRoom(renderer, { onEnv: () => inRoom() && (scene.environment = room.env) });
       scene.add(room.group);
-      depth = createDepthBlur(renderer);
+      lens = createLens(renderer);
     }
     const on = inRoom();
     if (room) room.group.visible = on;
@@ -185,10 +185,11 @@ export function createStage(host) {
       frame();
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { blend = 1; place(); }
     },
-    // Draws a frame. In the room, the room goes soft behind what the camera
-    // looks at (the character, or the print), plus the character's depth.
+    // Draws a frame. In the room, through the lens (lens.js): the room goes
+    // soft behind what the camera looks at (the character, or the print,
+    // plus the character's depth), and the colours fringe at the edges.
     render() {
-      if (inRoom()) depth.render(scene, camera, camera.position.distanceTo(look) + 0.25);
+      if (inRoom()) lens.render(scene, camera, camera.position.distanceTo(look) + 0.25);
       else renderer.render(scene, camera);
     },
     update(now) {

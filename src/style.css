@@ -8,7 +8,7 @@
    in multiples of 3 for the same reason.
 
    Depth, from back to front: the room (a little out of focus behind the
-   character, see stage.js), the character, then the controls, which float
+   character, see lens.js), the character, then the controls, which float
    on a hard pixel shadow and a soft one (--lift), over a dark band at the
    bottom of the screen (.film).
 
@@ -661,6 +661,76 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 .code-msg { margin: 6px 0 0; }
 .code-msg:empty { display: none; }
 
+/* ---------- the old CRT screen, over everything ----------
+   Fine scanlines (one dark row every 3 px: one per kit pixel), a faint
+   RGB mask, a dark rounded bezel with the glass's shadow at its edge, a
+   slow rolling band and a faint flicker. Never in the way of a touch. The
+   3D view's colour fringing is in lens.js. In the review the lines step
+   back, so the print reads clearly. */
+.crt {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 22px / 26px;
+  background:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, .2) 2px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 40, 80, .035) 0 1px, rgba(40, 255, 140, .03) 1px 2px, rgba(60, 90, 255, .035) 2px 3px);
+  box-shadow:
+    0 0 0 60px #010402,                        /* the bezel, past the rounded corners */
+    inset 0 0 0 2px rgba(0, 0, 0, .7),
+    inset 0 0 38px 10px rgba(0, 0, 0, .45);    /* the glass curving away */
+  transition: opacity .45s ease;
+}
+.crt::before {                                 /* a lighter band rolls down */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  background: linear-gradient(180deg, rgba(200, 255, 225, 0), rgba(200, 255, 225, .035) 50%, rgba(200, 255, 225, 0));
+  animation: crt-roll 8s linear infinite;
+}
+.crt::after {                                  /* the phosphor's faint flicker */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(190, 255, 220, .018);
+  animation: crt-flicker .16s steps(2) infinite;
+}
+@keyframes crt-roll { to { transform: translateY(433%); } }
+@keyframes crt-flicker { 50% { opacity: 0; } }
+body.reviewing .crt { background-size: 100% 6px, auto; }   /* half as many lines over the print */
+
+/* Power on: a bright line across the middle opens into the picture. */
+.power {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent calc(50% - 1px), #e9fff2 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+  animation: power-line .9s ease-out forwards;
+}
+.power::before, .power::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: #010402;
+  animation: power-open .55s cubic-bezier(.6, 0, .2, 1) .18s forwards;
+}
+.power::before { top: 0; transform-origin: top; }
+.power::after { bottom: 0; transform-origin: bottom; }
+@keyframes power-open { to { transform: scaleY(0); } }
+@keyframes power-line {
+  0% { opacity: 1; }
+  30% { opacity: 1; filter: brightness(1.6); }
+  100% { opacity: 0; }
+}
+
 /* keyboard focus: a mint pixel ring */
 .hold:focus-visible, .again:focus-visible, .review-back:focus-visible, .review-side:focus-visible,
 .back-toggle:focus-visible, .ask button:focus-visible, .region button:focus-visible,
@@ -682,6 +752,9 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   .hint-dot { animation: none; left: 50%; }
   #stage canvas, .hint, .loader, .rails, .rail, .rail-name, .tip,
   .sheet, .review-back, .review-side, .hold::before, .ask { transition: none; }
-  .details, .ticket, .gift-card, .film::after, .hold.holding, .hold.holding::before { animation: none; }
+  .details, .ticket, .gift-card, .film::after, .hold.holding, .hold.holding::before,
+  .crt::before, .crt::after { animation: none; }
+  .crt::before { display: none; }
+  .power { display: none; }
   .ticket, .ticket.fly { transition: none; }
 }

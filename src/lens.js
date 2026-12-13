@@ -1,7 +1,14 @@
-// A little depth of field, for the room: what lies behind the character
-// goes soft, more the further back it is, so the character stands out from
-// the room the way a camera with an open lens would show it. Only behind
-// the focus: nothing in front of the character is blurred.
+// The lens, for the room: a little depth of field and an old screen's
+// colour fringing.
+//
+// Depth of field: what lies behind the character goes soft, more the
+// further back it is, so the character stands out from the room the way a
+// camera with an open lens would show it. Only behind the focus: nothing in
+// front of the character is blurred.
+//
+// Fringing: red and blue drift apart towards the edges of the screen (a
+// pixel or two), as on a CRT whose beams don't quite meet. The flat parts
+// of the CRT look (scanlines, the bezel) are CSS over the whole page.
 //
 // The scene is drawn into a buffer with its depth (linear colour, multisampled
 // like the screen), then one full-screen pass gathers a disc of samples
@@ -16,8 +23,9 @@ const TAPS = 16;
 // ratio), and how fast it grows with distance (a fraction of the distance).
 const MAX_RADIUS = 7;
 const GAIN = 3;
+const FRINGE = 1.2;     // CSS pixels of colour split at the screen's corners
 
-export function createDepthBlur(renderer) {
+export function createLens(renderer) {
   const target = new THREE.WebGLRenderTarget(1, 1, {
     type: THREE.HalfFloatType,
     samples: 4,
@@ -43,6 +51,7 @@ export function createDepthBlur(renderer) {
       far: { value: 50 },
       focus: { value: 5 },                    // metres from the camera
       gain: { value: GAIN },
+      fringe: { value: 1 },                   // the colour split at the corners, in pixels
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -53,7 +62,7 @@ export function createDepthBlur(renderer) {
       uniform sampler2D tColor, tDepth;
       uniform vec2 taps[TAPS];
       uniform vec2 px;
-      uniform float radius, near, far, focus, gain;
+      uniform float radius, near, far, focus, gain, fringe;
       varying vec2 vUv;
       // 0 (in focus or in front) .. 1 (far behind).
       float blurAt(vec2 uv) {
@@ -62,6 +71,11 @@ export function createDepthBlur(renderer) {
       }
       void main() {
         vec4 c = texture2D(tColor, vUv);
+        // the beams drift apart towards the edges
+        vec2 off = (vUv - 0.5) * 2.0;
+        off *= dot(off, off) * 0.5 * fringe * px;
+        c.r = texture2D(tColor, vUv + off).r;
+        c.b = texture2D(tColor, vUv - off).b;
         float b = blurAt(vUv);
         if (b > 0.02) {
           // the disc turns from pixel to pixel: banding becomes fine grain
@@ -97,13 +111,14 @@ export function createDepthBlur(renderer) {
 
   const size = new THREE.Vector2();
   return {
-    // Draws the scene with the background soft behind `focus` metres.
+    // Draws the scene with the background soft behind `focus` metres, and fringed.
     render(scene, camera, focus) {
       renderer.getDrawingBufferSize(size);
       if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
       const u = material.uniforms;
       u.px.value.set(1 / size.x, 1 / size.y);
       u.radius.value = MAX_RADIUS * renderer.getPixelRatio();
+      u.fringe.value = FRINGE * renderer.getPixelRatio();
       u.near.value = camera.near;
       u.far.value = camera.far;
       u.focus.value = focus;

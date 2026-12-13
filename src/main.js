@@ -65,6 +65,9 @@ const spin = new Spin(host, {
   },
 });
 
+// The CRT's power-on runs once at the start; then its layer goes.
+$('power').addEventListener('animationend', (e) => { if (e.target.id === 'power') e.target.remove(); });
+
 // The room, or a plain background (the Room switch).
 const look = createLook($('room-toggle'), { store, onChange: (s) => stage.setLook(s) });
 
