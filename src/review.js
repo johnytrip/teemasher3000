@@ -142,11 +142,14 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
 
   // ---- swipe the sheet: up for the details, down for less, then close ----
   let drag = null;
+  function startDrag(id, y) {
+    drag = { id, y, dy: 0 };
+    sheet.setPointerCapture?.(id);
+    sheet.classList.add('dragging');
+  }
   sheet.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, input, form, .gift-card')) return;
-    drag = { id: e.pointerId, y: e.clientY, dy: 0 };
-    sheet.setPointerCapture?.(e.pointerId);
-    sheet.classList.add('dragging');
+    startDrag(e.pointerId, e.clientY);
   });
   sheet.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -181,7 +184,24 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     holdTimer = 0;
     hold.classList.remove('holding');
   }
-  hold.addEventListener('pointerdown', (e) => { hold.setPointerCapture?.(e.pointerId); startHold(); });
+  // A finger that moves on the button is swiping the sheet, not holding:
+  // the hold stops and the sheet takes the finger over.
+  let press = null;
+  hold.addEventListener('pointerdown', (e) => {
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    hold.setPointerCapture?.(e.pointerId);
+    startHold();
+  });
+  hold.addEventListener('pointermove', (e) => {
+    if (!press || e.pointerId !== press.id) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10) return;
+    cancelHold();
+    const y = press.y;
+    press = null;
+    hold.releasePointerCapture?.(e.pointerId);
+    startDrag(e.pointerId, y);
+  });
+  hold.addEventListener('pointerup', () => { press = null; });
   hold.addEventListener('pointerup', cancelHold);
   hold.addEventListener('pointercancel', cancelHold);
   hold.addEventListener('contextmenu', (e) => e.preventDefault());   // long-press menu

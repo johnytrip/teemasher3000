@@ -28,7 +28,6 @@ export function createPartPicker(host, { initial, startPart = 'upper', onPiece, 
     rail.setAttribute('aria-label', `${PART_NAMES[part]} pieces. Swipe sideways to choose, tap the middle one to lock it in, swipe up or down for another part.`);
     host.append(rail);
     const items = [
-      { id: null, name: 'Empty', render: (size) => pieceThumbnail(null, part, size) },
       ...DESIGNS.map((d) => ({
         id: d.id, name: d.name, design: d, price: `€${PRICES.part}`,
         render: (size) => pieceThumbnail(d.id, part, size),

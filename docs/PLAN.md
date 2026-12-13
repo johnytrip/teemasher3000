@@ -42,6 +42,9 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 27 | Review | **A separate review screen after Bottom.** The camera moves in until the print fills the top of the screen; the order slides up underneath. Back (button, swipe the sheet down, or the phone's back gesture) returns smoothly to designing. |
 | 28 | Shipping | **+€5 to EU countries, +€10 outside the EU.** |
 | 29 | Outside the EU | **One t-shirt per order.** |
+| 30 | Options per part | **Exactly three designs per part, no empty option.** Every tee carries a full three-part print, so every tee is €35 before credits and shipping. |
+| 31 | The tee | **100 % organic cotton, made in the EU, printed with a mix of screen printing and heat transfers.** Shown in the order details. |
+| 32 | Review ↔ editing | **Tap the print.** In the review, a tap on the print goes back to editing; in the lobby, a tap on the print returns to the review (once it has been reached for this design). Double-tap still flips. |
 
 **Found while optimizing:** the colour texture is an auto-generated patchwork, so the print can't be painted into it. Step 3 uses a projected print that bends with the skeleton.
 
@@ -57,12 +60,11 @@ The money rules and the gestures are one system: every gesture that changes the 
 |---|---|
 | Garment | €20 |
 | + each filled part (Upper, Center, Bottom) | €5 |
-| Full three-part design | **€35** |
-| … with 2 credits (the most per order) | €25 |
-| One part only | €25 (credits can't make the only part free) |
+| Every tee (three parts, decision 30) | **€35** |
+| … with 2 credits or a gift (the most per order) | €25 |
 | + shipping | €5 to the EU, €10 outside it (one t-shirt per order there) |
 
-An empty slot costs nothing, so a cheaper shirt is always one swipe away.
+Every part is always filled, so the price only changes with credits, gifts and shipping. (`src/pricing.js` still handles empty slots, should they come back.)
 
 ### Artist pay
 
@@ -91,7 +93,7 @@ The phase is one setting in the code, so the switch needs no redesign.
 
 | Moment | Gesture | Money shown |
 |---|---|---|
-| Browsing pieces | swipe the strip sideways | each chip shows €5; the empty chip shows nothing |
+| Browsing pieces | swipe the strip sideways (three designs per part) | each chip shows €5 |
 | Switching part | swipe the strip up/down | none |
 | Locking a piece in | tap the middle chip | none; the next part comes up |
 | Tee colour | swipe up/down on the character | none (same price) |
@@ -167,6 +169,7 @@ The top area is for viewing only.
 5. ✅ **Credit loop** (v0.5). After ordering, the character twirls and each credit earned shows as a ticket ("Free piece · €5"; a full set gives two). Swipe a ticket up to keep it, right to gift it (or tap Keep / Gift to a friend). A gift becomes a link with a code (`TEE-XXXXX`, with a check character that catches typos), with Share and Copy buttons. A friend who opens the link gets a welcome message and one free part on their first order ("Gift from a friend" in the receipt); the code can also be typed under Details. Rules in `src/gift.js` and `src/pricing.js`, tested (`npm test`).
    *Needs a server later:* giving the giver their credit back when the friend buys, and making a code work only once across all devices (today "used" and "sent" are remembered per device).
 5b. ✅ **Laptop controls** (v0.5.1). The strip can be dragged sideways with a mouse (a quick drag carries on and snaps), and the keys work wherever the focus is: ← → browse, ↑ ↓ switch part, Enter or Space locks the piece in. Before, the keys only worked after clicking the strip, and a mouse could only click chips or use the wheel.
+5c. ✅ **Review touches** (v0.5.2). Tap the print to go from the review back to editing, and tap it in the lobby to return to the review. Swiping the order sheet no longer fights the hold button: a finger that moves on the button swipes the sheet and the hold stops (the fill now starts 0.1 s in, so a swipe never shows it). The order details say what the tee is (decision 31). Each part now offers exactly three designs, no empty chip (decision 30).
 6. **Front and back, and text.** Choose to design the front or the back (double-tap flips to the back, the strip then edits the back print). Needs the pricing decision in section 0b ("Front and back"). Then text in a swipe-up drawer (type, then pick the font by swipe).
 7. **Arcade look (test).** Two experiments, each switchable so they can be compared on the phone:
    - *Live background:* behind the character, a cropped, colour-inverted copy of the picked design, changing live as you swipe.

@@ -325,6 +325,14 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 .line.free .price { color: var(--ink-soft); text-decoration: line-through; }
 .line.credit { color: #e0457a; font-weight: 600; }
 .line.shipping { color: var(--ink-soft); }
+.about {
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(18, 21, 28, .05);
+  color: var(--ink-soft);
+  font-size: 12px;
+}
 .region { display: flex; gap: 8px; margin: 10px 0 4px; }
 .region button {
   flex: 1;
@@ -373,7 +381,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   transform-origin: left;
   transition: transform .25s ease-out;
 }
-.hold.holding::before { transform: scaleX(1); transition: transform 1.2s linear; }
+.hold.holding::before { transform: scaleX(1); transition: transform 1.1s linear .1s; }   /* a swipe cancels before it shows */
 .hold-label { position: relative; }
 .hold:disabled { opacity: .4; cursor: default; }
 .again { transition: opacity .2s ease; }

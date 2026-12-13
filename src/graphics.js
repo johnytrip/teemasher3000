@@ -16,7 +16,7 @@ export const BANDS = { upper: [-1, SEAMS[0]], center: [SEAMS[0], SEAMS[1]], bott
 
 const NECK = 0.36, WAIST = 0.68;
 const INK = '#111', PINK = '#ff5c8a', BLUE = '#2f5bff', YELLOW = '#ffd23f', TEAL = '#2ec4b6';
-const STEEL = '#c9d3e6', CREAM = '#f2f0ea', ORANGE = '#ff6b3d', SKIN = '#e9a77b', DENIM = '#3a5fa8';
+const STEEL = '#c9d3e6', CREAM = '#f2f0ea', ORANGE = '#ff6b3d';
 
 // ---------- drawing helpers ----------
 function rr(c, x, y, w, h, r) {
@@ -123,38 +123,13 @@ const rocket = (c) => {
   rr(c, -0.24, 0.43, 0.48, 0.2, 0.04); paint(c, STEEL);
 };
 
-const skater = (c) => {
-  // upper: head, cap, shades, neck
-  neck(c, SKIN);
-  circle(c, 0, -0.62, 0.25); paint(c, SKIN);
-  c.beginPath(); c.arc(0, -0.66, 0.26, Math.PI, 0); c.closePath(); paint(c, TEAL);
-  rr(c, 0.12, -0.7, 0.3, 0.07, 0.035); paint(c, TEAL);
-  rr(c, -0.2, -0.62, 0.4, 0.09, 0.03); paint(c, INK);
-  c.beginPath(); c.moveTo(-0.08, -0.47); c.quadraticCurveTo(0, -0.43, 0.08, -0.47); c.stroke();
-  // center: sleeves, hoodie, strings, pocket, waist
-  rr(c, -0.72, -0.2, 0.22, 0.34, 0.09); paint(c, TEAL);
-  rr(c, 0.5, -0.2, 0.22, 0.34, 0.09); paint(c, TEAL);
-  circle(c, -0.61, 0.18, 0.07); paint(c, SKIN);
-  circle(c, 0.61, 0.18, 0.07); paint(c, SKIN);
-  waist(c, DENIM);
-  rr(c, -0.52, -0.25, 1.04, 0.5, 0.14); paint(c, TEAL);
-  c.beginPath(); c.moveTo(-0.07, -0.25); c.lineTo(-0.09, -0.08); c.moveTo(0.07, -0.25); c.lineTo(0.09, -0.08); c.stroke();
-  rr(c, -0.24, 0.02, 0.48, 0.15, 0.05); paint(c, '#22a598');
-  // bottom: jeans, shoes, board
-  rr(c, -0.32, 0.42, 0.28, 0.36, 0.05); paint(c, DENIM);
-  rr(c, 0.04, 0.42, 0.28, 0.36, 0.05); paint(c, DENIM);
-  rr(c, -0.38, 0.76, 0.34, 0.1, 0.05); paint(c, '#fff');
-  rr(c, 0.04, 0.76, 0.34, 0.1, 0.05); paint(c, '#fff');
-  rr(c, -0.62, 0.87, 1.24, 0.06, 0.03); paint(c, '#c98b4a');
-  circle(c, -0.42, 0.96, 0.035); paint(c, YELLOW);
-  circle(c, 0.42, 0.96, 0.035); paint(c, YELLOW);
-};
-
+// Every part offers exactly these three designs (no empty option), so every
+// tee carries a full three-part print. The first look (a full Bolt-Bot set)
+// sits in the middle of the strip, with a choice on either side.
 export const DESIGNS = [
-  { id: 'robot', name: 'Bolt-Bot', artist: '@pixelhex', draw: robot },
   { id: 'monster', name: 'Fuzz', artist: '@ayame.draws', draw: monster },
+  { id: 'robot', name: 'Bolt-Bot', artist: '@pixelhex', draw: robot },
   { id: 'rocket', name: 'Moonshot', artist: '@nova.ink', draw: rocket },
-  { id: 'skater', name: 'Kickflip', artist: '@ghostline', draw: skater },
 ];
 export const designById = (id) => DESIGNS.find((d) => d.id === id) || null;
 

@@ -42,6 +42,7 @@ const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed h
 const spin = new Spin(host, {
   onSwipe: () => { hideHint(); rails.classList.add('dim'); },
   onSettle: () => { tick(6); rails.classList.remove('dim'); },
+  onTap: (x, y) => onStageTap(x, y),
   onVertical: (dir) => {
     const tee = character?.tee;
     if (!tee) return;
@@ -107,7 +108,7 @@ const picker = createPartPicker(rails, {
     print.setPiece(part, it.id);
     if (!character) return;
     tick(4);
-    showLabel(`${PART_NAMES[part]} · ${it.id ? it.name : 'empty'}`);
+    showLabel(`${PART_NAMES[part]} · ${it.name}`);
     if (!userPicked) { userPicked = true; maybeTip(); }
   },
   onPart: (part) => {
@@ -128,10 +129,6 @@ const picker = createPartPicker(rails, {
     if (!last) {
       showLabel(`✓ ${PART_NAMES[part]}`);
       setTimeout(() => picker.step(1), 320);
-      return;
-    }
-    if (!PARTS.some((p) => print.slots[p])) {
-      showLabel('Pick at least one piece first');
       return;
     }
     setTimeout(() => review.open(), 320);
@@ -170,6 +167,33 @@ function checkSet() {
   lastSet = full;
 }
 
+// ---------- tap on the print: review ↔ editing ----------
+// In the review, a tap on the print goes back to editing. Back in the lobby,
+// a tap on the print opens the review again (once it has been reached for
+// this design). A double-tap still flips the character.
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let reviewReached = false;
+function hitsPrint(x, y) {
+  const decal = character?.decal;
+  if (!decal) return false;
+  const r = host.getBoundingClientRect();
+  ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, stage.camera);
+  decal.computeBoundingSphere();               // the idle pose moves it a little
+  return raycaster.intersectObject(decal, false).length > 0;
+}
+function onStageTap(x, y) {
+  if (!hitsPrint(x, y)) return;
+  if (review.isOpen) {
+    review.close();
+    showLabel('Tap the print to review your order');
+  } else if (reviewReached) {
+    tick(8);
+    review.open();
+  }
+}
+
 // ---------- the order review ----------
 const review = createReview($('review'), {
   store,
@@ -179,6 +203,7 @@ const review = createReview($('review'), {
   }),
   onOpen: (band) => {
     hideHint();
+    reviewReached = true;
     print.setSharp(true);
     spin.locked = true;
     spin.faceFront();
@@ -192,6 +217,7 @@ const review = createReview($('review'), {
     print.setSharp(false);
   },
   onOrdered: () => {
+    reviewReached = false;           // a new order starts from the guided flow
     tick([12, 60, 12, 60, 30]);
     spin.twirl();
     print.popAll();
@@ -260,4 +286,4 @@ function hideHint() {
 }
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
-window.tee = { spin, stage, print, picker, review, get character() { return character; } };
+window.tee = { spin, stage, print, picker, review, hitsPrint, get character() { return character; } };

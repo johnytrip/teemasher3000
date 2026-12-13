@@ -15,6 +15,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 4b. Review polish | The whole design, sharp, on the shirt in the review | ✅ v0.4.1 |
 | 5. Credit loop | Keep or gift each credit as a ticket; friends redeem a link or code | ✅ v0.5 |
 | 5b. Laptop controls | Drag the strip with a mouse; keys work without clicking the strip first | ✅ v0.5.1 |
+| 5c. Review touches | Tap the print: review ↔ editing; sheet swipe vs hold fixed; tee info; three designs per part | ✅ v0.5.2 |
 | 6. Front and back, and text | Design the back too (pricing to decide), then text | next |
 | 7. Arcade look (test) | Live inverted-design background; late-90s arcade UI style | |
 | 8. AI character (test) | Fresh reactions to your choices, later a chat | |
@@ -50,11 +51,11 @@ Open the `Network:` address it prints on your phone.
 | Swipe left/right anywhere | Spin. A slow release lands back on the nearest face; a flick spins on and lands on the front or back. |
 | Double-tap | Flip 180° |
 | Swipe up / down on the character | T-shirt colour: Black, Cream, Olive |
-| Swipe the bottom strip sideways | Browse pieces for the current part. The centred one is worn live. When the strip stops, the character turns to face you. |
+| Swipe the bottom strip sideways | Browse pieces for the current part (three designs each). The centred one is worn live. When the strip stops, the character turns to face you. |
 | Swipe the strip up / down | Switch part: swipe up for the next part down (Upper → Center → Bottom), down to go back. The part's band glows on the chest. |
 | Tap a chip | Bring it to the centre and wear it |
 | Tap the middle chip | Lock that piece in and move on to the next part. Locked parts get a pink mark at the left edge. Locking Bottom opens the review. |
-| In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. Swipe up/down on the shirt to change its colour; **hold** the order button until it fills to order (a prototype: nothing is charged). ‹ Edit, swiping the small sheet down, or the phone's back gesture returns to designing. |
+| In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. Swipe up/down on the shirt to change its colour; **hold** the order button until it fills to order (a prototype: nothing is charged). ‹ Edit, tapping the print, swiping the small sheet down, or the phone's back gesture returns to designing; back in the lobby, tapping the print opens the review again. The details also say what the tee is: 100 % organic cotton, made in the EU, printed with a mix of screen printing and heat transfers. |
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in. In the review, hold the mouse button (or Space) on the order button. |
@@ -106,6 +107,8 @@ Each design is one picture in a box from -1 to 1 (y down). It is cut at y = -1/3
 into Upper, Center and Bottom. So pieces from different designs line up, every design draws
 the same two connectors across the cuts: a neck 0.36 wide from y -0.45 to -0.22, and a waist
 0.68 wide from y 0.22 to 0.45. See `src/graphics.js`.
+
+Each part offers exactly three designs (`DESIGNS` in `src/graphics.js`), with no empty option, so every tee is a full three-part print. Swapping a placeholder for a real design means replacing an entry there.
 
 ## Tuning the feel
 
