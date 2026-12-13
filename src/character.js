@@ -16,7 +16,9 @@ export async function loadCharacter(url, onProgress) {
   const model = gltf.scene;
   root.add(model);
 
+  let body = null;                         // the skinned mesh the print goes on
   model.traverse((o) => {
+    if (o.isSkinnedMesh && !body) body = o;
     if (o.isMesh) {
       o.castShadow = true;
       o.frustumCulled = false;             // skinned bounds lag the animation
@@ -37,5 +39,5 @@ export async function loadCharacter(url, onProgress) {
   const center = box.getCenter(new THREE.Vector3());
   model.position.set(-center.x, -box.min.y, -center.z);
 
-  return { root, mixer, clips: gltf.animations };
+  return { root, model, body, mixer, clips: gltf.animations };
 }

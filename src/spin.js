@@ -97,6 +97,14 @@ export class Spin {
     this.glideTo(base + Math.PI, this.vel);
   }
 
+  // Turn to the front (the nearest whole turn), unless already there.
+  faceFront() {
+    if (this.mode === 'drag') return;
+    const front = Math.round(this.angle / TAU) * TAU;
+    if (Math.abs(this.angle - front) < 0.01 && this.mode === 'rest') return;
+    this.glideTo(front, this.vel);
+  }
+
   nearestFace(a) {
     return Math.round(a / Math.PI) * Math.PI;
   }

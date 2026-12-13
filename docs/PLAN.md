@@ -80,7 +80,7 @@ The top area is for viewing only.
 ## 3. Incremental steps (each one is a small, phone-testable prototype)
 
 1. ✅ **Lobby stage** (v0.1). Full-screen portrait stage with your new rigged model playing its idle animation. Podium or floor shadow, swipe-to-spin with inertia, snap to front. Load the model as a real `.glb` file and update three.js. No panels yet.
-2. **Wear it.** A bottom carousel of the 6 graphics. Swipe to browse, and the centred one goes on the chest live. Delete the 2D Print panel.
+2. ✅ **Wear it** (v0.2). A bottom carousel of the 6 graphics. Swipe to browse, and the centred one goes on the chest live. Delete the 2D Print panel. The print is projected from the idle pose onto the shirt's own triangles, keeps their skin weights, and bends with the body.
 3. **Touch the shirt.** Tap, drag, pinch and twist the graphic directly on the 3D chest using raycasting into the print canvas. The print wraps onto the body (projected decal) instead of floating.
 4. **Hold gestures and price.** Long-press to pick up or delete. A small price pill (base tee + graphics) with hold-to-buy. Save the outfit into swipeable "slots".
 5. **Credit loop.** After buying: the character's emote, then "+1 free graphic". Swipe up to use it yourself next time, or swipe right to send it to a friend as a link that also shows the code. Redeeming makes one graphic free in the price pill.
