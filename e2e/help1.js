@@ -57,10 +57,13 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
     const s5 = await state(p);
     ok(s5.active && s5.step === 'spin', `${name}: after skip, tap → step 1`);
     // Hidden while peeking.
-    await p.evaluate(() => tee.openPeek('front')); await p.waitForTimeout(700);
+    // (Wait for the fade to end, not a fixed time: with software GL a frame
+    // takes up to half a second here, so the 0.3 s fade can take a second.)
+    const help = (op) => p.waitForFunction((o) => { const v = +getComputedStyle(document.getElementById('help')).opacity; return o ? v > 0.95 : v < 0.05; }, op, { timeout: 5000 }).catch(() => {});
+    await p.evaluate(() => tee.openPeek('front')); await help(0);
     const s6 = await state(p);
     ok(+s6.helpOp < 0.05 && s6.helpPE === 'none', `${name}: hidden while peeking (${s6.helpOp}, ${s6.helpPE})`);
-    await p.evaluate(() => tee.closePeek()); await p.waitForTimeout(700);
+    await p.evaluate(() => tee.closePeek()); await help(1);
     const s7 = await state(p);
     ok(+s7.helpOp > 0.95, `${name}: back after the peek (${s7.helpOp})`);
     // A colour swipe and a lock: no AI line, the tour moves on as before.

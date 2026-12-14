@@ -116,3 +116,35 @@ test('a gift and a credit together on a front + back tee', () => {
   assert.equal(q.creditsUsed, 1);
   assert.equal(q.total, 4500);
 });
+
+// Designs from the list (step 17a) name their parts.
+const duo = { id: 'duo', name: 'Duo', artist: null, parts: ['upper', 'bottom'] };
+const solo = { id: 'solo', name: 'Solo', artist: null, parts: ['center'] };
+
+test('a two-part design worn whole is a full set: the bonus credit', () => {
+  const q = quote({ parts: { upper: duo, center: null, bottom: duo }, colour: 'Black' });
+  assert.equal(q.fullSet, true);
+  assert.equal(q.creditsEarned, 2);
+  assert.equal(q.total, 2000 + 1000 + 500);
+});
+
+test('a one-part design alone is a full set; with another piece it is not', () => {
+  assert.equal(quote({ parts: { center: solo }, colour: 'Black' }).fullSet, true);
+  assert.equal(quote({ parts: { upper: duo, center: solo, bottom: duo }, colour: 'Black' }).fullSet, false);
+});
+
+test('a back costs €5 a piece: two pieces, €10', () => {
+  const q = quote({ parts: set, back: { upper: duo, center: null, bottom: duo }, colour: 'Black' });
+  assert.equal(q.total, 4000 + 1000);
+});
+
+test('a tee keeps at least one piece, and so does a back', () => {
+  const none = { upper: null, center: null, bottom: null };
+  const front = quote({ parts: none, colour: 'Black' });
+  assert.equal(front.ok, false);
+  assert.deepEqual(front.problems, ['Pick at least one piece for the front.']);
+  const back = quote({ parts: set, back: none, colour: 'Black' });
+  assert.equal(back.ok, false);
+  assert.deepEqual(back.problems, ['Pick at least one piece for the back, or remove it.']);
+  assert.equal(quote({ parts: { center: solo }, colour: 'Black' }).ok, true);
+});

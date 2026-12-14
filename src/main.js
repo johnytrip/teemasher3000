@@ -7,7 +7,8 @@ import { createPartPicker } from './parts.js';
 import { createTeeColour } from './tee.js';
 import { createReview } from './review.js';
 import { redeem, REDEEM_MESSAGES } from './gift.js';
-import { PARTS, PART_NAMES, designById, artBox } from './graphics.js';
+import { PARTS, PART_NAMES, ROWS, START, designsOf, artBox } from './graphics.js';
+import { fullSetOf, hasPiece } from './catalog.js';
 import { PRICES, euro } from './pricing.js';
 import { createLook } from './look.js';
 import { addProps } from './props.js';
@@ -110,7 +111,12 @@ const measureButtons = () => {
 measureButtons();
 addEventListener('resize', measureButtons);
 // The first visit: he talks you through it, a step at a time (tour.js).
-const tour = createTour($('tour'), { voice, store });
+// Its steps follow the list: is there more than one row, more than one chip in a row?
+const tour = createTour($('tour'), {
+  voice, store,
+  parts: PARTS.length,
+  choices: PARTS.some((p) => ROWS[p].ids.length + (ROWS[p].blank ? 1 : 0) > 1),
+});
 // The bubble follows his face on the screen.
 const face = new THREE.Vector3();
 const faceSide = new THREE.Vector3();
@@ -151,7 +157,7 @@ stage.renderer.setAnimationLoop((t) => {
   placeVoice();
 });
 
-// ---------- the strip: three rows of pieces ----------
+// ---------- the strip: a row of pieces for each part ----------
 let labelTimer = 0;
 function showLabel(text, kind = '') {
   label.textContent = text;
@@ -160,14 +166,13 @@ function showLabel(text, kind = '') {
   labelTimer = setTimeout(() => label.classList.remove('on'), kind === 'set' ? 2400 : 1400);
 }
 
-// Start on a full set, so the first look is a whole picture.
-const START = { upper: 'trashin', center: 'trashin', bottom: 'trashin' };
-const lastSet = { front: 'trashin', back: null };
+// Start on a full set, so the first look is a whole picture (START, from
+// the list: graphics.js). It is already there, so it gets no jackpot.
+const lastSet = { front: fullSetOf(designsOf(START))?.id ?? null, back: null };
 let syncing = 0;                  // the strip is being set to the other side
 
 const picker = createPartPicker(rails, {
   initial: START,
-  startPart: 'upper',
   onPiece: (part, it) => {
     print().setPiece(part, it.id);
     if (!character || performance.now() < syncing) return;
@@ -187,6 +192,16 @@ const picker = createPartPicker(rails, {
     if (performance.now() < syncing) return;
     spin.face(side);               // see what you just put on
     checkSet();
+  },
+  // The last lock of a side needs a piece on it: a tee (and a back) always
+  // carries at least one (decision 75). Only rows that may be left empty
+  // can get here.
+  canLock: (part, it, last) => {
+    if (!last || hasPiece(print().slots)) return true;
+    tick([6, 30, 6]);
+    sound.play('blip');
+    showLabel('Pick at least one piece');
+    return false;
   },
   // Guided order: the middle chip, tapped, locks the piece in and moves on.
   onLock: (part, it, last) => {
@@ -244,13 +259,15 @@ function turnAround() {
 // turns back to the front when it was a double-tap.
 let asking = false;
 let askFrom = 'flow';             // 'flow' | 'tap' | 'review'
-ask.querySelector('.ask-price').textContent = `+${euro(PRICES.part * 3 * 100)}`;
+// A back costs €5 a piece; it starts as a copy of the front, so that's its price.
+const backPrice = () => PRICES.part * PARTS.filter((p) => prints.front.slots[p]).length;
 function askBack(from = 'flow') {
   dropPeek();
   sound.play('ding');
   askFrom = from;
   if (from === 'flow') backAsked = true;
   asking = true;
+  ask.querySelector('.ask-price').textContent = `+${euro(backPrice() * 100)}`;
   for (const part of PARTS) prints.back.setPiece(part, prints.front.slots[part]);
   lastSet.back = null;
   showBack('ghost');
@@ -279,7 +296,7 @@ function addBack() {
   side = 'back';
   picker.setSelection(prints.back.slots);
   picker.restart();
-  showLabel('Back · Upper');
+  showLabel(`Back · ${PART_NAMES[PARTS[0]]}`);
   review.refresh();
 }
 function skipBack() {
@@ -331,12 +348,12 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
-// Free mix, with a small moment when all three pieces come from one design.
+// Free mix, with a small moment for a full set: every part of one design
+// (a two-part design's is its two parts; catalog.js).
 function checkSet() {
-  const ids = PARTS.map((p) => print().slots[p]);
-  const full = ids[0] && ids.every((id) => id === ids[0]) ? ids[0] : null;
+  const d = fullSetOf(designsOf(print().slots));
+  const full = d?.id ?? null;
   if (full && full !== lastSet[side]) {
-    const d = designById(full);
     print().popAll();
     tick([10, 50, 10]);
     sound.play('jackpot');
@@ -382,7 +399,7 @@ function hitsPrint(x, y) {
   decal.computeBoundingSphere();               // the idle pose moves it a little
   return raycaster.intersectObject(decal, false).length > 0;
 }
-// Finished: all three pieces of the guided flow locked in, and the review
+// Finished: every part of the guided flow locked in, and the review
 // reached (a back added later starts the flow again, for the back).
 const finished = () => flowDone && picker.locked.size === PARTS.length;
 function onStageTap(x, y) {
@@ -424,7 +441,7 @@ function openPeek() {
   const left = PARTS.filter((p) => !picker.locked.has(p));
   const done = PARTS.length - left.length;
   peek.querySelector('.peek-sub').textContent =
-    `${done} of ${PARTS.length} pieces locked in${hasBack ? ' on the back' : ''}. Next: ${PART_NAMES[left[0]]}.`;
+    `${done} of ${PARTS.length} ${PARTS.length === 1 ? 'piece' : 'pieces'} locked in${hasBack ? ' on the back' : ''}. Next: ${PART_NAMES[left[0]]}.`;
   tick(8);
   sound.play('blip');
   tour.pause(true);
@@ -472,10 +489,11 @@ peek.querySelector('button').addEventListener('click', closePeek);
 const review = createReview($('review'), {
   store,
   getOrder: () => ({
-    parts: pieces(prints.front),
-    back: hasBack ? pieces(prints.back) : null,
+    parts: designsOf(prints.front.slots),
+    back: hasBack ? designsOf(prints.back.slots) : null,
     colour: character?.tee?.colour.name ?? 'Black',
     viewing: reviewSide,
+    backPrice: backPrice(),
   }),
   onOpen: (band) => {
     tour.pause(true);
@@ -540,7 +558,6 @@ function switchReviewSide() {
   tick(6);
   review.reframe();
 }
-const pieces = (pr) => Object.fromEntries(PARTS.map((p) => [p, pr.slots[p] ? designById(pr.slots[p]) : null]));
 function popAll() {
   prints.front.popAll();
   if (hasBack) prints.back.popAll();

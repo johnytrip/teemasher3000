@@ -32,11 +32,12 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8h. Mac strip | The chip strip scrolls in Safari on a Mac (trackpad, mouse wheel, drag); the Scene button goes through the scenes in order | ✅ v0.8.8 |
 | Review | A questionnaire through the whole project; what it decided and what comes next (steps 12 to 17) is in docs/PLAN.md, sections 0c and 3b | ✅ |
 | 12. Fix pass | The chip strip scrolls sideways in Safari on a Mac; zoomed in, the whole torso shows; a Tutorial button (?) starts the tour again; the plain background and his AI comments are gone | ✅ v0.9 |
-| 13. A clearer strip | Bigger pieces, part switching and locking in that show themselves (designed with a short questionnaire first) | next |
+| 13. A clearer strip | Bigger pieces, part switching and locking in that show themselves (designed with a short questionnaire first) | |
 | 14. The new Dr Gonzo | The model remade with a free character creator (docs/PLAN.md, section 3b) | |
 | 15. Share my design | An image of the tee to save or share, and a link to the same design | |
 | 16. Real checkout | Sizes, address, payment, a printing partner | |
-| 17. Design upload | An admin back end to upload designs: the kit's buttons and sliders, flat | |
+| 17a. Designs from a list | The designs come from one list (`public/designs/designs.json`): each part offers one to three pieces, or isn't offered; a part the list allows may be left empty (an empty chip); the steps, prices, tour and full set follow the list. Today's 3 × 3 is the first list, so nothing changes on screen | ✅ v0.9.1 |
+| 17b. The upload page | An admin page to upload designs into the list: the kit's buttons and sliders, flat | next |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
@@ -68,12 +69,12 @@ Open the `Network:` address it prints on your phone.
 |---|---|
 | Swipe left/right anywhere | Spin. A slow release lands back on the nearest face; a flick spins on and lands on the front or back. |
 | Double-tap | Turn round: edit (or, in the review, show) the other side. With no back yet, it offers one; Skip turns back to the front. |
-| Tap the print | Zoom in on the design. A finished one (the guided flow has reached the review, and a back added later has its three pieces too) opens the review. One still being made gets a close look with **"Not finished yet"** at the bottom (how many pieces are locked in, and the next part) and **Keep editing**; that button, a tap anywhere, a double-tap, Esc or the phone's back gesture returns to editing. Swiping up/down still changes the tee's colour. |
+| Tap the print | Zoom in on the design. A finished one (the guided flow has reached the review, and a back added later has all its parts too) opens the review. One still being made gets a close look with **"Not finished yet"** at the bottom (how many pieces are locked in, and the next part) and **Keep editing**; that button, a tap anywhere, a double-tap, Esc or the phone's back gesture returns to editing. Swiping up/down still changes the tee's colour. |
 | Swipe up / down on the character | T-shirt colour: Black, Cream, Olive |
-| Swipe the bottom strip sideways | Browse pieces for the current part (three designs each). The centred one is worn live. When the strip stops, the character turns to face you. |
-| Swipe the strip up / down | Switch part: swipe up for the next part down (Upper → Center → Bottom), down to go back. The part's band glows on the chest. |
+| Swipe the bottom strip sideways | Browse pieces for the current part (one to three, as the shop's list has them; a part the list lets you leave empty starts with an empty chip). The centred one is worn live. When the strip stops, the character turns to face you. |
+| Swipe the strip up / down | Switch part: swipe up for the next part down (Upper → Center → Bottom, the parts the list offers), down to go back. The part's band glows on the chest. |
 | Tap a chip | Bring it to the centre and wear it |
-| Tap the middle chip | Lock that piece in and move on to the next part. Locked parts get a pink mark at the left edge. Locking the front's Bottom turns the character round and asks **"Add a back? +€15"**: Add runs the same three steps on the back (starting from the front's pieces), Skip opens the review. |
+| Tap the middle chip | Lock that piece in and move on to the next part. Locked parts get a pink mark at the left edge. Locking the front's last part turns the character round and asks **"Add a back? +€15"** (€5 a piece: the back starts as a copy of the front): Add runs the same steps on the back, Skip opens the review. With nothing on that side, the last part doesn't lock: **"Pick at least one piece"**. |
 | With a back | The strip edits the side that faces you: spin or double-tap to switch (the label says "Editing the back"). |
 | In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. With a back, **⟲ Back / ⟲ Front** (top right) turns the character, and Details can add or remove the back. Swipe up/down on the shirt to change its colour; **hold** the order button until it fills to order (a prototype: nothing is charged). ‹ Edit, tapping the print, swiping the small sheet down, or the phone's back gesture returns to designing; back in the lobby, tapping the print opens the review again. The details also say what the tee is: 100 % organic cotton, made in the EU, printed with a mix of screen printing and heat transfers. |
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
@@ -101,15 +102,15 @@ src/room.js             the 3D room after the mood photo: walls, window, bench, 
 src/character.js        loads the rigged model, scales it, plays the idle loop
 src/spin.js             swipe / inertia / snap / double-tap / face front or back
 src/print.js            print canvas (three bands) + the projected print mesh, front or back
-src/graphics.js         the designs: their pieces as layers, drawing order, chip thumbnails
-src/designs/            the pieces as the app loads them, and their places (made by scripts/designs/)
+src/graphics.js         the designs from the list: their pieces as layers, drawing order, chip thumbnails
+src/catalog.js          the shop's list of designs, read and checked; the full-set rule (pure, tested by npm test)
 src/carousel.js         one strip row: snap scroller, live wear, chips fading with distance
-src/parts.js            the three rows (Upper, Center, Bottom), the vertical swipe, lock-in
+src/parts.js            a row for each part on offer (Upper, Center, Bottom), the empty chip, the vertical swipe, lock-in
 src/tee.js              t-shirt colour: a shirt mask in texture space + a shader tint
 src/review.js           the review sheet: order lines, shipping, hold to order, tickets, gifts
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
-test/                   tests for the pricing rules and gift codes
+test/                   tests for the list of designs, the pricing rules and gift codes
 e2e/                    browser checks by hand (Playwright, WebKit), see e2e/README.md
 docs/HANDOFF.md         where the work stands, for a new session to pick up
 src/style.css           the look: pixel art from the UI kit in the room's colours, on pixel shadows
@@ -128,12 +129,13 @@ src/sound.js            the casino's sounds, made with Web Audio (no sound files
 src/voice.js            his speech bubble: a line typed out by his head
 src/tour.js             the tour: his lines, step by step, the bar with Skip, and restart for the ? button
 public/models/          the optimized model the app loads (3.2 MB)
+public/designs/         the shop's list (designs.json) and its pieces as the app loads them (made by scripts/designs/)
 assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo,
                         designs/ the artwork as delivered (A4 pages, 300 dpi)
 scripts/optimize-model.mjs   source model → optimized model (and takes out the model's own props)
 scripts/pixel-ui/        the pixel-art UI kit (build_pixel_ui_kit.py) and build_ui.py, which writes src/ui/
 scripts/room/            build_env.py: the mood photo → src/room/env.jpg
-scripts/designs/         build_designs.py: the artwork pages → src/designs/
+scripts/designs/         build_designs.py: the artwork pages → public/designs/
 scripts/props/           build_logo.py: the gonzo logo → src/props/gonzo-logo.webp
 ```
 
@@ -156,22 +158,32 @@ nothing loses nothing: only triangles on a hand's bones that are not skin go.
 
 ## Adding a design
 
-Each design is three pieces: a line of text at the top, a picture in the middle, a line at
+What the shop offers is one list, `public/designs/designs.json` (decision 71). It has three
+slots, Upper, Center and Bottom, and each holds none to three pieces. A design has a piece in
+one, two or all three of them: a line of text at the top, a picture in the middle, a line at
 the bottom. Each piece comes as its own A4 page (300 dpi, transparent around the art), drawn
 in its place on the shared page, so pieces from different designs line up when stacked.
 
 1. Put the pages in `assets-src/designs/` as `upper_graphicN.png`, `center_graphicN.png` and
-   `bottom_graphicN.png`, where N is the design's number.
+   `bottom_graphicN.png`, where N is the design's number. Leave out the pages a design
+   doesn't have. A slot takes at most three pieces.
 2. Run `python3 scripts/designs/build_designs.py` (Python with `pillow` and `numpy`). It crops
-   each piece, scales it to print resolution and writes `src/designs/N-part.webp` and the
-   places in `src/designs/layers.json`. `ART_WIDTH` sets how wide the widest artwork is on
-   the shirt.
-3. Name the design in `DESIGNS` in `src/graphics.js` (`n` is its number; add the artist's
-   handle once known).
+   each piece, scales it to print resolution, writes `public/designs/N-part.webp` and puts
+   the pieces and their places in the list, in the order of the design numbers (the order of
+   the chips). `ART_WIDTH` sets how wide the widest artwork is on the shirt.
+3. In the list, name the design (a new one is called "Design N") and add the artist's handle
+   once known. Two more settings there:
+   - `"blank": true` on a slot lets buyers leave it empty: its row starts with an empty chip
+     (decision 75). Off, they pick one of its pieces.
+   - `"start"`: the design the first look shows.
 
-Each part offers exactly three designs, with no empty option, so every tee is a full
-three-part print. Art that is black only (no white) hardly shows on the black tee (its chip
-gets a cream disc behind it, so it shows in the strip).
+   The script keeps the names, the artists and these settings when it runs again.
+
+The site checks the list as it loads (`src/catalog.js`); a broken one stops it with "The
+designs could not load". A slot with no pieces has no row, and a tee always keeps at least one
+piece. Art that is black only (no white) hardly shows on the black tee (its chip gets a cream
+disc behind it, so it shows in the strip). Step 17b brings an upload page in place of these
+steps.
 
 ## The pixel UI kit
 

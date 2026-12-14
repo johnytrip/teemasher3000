@@ -1,6 +1,6 @@
 # TeeMasher 3000: handoff for the next Claude Code session
 
-Written 14 December 2026, after v0.9. A new session (another account) continues from
+Written 14 December 2026, after v0.9; sections 3, 5 and 6 brought up to v0.9.1 (step 17a). A new session (another account) continues from
 here. Read this file first, then `README.md` and `docs/PLAN.md` (the plan holds every
 decision, numbered, and the steps).
 
@@ -37,7 +37,15 @@ decision, numbered, and the steps).
 - Ideas the user asked to keep for later were folded into `docs/PLAN.md` long ago; the
   steps below are the current list.
 
-## 3. Where it stands: v0.9 is live (commit afa3322)
+## 3. Where it stands: v0.9.1 is live
+
+**v0.9.1, step 17a (designs from a list):** the designs come from one list,
+`public/designs/designs.json`, read and checked by `src/catalog.js`. Each slot offers none to
+three pieces; a slot with none has no row; a slot marked `blank` gets an empty chip; a tee
+always keeps at least one piece. The steps, the back's price, the tour and the full set follow
+the list. Today's 3 × 3 is the first list, so the screen is unchanged. Details: PLAN step 17a.
+
+v0.9 (commit afa3322):
 
 Step 12, the fix pass from the review interview (PLAN decisions 60–69), is done:
 
@@ -88,7 +96,7 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
 
 ## 5. What comes next (docs/PLAN.md, section 3, steps 13–17)
 
-13. **A clearer strip** (decisions 62b–d, next). Design it with a short follow-up
+13. **A clearer strip** (decisions 62b–d). Design it with a short follow-up
     questionnaire first, with sketches of two or three layouts. Aims: pieces big enough to
     read; part switching that shows itself (for example part names as tappable tabs above
     the strip, besides the swipe); locking in as a clear action (a "Lock in" button or a
@@ -103,12 +111,12 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
     to save or share, and a link that opens the same design.
 16. **Real checkout** (69): sizes, address, payment, a printing partner. Start with an
     interview (partner, prices, country, legal).
-17. **Design upload** (70): a back end to upload designs: an admin page to upload a
-    design's pieces, name it, credit the artist and publish it, and storage the app loads
-    them from. Today designs are added by hand (README, "Adding a design";
-    `src/graphics.js`, `scripts/designs/`). Look: the kit's buttons and sliders, but flat
-    (no bevel, no pixel shadow), so it reads apart from the game. Its place in the order
-    is not yet decided (see question 1).
+17. **Design upload** (70, 71, 75). *17a, designs from a list: done in v0.9.1.* Next,
+    *17b*: an admin page, not linked from the game, to upload graphics into the list
+    (three rows of three places, a per-slot "may be left empty" switch, a preview, publish).
+    Storage recommended: the GitHub repository (PLAN step 17). Look: the kit's buttons and
+    sliders, but flat (no bevel, no pixel shadow), so it reads apart from the game. Proposed
+    order, still to confirm with the user: 17b, then 16, then 13.
 
 Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote battles).
 
@@ -118,11 +126,12 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
   `closePeek`, `dropPeek`, history entry `#look`), "Add a back?" (`askBack`), the
   review, keyboard. `window.tee` exposes internals for tests.
 - `src/spin.js`: swipe/spin, double-tap (320 ms window, `onTap` fires after it), `locked`.
-- `src/parts.js` + `src/carousel.js`: the three strip rows. STEP 76 (chip 60 + gap 16).
+- `src/catalog.js`: the list of designs, read and checked; the full-set rule (pure, tested).
+- `src/parts.js` + `src/carousel.js`: a strip row per slot on offer, the empty chip. STEP 76 (chip 60 + gap 16).
   Native snap scrolling on touch; JS-driven wheel/trackpad (snap off, running total,
   settles 130 ms after the last event); mouse drag with fling.
 - `src/review.js`: the review sheet, hold to order, tickets and gifts (history `#review`).
-- `src/print.js`, `src/tee.js`, `src/graphics.js`: the print, the shirt colour, the designs.
+- `src/print.js`, `src/tee.js`, `src/graphics.js`: the print, the shirt colour, the designs (loads the list).
 - `src/stage.js`, `src/lens.js`: renderer, camera framing (`focusOn`), scenes, the
   frame-rate guard (steps down on slow phones; body class `lite`).
 - `src/room.js`, `src/casino.js`, `src/tents.js`, `src/scene-kit.js`: the three scenes.

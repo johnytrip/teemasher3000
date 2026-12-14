@@ -11,6 +11,8 @@
   <!-- the character, the biggest download: it starts with the page, not
        once the scripts are in (main.js loads it from the same address) -->
   <link rel="preload" href="/models/dr-gonzo.glb" as="fetch" crossorigin>
+  <!-- the shop's list of designs: the strip is built from it (src/graphics.js) -->
+  <link rel="preload" href="/designs/designs.json" as="fetch" crossorigin>
 </head>
 <body>
   <main id="stage" aria-label="Character lobby. Swipe left or right to spin the character."></main>

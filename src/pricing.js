@@ -1,6 +1,7 @@
 // The order rules in one place: prices, shipping, credits, artist pay.
 // Pure functions, no DOM, so they can be checked on their own (npm test).
 // The rules are written up in docs/PLAN.md, section 0b.
+import { fullSetOf, hasPiece } from './catalog.js';
 
 export const PRICES = {
   tee: 20,          // blank t-shirt, €
@@ -34,13 +35,13 @@ const FREE_ORDER = [
 ];
 
 const cents = (eur) => Math.round(eur * 100);
-const isFullSet = (parts) =>
-  !!parts && PART_ORDER.every((p) => parts[p]) && PART_ORDER.every((p) => parts[p].id === parts.upper.id);
+// Every part of one design (catalog.js): a two-part design's full set is its two parts.
+const isFullSet = (side) => !!fullSetOf(side);
 
 /**
  * @param {object} o
  * @param {{upper?: object|null, center?: object|null, bottom?: object|null}} o.parts
- *        the front: each a design ({id, name, artist}) or null for an empty slot
+ *        the front: each a design ({id, name, artist, parts}) or null for an empty slot
  * @param {object|null} [o.back]  the back, the same shape, or null for no back
  * @param {string} o.colour      colour name, for the receipt
  * @param {'eu'|'world'} o.region
@@ -90,6 +91,9 @@ export function quote({ parts, back = null, colour, region = 'eu', credits = 0, 
 
   const problems = [];
   if (shirts > REGIONS[region].maxShirts) problems.push('Outside the EU, one t-shirt per order.');
+  // A tee always carries at least one piece, and so does a back (decision 75).
+  if (!hasPiece(parts)) problems.push('Pick at least one piece for the front.');
+  if (back && !hasPiece(back)) problems.push('Pick at least one piece for the back, or remove it.');
 
   return {
     lines, total, fullSet, fullSides, hasBack: !!back,

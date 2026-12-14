@@ -10,7 +10,15 @@ const S = process.argv[2] || '.';
   await p.goto('http://localhost:4173/?bg=room');
   await p.waitForFunction(() => window.tee && tee.character && tee.character.tee, null, { timeout: 60000 });
   await p.waitForTimeout(1500);
-  const centre = (s = 'front') => p.evaluate((s) => { const f = tee.character.decals[s].userData.focus; const v = f.center.clone().project(tee.stage.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, s);
+  // Aim only once the camera has stopped moving: with software GL a frame
+  // takes up to 0.7 s here, so the zoom back out of a close look takes
+  // seconds, and a tap aimed while it moves misses the print.
+  const still = async () => {
+    for (let i = 0; i < 60; i++) {
+      if (await p.evaluate(() => new Promise((done) => { const a = tee.stage.camera.position.clone(); requestAnimationFrame(() => requestAnimationFrame(() => done(a.distanceTo(tee.stage.camera.position) < 1e-5))); }))) return;
+    }
+  };
+  const centre = async (s = 'front') => { await still(); return p.evaluate((s) => { const f = tee.character.decals[s].userData.focus; const v = f.center.clone().project(tee.stage.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, s); };
   const tapAt = async ([x, y]) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(1600); };
   const st = () => p.evaluate(() => ({
     peeking: tee.peeking, review: tee.review.isOpen, hash: location.hash, locked: tee.spin.locked,

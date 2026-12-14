@@ -1,0 +1,137 @@
+{
+  "start": "trashin",
+  "designs": [
+    {
+      "id": "find-out",
+      "n": 1,
+      "name": "Fuck Around",
+      "artist": null
+    },
+    {
+      "id": "trashin",
+      "n": 2,
+      "name": "Keep Trashin'",
+      "artist": null
+    },
+    {
+      "id": "stupid",
+      "n": 3,
+      "name": "Play Stupid",
+      "artist": null
+    }
+  ],
+  "slots": {
+    "upper": {
+      "blank": false,
+      "pieces": [
+        {
+          "design": "find-out",
+          "file": "1-upper.webp",
+          "rect": [
+            -0.4366,
+            -0.5575,
+            0.8831,
+            0.2323
+          ]
+        },
+        {
+          "design": "trashin",
+          "file": "2-upper.webp",
+          "rect": [
+            -0.5899,
+            -0.5504,
+            1.1873,
+            0.2323
+          ]
+        },
+        {
+          "design": "stupid",
+          "file": "3-upper.webp",
+          "rect": [
+            -0.5192,
+            -0.5405,
+            1.0439,
+            0.2462
+          ]
+        }
+      ]
+    },
+    "center": {
+      "blank": false,
+      "pieces": [
+        {
+          "design": "find-out",
+          "file": "1-center.webp",
+          "rect": [
+            -0.4271,
+            -0.4157,
+            0.8499,
+            0.8195
+          ]
+        },
+        {
+          "design": "trashin",
+          "file": "2-center.webp",
+          "rect": [
+            -0.5962,
+            -0.3829,
+            1.2743,
+            0.8084
+          ]
+        },
+        {
+          "design": "stupid",
+          "file": "3-center.webp",
+          "rect": [
+            -0.68,
+            -0.4552,
+            1.3383,
+            0.8693
+          ]
+        }
+      ]
+    },
+    "bottom": {
+      "blank": false,
+      "pieces": [
+        {
+          "design": "find-out",
+          "file": "1-bottom.webp",
+          "rect": [
+            -0.386,
+            0.3366,
+            0.8384,
+            0.2209
+          ]
+        },
+        {
+          "design": "trashin",
+          "file": "2-bottom.webp",
+          "rect": [
+            -0.533,
+            0.2904,
+            1.07,
+            0.2624
+          ]
+        },
+        {
+          "design": "stupid",
+          "file": "3-bottom.webp",
+          "rect": [
+            -0.4544,
+            0.2849,
+            0.9886,
+            0.2671
+          ]
+        }
+      ]
+    }
+  },
+  "page": {
+    "width": 3508,
+    "height": 4961,
+    "centerX": 1754.0,
+    "centerY": 2502.0,
+    "side": 5062
+  }
+}

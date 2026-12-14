@@ -7,11 +7,15 @@
 // Shown once per device (tm.tour); the Tutorial button (top right) or ?tour
 // in the address shows it again, from the first step. It steps aside while
 // a question or the review is up.
+//
+// The steps follow the shop's list (designs.json): "try another piece" only
+// if a row has more than one chip, "switch part" only if there is more than
+// one row, and the lines count the parts there are.
 const KEY = 'tm.tour';
 const MIN_SHOW = 1400;      // ms a line stays up, at least, before the next
 
 // What he says, for touch screens and for a mouse and keyboard.
-const STEPS = [
+const ALL_STEPS = [
   { id: 'spin', mood: 'cool',
     touch: 'Hey there. Spin me round: swipe sideways on me.',
     mouse: 'Hey there. Spin me round: drag me sideways.' },
@@ -22,18 +26,28 @@ const STEPS = [
     touch: 'See the chips down there? Swipe them for other pieces.',
     mouse: 'See the chips down there? Drag them, or use the arrow keys.' },
   { id: 'part', mood: 'cool',
-    touch: 'A tee has three parts. Swipe the chips up or down to switch.',
-    mouse: 'A tee has three parts. Drag the chips up or down to switch.' },
+    touch: (n) => `A tee has ${COUNT[n]} parts. Swipe the chips up or down to switch.`,
+    mouse: (n) => `A tee has ${COUNT[n]} parts. Drag the chips up or down to switch.` },
   { id: 'lock', mood: 'hyped',
     touch: 'Found one you like? Tap the middle chip to lock it in.',
     mouse: 'Found one you like? Click the middle chip, or press Enter.' },
 ];
-const LAST = { mood: 'hyped', line: "That's it. Lock in all three parts and the tee is yours." };
+const COUNT = { 2: 'two', 3: 'three' };
+const LAST = {
+  mood: 'hyped',
+  line: (n) => `That's it. Lock in ${n === 1 ? 'your piece' : n === 2 ? 'both parts' : `all ${COUNT[n]} parts`} and the tee is yours.`,
+};
 // Doing one thing shows you know another: a lock means you found the chips
 // (and it moves on to the next part by itself).
 const IMPLIES = { lock: ['piece', 'part'] };
 
-export function createTour(bar, { voice, store, onEnd }) {
+// parts: how many rows the strip has; choices: whether any row has more than one chip.
+export function createTour(bar, { voice, store, onEnd, parts = 3, choices = true }) {
+  const STEPS = ALL_STEPS.filter((s) => (s.id !== 'piece' || choices) && (s.id !== 'part' || parts > 1));
+  const line = (s) => {
+    const l = mouse ? s.mouse : s.touch;
+    return typeof l === 'function' ? l(parts) : l;
+  };
   const q = new URLSearchParams(location.search);
   if (q.has('tour')) {
     store.set(KEY, '');
@@ -65,12 +79,12 @@ export function createTour(bar, { voice, store, onEnd }) {
     count.textContent = `Step ${at + 1} of ${STEPS.length}`;
     bar.dataset.step = s.id;
     shownAt = performance.now();
-    if (!paused) voice.say(mouse ? s.mouse : s.touch, s.mood);
+    if (!paused) voice.say(line(s), s.mood);
   }
 
   function finish() {
     bar.classList.remove('on');
-    voice.say(LAST.line, LAST.mood, { hold: false });
+    voice.say(LAST.line(parts), LAST.mood, { hold: false });
     close();
   }
 
@@ -118,7 +132,7 @@ export function createTour(bar, { voice, store, onEnd }) {
     paused = on;
     bar.classList.toggle('on', !on);
     if (on) voice.hush();
-    else if (STEPS[at]) { shownAt = performance.now(); voice.say(mouse ? STEPS[at].mouse : STEPS[at].touch, STEPS[at].mood); }
+    else if (STEPS[at]) { shownAt = performance.now(); voice.say(line(STEPS[at]), STEPS[at].mood); }
   }
 
   return {

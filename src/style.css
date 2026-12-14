@@ -374,6 +374,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   background: linear-gradient(90deg, var(--k-ink) 0 3px, var(--k-frame-dk) 3px 6px, var(--k-ink) 6px 9px)
     center / 9px calc(100% - 30px) no-repeat;
 }
+.part-dots[hidden] { display: none; }
 .part-dot {
   width: 30px;
   height: 22px;

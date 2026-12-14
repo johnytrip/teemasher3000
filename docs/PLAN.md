@@ -333,8 +333,8 @@ The top area is for viewing only.
       - a Stripe account, with business details and a bank account for payouts;
       - a Google Sheet with the script pasted in and published as a web app;
       - Stripe's key, put into the script's settings.
-17. **Design upload** (decisions 70 and 71). Today the designs are written into the code (`DESIGNS` in `src/graphics.js`; the pieces are made by `scripts/designs/build_designs.py`; see the README's "Adding a design"), and every slot offers exactly three. The step comes in two parts, each one version:
-    - *17a. Designs from a list.* The site reads its graphics from one list (`designs.json`). For each slot (Upper, Center, Bottom) it holds none to three graphics, one to nine in all. Each has an id, its design's name, the artist (or none yet), the image and its place on the print. The strip builds each row from the list:
+17. **Design upload** (decisions 70 and 71). Until v0.9.1 the designs were written into the code (`DESIGNS` in `src/graphics.js`), and every slot offered exactly three. The step comes in two parts, each one version:
+    - ✅ *17a. Designs from a list* (v0.9.1). The site reads its graphics from one list (`designs.json`). For each slot (Upper, Center, Bottom) it holds none to three graphics, one to nine in all. Each has an id, its design's name, the artist (or none yet), the image and its place on the print. The strip builds each row from the list:
       - a slot with one graphic shows one chip, and a slot with two shows two;
       - a slot with none has no row and no mark at the left edge, so the tee has fewer parts.
 
@@ -351,6 +351,18 @@ The top area is for viewing only.
       Empty slots (decision 75): the list says, for each slot, whether it may be left empty. If it may, its row gets an empty chip, so a one-part design can be worn alone. If not, the buyer picks one of its graphics, as with every row today (decision 30). An empty slot costs nothing, and a tee always keeps at least one piece.
 
       Today's 3 × 3 becomes the first list, so nothing changes on screen. Checked with one graphic in all, one design of two parts, uneven rows (three, one, none) and the full 3 × 3.
+
+      How it was built:
+      - *The list* is `public/designs/designs.json`: `start`, `designs` (id, name, artist; `n` is the number in the artwork's file names), `slots` (for each slot `blank` and `pieces`, each with its design, file and place) and the artwork's `page`. The pieces moved beside it from `src/designs/`; `layers.json` is gone. `src/graphics.js` fetches the list before anything else is built (a top-level await; `index.html` starts the download with the page). `src/catalog.js` reads and checks it (pure, tested): more than three pieces in a slot, an unknown design, two pieces of one design in a slot, a piece without a file or a place, or no pieces at all stop the site with "The designs could not load".
+      - *The strip* (`src/parts.js`): a row for each slot with pieces, in the list's order; the marks at the left edge only with two rows or more. A slot with `blank` starts with the empty chip (a cream ring with a slash, drawn on the kit's pixel grid; no price tag).
+      - *The start look*: the `start` design; else the first that fills every row; else the first whose missing rows may be left empty. A row it has no piece for starts empty if it may, else on its first piece.
+      - *The full set*: `fullSetOf` in `src/catalog.js`, used by the jackpot (`src/main.js`) and the bonus credit (`src/pricing.js`).
+      - *A back's price*: "Add a back? +€15" and the review's "Add a back" say €5 for each piece on the front, since the back starts as a copy of it.
+      - *At least one piece*: the last part of a side doesn't lock with nothing on that side (a small bump and "Pick at least one piece"). Should a side end up empty all the same, the review won't take the order and says why (`quote` reports it).
+      - *The tour* (`src/tour.js`) counts the rows ("A tee has two parts", "Lock in both parts"; one row: "Lock in your piece"), and the close look says "1 of 1 piece".
+      - *The print* is centred on the pieces on offer, and sized to them: a single picture fills the print area as the full design did.
+      - `scripts/designs/build_designs.py` writes the list and the pieces into `public/designs/`, for designs of one to three parts (the pages that exist), and keeps the names, artists, `blank` and `start` already in the list. Run again on today's artwork: the same list, the same pixels.
+      - Checked: `npm test` (37 tests; new: reading the list, the start look, broken lists, the full set, the price of a two-part design, an empty side). `e2e/lists.js` serves each case its own list (the four above, every row allowed empty, a broken list) and passes in Chromium and in Playwright's WebKit. The earlier checks pass on today's list (flow6, railgeo, wheel6, help1, peek1, peek2, tour1, again6b, dbl, desk6). `help1` and `peek1` now wait for the state they need instead of a fixed time: with this Mac's software GL a frame takes up to 0.7 s, and they failed on v0.9 too.
     - *17b. The upload page.* An admin page, not linked from the game: three rows (Upper, Center, Bottom), each with three places. In a place you can:
       - add a graphic: an A4 page at 300 dpi, transparent around the art, drawn in its place on the page, as today;
       - name its design and credit the artist;

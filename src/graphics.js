@@ -1,58 +1,72 @@
-// The designs, in the spirit of the "exquisite corpse" drawing game: each
-// comes in three pieces, Upper, Center and Bottom, and any piece can be worn
+// The designs, in the spirit of the "exquisite corpse" drawing game: a tee
+// has up to three parts, Upper, Center and Bottom, and any piece can be worn
 // with any other.
 //
-// Every piece is a layer drawn in its place on one shared page (the artwork
-// as delivered, see scripts/designs/build_designs.py): a picture in the
-// middle, a line of text arching over it, a line under it. So a mix lines up
-// when the layers are simply stacked: the picture first, the two lines over
-// it. Places are in the print's unit box, -1..1 with y down
-// (src/designs/layers.json).
-import layout from './designs/layers.json';
+// What the shop offers is one list, designs/designs.json (decision 71; read
+// and checked by catalog.js): each slot holds none to three pieces, and a
+// design has a piece in one, two or all three slots. A slot with no pieces
+// isn't offered. Every piece is a layer drawn in its place on one shared
+// page (the artwork as delivered, see scripts/designs/build_designs.py): a
+// picture in the middle, a line of text arching over it, a line under it.
+// So a mix lines up when the layers are simply stacked: the picture first,
+// the two lines over it. Places are in the print's unit box, -1..1, y down.
+import { readList } from './catalog.js';
 
-const files = import.meta.glob('./designs/*.webp', { eager: true, query: '?url', import: 'default' });
+const DIR = `${import.meta.env.BASE_URL}designs/`;
 
-export const PARTS = ['upper', 'center', 'bottom'];
+// The list comes before anything else: the strip, the print and the flow are
+// built from it. (A top-level await: every module that imports this one
+// waits for it. index.html preloads the list, so it is usually there.)
+async function loadList() {
+  const r = await fetch(`${DIR}designs.json`);
+  if (!r.ok) throw new Error(`designs.json: HTTP ${r.status}`);
+  return readList(await r.json());
+}
+let list;
+try {
+  list = await loadList();
+} catch (err) {
+  const loader = document.getElementById('loader');
+  if (loader) loader.textContent = 'The designs could not load. Reload to try again.';
+  throw err;
+}
+
 export const PART_NAMES = { upper: 'Upper', center: 'Center', bottom: 'Bottom' };
+export const PARTS = list.parts;          // the slots on offer, top to bottom
+export const ROWS = list.rows;            // { slot: { blank, ids } }: each row's pieces, by design
+export const DESIGNS = list.designs;      // { id, name, artist, parts, pieces }; an artist shows as "by …"
+export const START = list.start;          // the first look: { slot: design id or null }
 const STACK = ['center', 'upper', 'bottom'];      // drawing order, bottom layer first
 
-// Every part offers exactly these three designs (no empty option), so every
-// tee carries a full three-part print. `n` is the number in the artwork's
-// file names (upper_graphic1.png …). An artist, once known, shows as "by …".
-export const DESIGNS = [
-  { id: 'find-out', n: 1, name: 'Fuck Around', artist: null },
-  { id: 'trashin', n: 2, name: "Keep Trashin'", artist: null },
-  { id: 'stupid', n: 3, name: 'Play Stupid', artist: null },
-];
 export const designById = (id) => DESIGNS.find((d) => d.id === id) || null;
+// The designs worn on a print: { slot: design id or null } → { slot: design or null }.
+export const designsOf = (slots) => Object.fromEntries(PARTS.map((p) => [p, designById(slots[p])]));
 
 for (const d of DESIGNS) {
-  d.pieces = {};
-  for (const part of PARTS) {
-    const { file, rect } = layout.designs[d.n][part];
+  for (const part of d.parts) {
     const img = new Image();
     img.decoding = 'async';
-    img.src = files[`./designs/${file}`];
-    d.pieces[part] = { img, rect };
+    img.src = DIR + d.pieces[part].file;
+    d.pieces[part].img = img;
   }
 }
 
-// All nine are small (about half a megabyte together) and load at once.
+// At most nine, all small (about half a megabyte together): they load at once.
 let loaded = false;
 export const designsReady = Promise.all(
-  DESIGNS.flatMap((d) => PARTS.map((p) => d.pieces[p].img.decode().catch(() => {}))),
+  DESIGNS.flatMap((d) => d.parts.map((p) => d.pieces[p].img.decode().catch(() => {}))),
 ).then(() => { loaded = true; });
 
 // The box a part's pieces take, across every design: for the outline that
 // shows which part is being chosen.
 export const PART_BOX = Object.fromEntries(PARTS.map((part) => {
-  const rs = DESIGNS.map((d) => d.pieces[part].rect);
+  const rs = ROWS[part].ids.map((id) => designById(id).pieces[part].rect);
   const x0 = Math.min(...rs.map((r) => r[0])), y0 = Math.min(...rs.map((r) => r[1]));
   const x1 = Math.max(...rs.map((r) => r[0] + r[2])), y1 = Math.max(...rs.map((r) => r[1] + r[3]));
   return [part, [x0, y0, x1 - x0, y1 - y0]];
 }));
 
-export const pieceRect = (id, part) => designById(id)?.pieces[part].rect || PART_BOX[part];
+export const pieceRect = (id, part) => designById(id)?.pieces[part]?.rect || PART_BOX[part];
 
 // The box the worn pieces take together (for the review's close-up).
 export function artBox(slots) {
@@ -102,6 +116,28 @@ export function pieceThumbnail(id, part, cssSize) {
   };
   if (loaded) draw();
   else designsReady.then(draw);
+  return cv;
+}
+
+// The chip for leaving a slot empty (decision 75): a ring with a slash
+// through it, drawn on the chip's own grid of 14 x 14 kit pixels so it is as
+// crisp as the kit's pieces.
+export function emptyThumbnail(cssSize) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = Math.round(cssSize * dpr);
+  const c = cv.getContext('2d');
+  const n = 14, px = cv.width / n, mid = (n - 1) / 2;
+  c.fillStyle = CREAM;
+  c.globalAlpha = 0.75;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const r = Math.hypot(x - mid, y - mid);
+      const ring = Math.abs(r - 4.6) < 0.62;
+      const slash = Math.abs(x - (n - 1 - y)) < 0.6 && r < 4.6;
+      if (ring || slash) c.fillRect(Math.round(x * px), Math.round(y * px), Math.ceil(px), Math.ceil(px));
+    }
+  }
   return cv;
 }
 

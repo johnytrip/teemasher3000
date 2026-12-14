@@ -1,21 +1,28 @@
-// The bottom strip with three rows: Upper, Center, Bottom.
+// The bottom strip: a row for each part the shop offers (Upper, Center,
+// Bottom; a part with no pieces in the list has no row).
 //
 // Only one row shows at a time. Swipe sideways to browse that row's pieces;
 // swipe up or down on the strip to switch rows. It moves like scrolling a
 // list: swipe up to go down the list (Upper → Center → Bottom), swipe down
-// to go back up. Three small marks at the left edge show where you are and
-// can be clicked on a laptop. Arrow up/down keys switch rows too.
+// to go back up. Small marks at the left edge, one a row, show where you
+// are and can be clicked on a laptop. Arrow up/down keys switch rows too.
+// A row the list lets the buyer leave empty starts with an empty chip.
 //
-// Guided order: start on Upper; tapping the middle chip locks that piece in
-// and moves on to the next part (onLock). Marks of locked parts fill in.
+// Guided order: start on the first row; tapping the middle chip locks that
+// piece in and moves on to the next part (onLock). Marks of locked parts
+// fill in. The last part locks only if canLock agrees (a tee keeps at least
+// one piece).
 import { createCarousel } from './carousel.js';
-import { PARTS, PART_NAMES, DESIGNS, pieceThumbnail } from './graphics.js';
+import { PARTS, PART_NAMES, ROWS, designById, pieceThumbnail, emptyThumbnail } from './graphics.js';
 import { PRICES } from './pricing.js';
+
+// The chip that leaves a slot empty: free, so no price tag.
+const EMPTY = { id: null, name: 'Empty', design: null, render: (size) => emptyThumbnail(size) };
 
 const SWITCH_DISTANCE = 26;   // px of vertical travel that switches a row
 const VERTICAL_BIAS = 1.3;    // how much more vertical than sideways it must be
 
-export function createPartPicker(host, { initial, startPart = 'upper', onPiece, onPart, onSettle, onLock }) {
+export function createPartPicker(host, { initial, startPart = PARTS[0], onPiece, onPart, onSettle, onLock, canLock }) {
   host.innerHTML = '';
   const dots = document.createElement('div');
   dots.className = 'part-dots';
@@ -28,10 +35,14 @@ export function createPartPicker(host, { initial, startPart = 'upper', onPiece, 
     rail.setAttribute('aria-label', `${PART_NAMES[part]} pieces. Swipe sideways to choose, tap the middle one to lock it in, swipe up or down for another part.`);
     host.append(rail);
     const items = [
-      ...DESIGNS.map((d) => ({
-        id: d.id, name: d.name, design: d, price: `€${PRICES.part}`,
-        render: (size) => pieceThumbnail(d.id, part, size),
-      })),
+      ...(ROWS[part].blank ? [EMPTY] : []),
+      ...ROWS[part].ids.map((id) => {
+        const d = designById(id);
+        return {
+          id, name: d.name, design: d, price: `€${PRICES.part}`,
+          render: (size) => pieceThumbnail(id, part, size),
+        };
+      }),
     ];
     const start = Math.max(0, items.findIndex((it) => it.id === initial[part]));
     rows[part] = createCarousel(rail, items, {
@@ -40,9 +51,11 @@ export function createPartPicker(host, { initial, startPart = 'upper', onPiece, 
       onSettle: () => { if (part === active) onSettle?.(); },
       onPick: (i, it) => {
         if (part !== active) return;
+        const last = PARTS.indexOf(part) === PARTS.length - 1;
+        if (canLock && !canLock(part, it, last)) { bump(0); return; }
         locked.add(part);
         dots.children[PARTS.indexOf(part)].classList.add('done');
-        onLock?.(part, it, PARTS.indexOf(part) === PARTS.length - 1);
+        onLock?.(part, it, last);
       },
       onKey: (e) => {
         if (e.key === 'ArrowUp') { e.preventDefault(); step(-1, { focus: true }); }
@@ -58,6 +71,7 @@ export function createPartPicker(host, { initial, startPart = 'upper', onPiece, 
     dots.append(dot);
   }
   host.append(dots);
+  dots.hidden = PARTS.length < 2;     // one row: nothing to switch to
 
   let active = null;
   const locked = new Set();
@@ -81,8 +95,12 @@ export function createPartPicker(host, { initial, startPart = 'upper', onPiece, 
   function step(dir, opts) {
     const i = PARTS.indexOf(active) + dir;
     if (i >= 0 && i < PARTS.length) show(PARTS[i], opts);
-    else host.animate?.([{ translate: '0 0' }, { translate: `0 ${-dir * 6}px` }, { translate: '0 0' }],
-      { duration: 220, easing: 'ease-out' });  // a small bump at the end of the list
+    else bump(dir);                   // the end of the list
+  }
+  // A small bump: up or down at the end of the list, sideways for a "no".
+  function bump(dir) {
+    const to = dir ? `0 ${-dir * 6}px` : '6px 0';
+    host.animate?.([{ translate: '0 0' }, { translate: to }, { translate: '0 0' }], { duration: 220, easing: 'ease-out' });
   }
 
   // Vertical swipe on the strip. The browser keeps sideways pans for the

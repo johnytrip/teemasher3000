@@ -21,6 +21,7 @@ const TICKET_FLING = 60;        // px a ticket must travel to be kept or gifted
 export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack, onHold }) {
   const $ = (s) => el.querySelector(s);
   const sheet = $('.sheet'), lines = $('.lines'), note = $('.note');
+  const worldNote = note.textContent;
   const totalEl = $('.total strong'), hold = $('.hold'), holdLabel = $('.hold-label');
   const orderView = $('.sheet-order'), doneView = $('.sheet-done');
   const back = $('.review-back');
@@ -65,7 +66,9 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     for (const b of el.querySelectorAll('[data-region]')) {
       b.setAttribute('aria-pressed', String(b.dataset.region === region));
     }
-    note.hidden = region !== 'world';
+    // What stops the order, if anything; else, outside the EU, the one-tee rule.
+    note.textContent = current.problems[0] ?? worldNote;
+    note.hidden = !current.problems.length && region !== 'world';
     totalEl.textContent = euro(current.total);
     holdLabel.innerHTML = `Hold to order<span class="sep"> · </span><span class="sum"></span>`;
     holdLabel.querySelector('.sum').textContent = euro(current.total);
@@ -79,7 +82,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     sideBtn.hidden = !current.hasBack;
     sideBtn.textContent = order.viewing === 'back' ? 'Front' : 'Back';      // the turn mark comes from CSS
     sideBtn.setAttribute('aria-label', order.viewing === 'back' ? 'Show the front' : 'Show the back');
-    backBtn.textContent = current.hasBack ? 'Remove the back' : `Add a back · +${euro(PRICES.part * 3 * 100)}`;
+    backBtn.textContent = current.hasBack ? 'Remove the back' : `Add a back · +${euro(order.backPrice * 100)}`;
     backBtn.classList.toggle('remove', current.hasBack);
     return band();                  // the sheet's height is known only now
   }
