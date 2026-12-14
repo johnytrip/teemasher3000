@@ -110,6 +110,8 @@ src/review.js           the review sheet: order lines, shipping, hold to order, 
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
 test/                   tests for the pricing rules and gift codes
+e2e/                    browser checks by hand (Playwright, WebKit), see e2e/README.md
+docs/HANDOFF.md         where the work stands, for a new session to pick up
 src/style.css           the look: pixel art from the UI kit in the room's colours, on pixel shadows
 src/ui/                 the kit's pieces the page uses, at 3x, and kit.css, which names them and the colours
                         (all made by scripts/pixel-ui/build_ui.py)
