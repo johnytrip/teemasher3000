@@ -4,7 +4,7 @@ The gonzo logo for the suitcase: assets-src/brand/gonzo-logo.png is black
 ink on white. This keeps the emblem only (its petals are separate blobs of
 ink, split by the white lines; a stray partial letter at the right edge,
 which stands apart from the emblem, goes), turns ink into alpha, and writes
-src/props/gonzo-logo.png: white with the ink as opacity, so the page can
+src/props/gonzo-logo.webp (lossless): white with the ink as opacity, so the page can
 print it in any colour.
 
 Setup:  pip3 install pillow numpy scipy
@@ -18,7 +18,7 @@ from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "..", "assets-src", "brand", "gonzo-logo.png")
-OUT = os.path.join(HERE, "..", "..", "src", "props", "gonzo-logo.png")
+OUT = os.path.join(HERE, "..", "..", "src", "props", "gonzo-logo.webp")
 SIZE = 256
 
 im = np.asarray(Image.open(SRC).convert("L"), dtype=np.float32) / 255
@@ -53,5 +53,5 @@ a = Image.fromarray((canvas * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.
 out = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 0))
 out.putalpha(a)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-out.save(OUT, optimize=True)
+out.save(OUT, lossless=True, quality=100, method=6)
 print(f"Wrote {os.path.normpath(OUT)} ({os.path.getsize(OUT)} bytes)")

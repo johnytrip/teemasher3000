@@ -8,6 +8,7 @@
 // moves. envIntensity is how much its light probe lights the character (a
 // probe full of bright bulbs lifts a black tee to grey).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const mix = ([a, b], k) => a + (b - a) * k;
 
@@ -47,7 +48,10 @@ export function grain(g, s, rand, amount) {
   g.putImageData(img, 0, 0);
 }
 
+// A soft white disc, fading out: glows and smoke. One for every use.
+let glowTex = null;
 export function glowTexture() {
+  if (glowTex) return glowTex;
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
@@ -58,9 +62,41 @@ export function glowTexture() {
   r.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = r;
   g.fillRect(0, 0, 256, 256);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  glowTex = new THREE.CanvasTexture(c);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+  return glowTex;
+}
+
+// Fewer draw calls: the meshes of a built scene that share a material and
+// never move are joined into one mesh per material (their shapes copied
+// into the group's space). Meshes in `keep` (animated ones) stay apart.
+export function mergeStatic(group, keep = new Set()) {
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const byMat = new Map();
+  group.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || keep.has(o) || !o.geometry.index) return;
+    let anc = o.parent, moving = false;
+    for (; anc && anc !== group; anc = anc.parent) if (keep.has(anc)) moving = true;
+    if (moving) return;
+    const key = o.material;
+    const sig = Object.keys(o.geometry.attributes).sort().join();
+    const k = byMat.get(key) || byMat.set(key, new Map()).get(key);
+    (k.get(sig) || k.set(sig, []).get(sig)).push(o);
+  });
+  const m = new THREE.Matrix4();
+  for (const [mat, sigs] of byMat) {
+    for (const list of sigs.values()) {
+      if (list.length < 2) continue;
+      const geos = list.map((o) => o.geometry.clone().applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)));
+      const merged = new THREE.Mesh(mergeGeometries(geos), mat);
+      merged.castShadow = list[0].castShadow;
+      merged.receiveShadow = list[0].receiveShadow;
+      for (const o of list) o.removeFromParent();
+      for (const g of geos) g.dispose();
+      group.add(merged);
+    }
+  }
 }
 
 export function rng(seed) {

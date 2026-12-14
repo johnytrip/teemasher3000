@@ -27,6 +27,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8c. Print and scenes | The print bigger and centred on the shirt, front and back; a Scene button: Room, Casino, Tent city, Plain, the controls in each scene's colours | ✅ v0.8.2 |
 | 8d. First-visit tour | He talks you through it in his speech bubble, a step at a time: spin, colour, pieces, parts, lock in; Skip any time | ✅ v0.8.4 |
 | 8e. Every phone | The room's colours in every scene; the Scene button picks one at random; sound that starts on iPhones (and plays with the silent switch on); the tour fits small and sideways screens; slow phones drop blur, then shadows; dead code out | ✅ v0.8.5 |
+| 8f. Lighter and faster | Tent city rebuilt as an LA sidewalk encampment after the end of the world; the review's light film grain everywhere; the character a third smaller to download, with a sixth of the texture memory; big screens and Firefox on a Mac load and run faster | ✅ v0.8.6 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
@@ -110,7 +111,7 @@ src/room/env.jpg        the mood photo as a light map (made by scripts/room/buil
 src/look.js             the Scene button: which scene is behind him, remembered on the device
 src/room.js             the room after the mood photo (comes with the page)
 src/casino.js           the casino: slot machines, neon, a table with chips (loads when first chosen)
-src/tents.js            tent city: big tops, bulbs, sawdust, a carnival at night (loads when first chosen)
+src/tents.js            tent city: an LA sidewalk encampment after the end of the world (loads when first chosen)
 src/scene-kit.js        what the scenes build with: shapes, canvas textures, bulbs, a dot font, neon, light probe
 src/lens.js             every frame goes through it: anti-aliasing, CRT colour fringing, and depth of field in the 3D scenes
 src/props.js            what he holds: the cigarette (ember, smoke) and the old leather suitcase
@@ -126,7 +127,7 @@ scripts/optimize-model.mjs   source model → optimized model (and takes out the
 scripts/pixel-ui/        the pixel-art UI kit (build_pixel_ui_kit.py) and build_ui.py, which writes src/ui/
 scripts/room/            build_env.py: the mood photo → src/room/env.jpg
 scripts/designs/         build_designs.py: the artwork pages → src/designs/
-scripts/props/           build_logo.py: the gonzo logo → src/props/gonzo-logo.png
+scripts/props/           build_logo.py: the gonzo logo → src/props/gonzo-logo.webp
 ```
 
 ## Updating the character
@@ -138,8 +139,11 @@ npm run model -- assets-src/your-model.glb public/models/dr-gonzo.glb
 ```
 
 This fixes mislabelled textures, takes out what the model holds in its hands (the app
-gives him his own cigarette and suitcase, `src/props.js`), compresses the mesh (meshopt)
-and converts textures to WebP at 2048 px max. The app plays the first animation whose
+gives him his own cigarette and suitcase, `src/props.js`), compresses the mesh (meshopt),
+packs the skin weights into a byte each and converts textures to WebP at 1024 px max (the
+metal/roughness map at 512: it is nearly flat). No mesh simplification: the texture atlas
+is a patchwork of small islands, and simplifying moves the shirt's edges, which the print
+is measured on. The app plays the first animation whose
 name contains `idle` (the current one is `Idle_A`). A new export whose hands hold
 nothing loses nothing: only triangles on a hand's bones that are not skin go.
 
@@ -165,21 +169,17 @@ gets a cream disc behind it, so it shows in the strip).
 ## The pixel UI kit
 
 The controls' art comes from `scripts/pixel-ui/build_pixel_ui_kit.py` (the kit's shapes),
-recoloured for each scene (`SCENES` in `build_ui.py`): the room's dark green, mint, magenta
-and cream; the casino's wine red, gold and cherry; tent city's night blue, bulb yellow and
-tent red. To change them, edit the kit (or the extra pieces and the palettes in
-`build_ui.py`), then run:
+recoloured in the room's dark green, mint, magenta and cream, which every scene keeps. To
+change them, edit the kit (or the extra pieces and the palette in `build_ui.py`), then run:
 
 ```bash
 python3 scripts/pixel-ui/build_ui.py
 ```
 
 It needs Python with `pillow` and `numpy` (`pip3 install pillow numpy`). It writes the
-room's pieces to `src/ui/` and the others to `src/ui/<scene>/`, at 3x, and `src/ui/kit.css`,
-which names every piece and colour as a CSS variable (`--ui-chip`, `--k-ink` …) per scene
-class on the body. One kit pixel is 3 CSS pixels on the page; panels are 9-slice
-border-images, with the slice sizes in `src/style.css`. Only the room's set is built into
-the stylesheet; the others are separate files, fetched when their scene is first chosen.
+pieces to `src/ui/`, at 3x, and `src/ui/kit.css`, which names every piece and colour as a
+CSS variable (`--ui-chip`, `--k-ink` …) in one `:root` block. One kit pixel is 3 CSS pixels
+on the page; panels are 9-slice border-images, with the slice sizes in `src/style.css`.
 
 ## The scenes (background)
 
@@ -195,10 +195,14 @@ phone asks for reduced motion.
 - **Casino** (`src/casino.js`): wine-red damask over dark wood, a busy carpet, a row of slot
   machines whose reels spin now and then (three of a kind makes the bulbs flash), a high
   table with chip stacks and dice, a LUCKY blade and a 7 in neon either side of his head.
-- **Tent city** (`src/tents.js`): a carnival at night. Sawdust in a follow spot, a striped
-  drum and a circus ball beside him, a glowing big top with its entrance lit, strings of
-  bulbs from its peak, a garland with bunting, a TENT CITY bulb sign, small tents, a wheel
-  of lights far off, a moon.
+- **Tent city** (`src/tents.js`): a Los Angeles sidewalk encampment after the end of the
+  world, at dusk. Dome tents (two lit from inside by a lantern), blue tarps strung from a
+  chain-link fence with razor wire and dead fairy lights, a lean-to, a beach umbrella, a
+  mattress, pallets and cardboard; a fire in a rusty drum beside him (embers, smoke), a
+  shopping cart with a cardboard TENT CITY sign on a broom handle, a burned-out car,
+  traffic cones, puddles on the asphalt, a sodium street lamp that stutters. Behind: palms
+  and a smoky skyline under a red sun, a freeway, fires on the horizon and a helicopter's
+  searchlight. Nobody else is in it.
 
 The casino and tent city light the character from a light probe taken of the scene once
 it is built (no photo needed). On a portrait phone only a narrow strip shows either side
@@ -209,6 +213,6 @@ of him, so what matters sits close beside his head and shoulders.
 - `src/spin.js`: `OMEGA` sets how fast it lands, `LEAD` how far a flick carries, `DEAD_ZONE` how far a finger must move before a touch counts as a swipe.
 - `src/print.js`: `PRINT` sets the print area. It is measured on the shirt: the art is centred between collar and hem and across the shirt, `fill` caps its height (share of the shirt, collar to hem) and `fillWidth` its width (times the shirt's middle panel). Front and back take the same size. `facing` says how squarely a surface must face forward to take print. `width` and `lift` only place it from the skeleton when the shirt can't be measured.
 - `src/carousel.js`: `CHIP` and `GAP` set the chip size and spacing.
-- `src/stage.js`: `FRAME` sets where the head and feet sit on screen. The bottom 30 % is kept free for the thumb-zone controls of step 2. `BLEND_MS` sets how long the camera takes to move to the print for the review.
+- `src/stage.js`: `FRAME` sets where the head and feet sit on screen. The bottom 30 % is kept free for the thumb-zone controls of step 2. `BLEND_MS` sets how long the camera takes to move to the print for the review. `MAX_PIXELS` caps the drawing buffer on big sharp screens (2.4 million: a Retina laptop draws at about 1.4x, not 2x).
 - `src/tee.js`: `COLOURS` lists the tee colours. `SHIRT_BONES` and `HEM_CUT` decide which part of the model counts as shirt; they are measured for this model and need checking if the character changes.
 - `src/pricing.js`: every price, the artist shares and the credit rules. `CREDIT_RULES.phase` switches from the open launch loop to `'later'` (orders that use credits earn none). Run `npm test` after a change.

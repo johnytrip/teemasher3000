@@ -88,8 +88,10 @@ export function createLens(renderer) {
         #ifdef BLUR
         float b = blurAt(vUv);
         if (b > 0.02) {
-          // the disc turns from pixel to pixel: banding becomes fine grain
-          float t = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+          // the disc turns from pixel to pixel, so the few taps don't band;
+          // interleaved gradient noise spreads the turns evenly, which reads
+          // as a smooth blur where random turns would look grainy
+          float t = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832;
           mat2 turn = mat2(cos(t), sin(t), -sin(t), cos(t));
           vec3 sum = c.rgb * b;
           float weight = b;

@@ -499,6 +499,7 @@ const url = import.meta.env.VITE_MODEL_URL || `${import.meta.env.BASE_URL}models
 loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
   .then((c) => {
     character = c;
+    c.root.visible = false;                     // until its shaders are built (stage.warm)
     stage.scene.add(c.root);
     stage.setCharacterHeight(HEIGHT);
     c.props = addProps(c, stage.scene);
@@ -514,6 +515,9 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
       c.decals.back.visible = false;
     }
     fill.style.width = '100%';
+    return stage.warm(c.root);
+  })
+  .then(() => {
     requestAnimationFrame(() => {
       host.classList.add('ready');
       rails.classList.add('ready');

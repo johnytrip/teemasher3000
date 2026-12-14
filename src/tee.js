@@ -3,7 +3,7 @@
 // The shirt is painted into the model's texture, so it can't simply be
 // recoloured. Instead a mask marks the shirt in texture space:
 //   1. triangles driven mostly by torso, shoulder or upper-arm bones are
-//      drawn into a mask the size of the texture (texture space);
+//      drawn into a mask laid out like the texture (texture space);
 //   2. in the shader, a pixel only counts if it is also dark and neutral
 //      grey, like the original shirt (this keeps skin, denim, shoes out).
 // Masked pixels take the new colour, scaled by how light the original pixel
@@ -24,7 +24,10 @@ const SHIRT_BONES = /^(spine_0[123]|clavicle_[lr]|upperarm_[lr]|neck_01|pelvis|t
 const HIP_BONES = /^(pelvis|thigh_[lr])$/;
 const SLEEVE_BONES = /^(clavicle_[lr]|upperarm_[lr])$/;
 const HEM_CUT = -0.03;
-const MASK_SIZE = 2048;
+// The mask and the colour samples work at 1024 px: the shader's own test
+// (dark, neutral grey) draws the shirt's real edge at the texture's size.
+const MASK_SIZE = 1024;
+const READ_SIZE = 1024;
 
 export function createTeeColour(body) {
   const mat = body.material;
@@ -33,11 +36,11 @@ export function createTeeColour(body) {
 
   // --- read the texture's pixels, to measure the shirt's own colour ---
   const img = map.image;
-  const W = img.width, H = img.height;
+  const W = Math.min(READ_SIZE, img.width), H = Math.min(READ_SIZE, img.height);
   const src = document.createElement('canvas');
   src.width = W; src.height = H;
   const sctx = src.getContext('2d', { willReadFrequently: true });
-  sctx.drawImage(img, 0, 0);
+  sctx.drawImage(img, 0, 0, W, H);
   const px = sctx.getImageData(0, 0, W, H).data;
   const texel = (u, v) => {
     // glTF textures are not flipped: v = 0 is the top row.
@@ -53,7 +56,9 @@ export function createTeeColour(body) {
     return mx < 0.42 && ((mx - mn) / Math.max(mx, 1e-3) < 0.3 || mx - mn < 0.05);
   };
 
-  // --- the mask: triangles on shirt bones, drawn in texture space ---
+  // --- the mask: triangles on shirt bones, drawn in texture space, a
+  // byte a pixel (a canvas takes four, and filling a path of tens of
+  // thousands of triangles takes Firefox a fifth of a second) ---
   const geo = body.geometry;
   const uv = geo.attributes.uv, skI = geo.attributes.skinIndex, skW = geo.attributes.skinWeight;
   const index = geo.index;
@@ -68,15 +73,29 @@ export function createTeeColour(body) {
   const triCount = index ? index.count / 3 : geo.attributes.position.count / 3;
   const at = (t, c) => (index ? index.getX(t * 3 + c) : t * 3 + c);
 
-  const mask = document.createElement('canvas');
-  mask.width = mask.height = MASK_SIZE;
-  const m = mask.getContext('2d');
-  m.fillStyle = '#000';
-  m.fillRect(0, 0, MASK_SIZE, MASK_SIZE);
-  m.fillStyle = m.strokeStyle = '#fff';
-  m.lineWidth = 4;                                  // dilation, to cover texture seams
-  m.lineJoin = 'round';
-  m.beginPath();
+  const N = MASK_SIZE;
+  const cover = new Uint8Array(N * N);
+  const clampPx = (x) => Math.min(N - 1, Math.max(0, Math.floor(x)));
+  // the pixels whose centres fall inside, either winding, and the corners'
+  // own pixels, so a sliver thinner than a pixel still shows
+  const fillTri = (x0, y0, x1, y1, x2, y2) => {
+    const area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+    if (area) {
+      const s = Math.sign(area);
+      const minX = clampPx(Math.min(x0, x1, x2)), maxX = clampPx(Math.max(x0, x1, x2));
+      const minY = clampPx(Math.min(y0, y1, y2)), maxY = clampPx(Math.max(y0, y1, y2));
+      for (let y = minY; y <= maxY; y++) {
+        const py = y + 0.5;
+        for (let x = minX; x <= maxX; x++) {
+          const px = x + 0.5;
+          if (s * ((x1 - x0) * (py - y0) - (y1 - y0) * (px - x0)) >= 0
+            && s * ((x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)) >= 0
+            && s * ((x0 - x2) * (py - y2) - (y0 - y2) * (px - x2)) >= 0) cover[y * N + x] = 255;
+        }
+      }
+    }
+    cover[clampPx(y0) * N + clampPx(x0)] = cover[clampPx(y1) * N + clampPx(x1)] = cover[clampPx(y2) * N + clampPx(x2)] = 255;
+  };
 
   const lums = [];
   const dominant = (i) => {
@@ -99,20 +118,26 @@ export function createTeeColour(body) {
     }
     for (const i of [a, b, c]) shirt[i] = sleeveBone[dominant(i)] ? 2 : 1;
     if (lums.length < 20000) lums.push(0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2]);
-    m.moveTo(u0 * MASK_SIZE, v0 * MASK_SIZE);
-    m.lineTo(u1 * MASK_SIZE, v1 * MASK_SIZE);
-    m.lineTo(u2 * MASK_SIZE, v2 * MASK_SIZE);
-    m.closePath();
+    fillTri(u0 * N, v0 * N, u1 * N, v1 * N, u2 * N, v2 * N);
   }
-  m.fill();
-  m.stroke();
+  // grown by a pixel, to cover the texture's seams (any more and it reaches
+  // the dark parts of the shorts and shoes)
+  const mask = new Uint8Array(N * N);
+  for (let y = 0, i = 0; y < N; y++) {
+    for (let x = 0; x < N; x++, i++) {
+      if (cover[i] || (x > 0 && cover[i - 1]) || (x < N - 1 && cover[i + 1])
+        || (y > 0 && cover[i - N]) || (y < N - 1 && cover[i + N])) mask[i] = 255;
+    }
+  }
   lums.sort((x, y) => x - y);
   const ref = lums.length ? lums[Math.floor(lums.length / 2)] : 0.15;  // the shirt's median lightness
 
-  const maskTex = new THREE.CanvasTexture(mask);
-  maskTex.flipY = false;                            // same orientation as the glTF texture
-  maskTex.colorSpace = THREE.NoColorSpace;
+  // row 0 is v = 0, as in the glTF texture (neither is flipped)
+  const maskTex = new THREE.DataTexture(mask, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+  maskTex.magFilter = THREE.LinearFilter;
+  maskTex.minFilter = THREE.LinearMipmapLinearFilter;
   maskTex.generateMipmaps = true;
+  maskTex.needsUpdate = true;
 
   // --- the shader: recolour masked, grey pixels ---
   const uniforms = {

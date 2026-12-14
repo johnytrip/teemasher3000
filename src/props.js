@@ -8,7 +8,7 @@
 // hung on the hand's bone, so it follows the hand as the old ones did.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import logoUrl from './props/gonzo-logo.png';
+import logoUrl from './props/gonzo-logo.webp';
 
 const v = () => new THREE.Vector3();
 const TURN = 0.5;   // radians the suitcase turns towards the front

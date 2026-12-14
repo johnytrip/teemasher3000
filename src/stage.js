@@ -22,6 +22,9 @@ export function createStage(host) {
   // lens, whose buffer has its own (lens.js), and the screen's would only
   // cost memory and time.
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  // Reading a shader's log back waits for the graphics process (Firefox runs
+  // WebGL in one of its own): only while developing.
+  renderer.debug.checkShaderErrors = !import.meta.env.PROD;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -102,6 +105,8 @@ export function createStage(host) {
     if (!w || !h) return;
     const resized = w !== sizeW || h !== sizeH;
     sizeW = w; sizeH = h;
+    const ratio = pixelRatio(w, h);
+    if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
 
@@ -200,7 +205,9 @@ export function createStage(host) {
   // two (a reload starts again from the top), and it stops when a step
   // doesn't help: then the screen itself holds the pace (an iPhone in Low
   // Power Mode draws 30 frames a second, however little there is to draw),
-  // and that step is undone. The first seconds (loading) don't count.
+  // and that step is undone (when fewer pixels didn't help, the lens
+  // without its blur is tried first). The first seconds (loading) don't
+  // count, and neither does one frame over a second (a tab coming back).
   const LADDER = [
     { ratio: 2, blur: true, samples: 4, shadows: true },
     { ratio: 1.5, blur: true, samples: 4, shadows: true },
@@ -211,14 +218,32 @@ export function createStage(host) {
   ];
   let level = LADDER.findIndex((l) => l.ratio <= (window.devicePixelRatio || 1));
   if (level < 0) level = 3;     // a screen under 1x (a zoomed-out page): 1x
+  // A big sharp screen (a laptop's, a tablet's) has more pixels than the
+  // eye gets from them through the lens's blur and grain: a step's ratio is
+  // lowered until the picture is under MAX_PIXELS (but never under 1x).
+  const MAX_PIXELS = 2.4e6;
+  const pixelRatio = (w, h, i = level) => {
+    const r = LADDER[i].ratio;
+    return Math.max(Math.min(r, Math.sqrt(MAX_PIXELS / (w * h))), Math.min(r, 1));
+  };
+  // The next step down that changes anything (on a capped screen the first
+  // ratios can all come out the same).
+  const below = (i, steps) => {
+    let n = Math.min(LADDER.length - 1, i + steps);
+    const same = (a, b) => pixelRatio(sizeW, sizeH, a) === pixelRatio(sizeW, sizeH, b)
+      && LADDER[a].samples === LADDER[b].samples && LADDER[a].shadows === LADDER[b].shadows;
+    while (n < LADDER.length - 1 && same(n, i)) n++;
+    return n;
+  };
   let last = 0, frames = 0, slow = 0, slower = 0, spent = 0, windowStart = 0;
+  let long = false;             // the last frame took over a second
   let wait = 2500;              // ms before measuring (loading, a new step settling)
-  let before = 0;               // the mean frame time before the last step, or 0
+  let before = 0, prev = 0;     // the mean frame time and level before the last step
+  let jumped = false;           // tried the lens without blur after fewer pixels didn't help
   let settled = false;
   function useLevel(i) {
     level = i;
     const l = LADDER[i];
-    renderer.setPixelRatio(l.ratio);
     lens.setQuality(l);
     renderer.shadowMap.enabled = l.shadows;
     document.body.classList.toggle('lite', !l.blur);   // style.css: fewer layers
@@ -227,7 +252,12 @@ export function createStage(host) {
   function pace(now) {
     const ms = now - last;
     last = now;
-    if (settled || ms <= 0 || ms > 1000) return;     // a hidden tab, or a long hitch
+    if (settled || ms <= 0) return;
+    // A frame over a second is a hidden tab coming back, or one long hitch,
+    // unless the one before was as long: then the device is that slow.
+    const hitch = ms > 1000 && !long;
+    long = ms > 1000;
+    if (hitch) return;
     if (wait > 0) { wait -= ms; windowStart = now; return; }
     frames++;
     spent += ms;
@@ -236,14 +266,25 @@ export function createStage(host) {
     if (now - windowStart < 1000) return;
     const mean = spent / frames;
     const steps = slower > frames * 0.6 ? 2 : slow > frames * 0.6 ? 1 : 0;
+    const lite = LADDER.findIndex((l) => !l.blur);
     if (before && mean > before * 0.92) {           // the last step didn't help
-      useLevel(level - 1);
-      settled = true;
+      // If it only took pixels away, the lens's blur and multisampling may be
+      // what costs: they go once, measured against the same frames as the
+      // step; if that doesn't help either, back to where it was.
+      if (steps && !jumped && level < lite) {
+        jumped = true;
+        useLevel(lite);
+        wait = 600;
+      } else {
+        useLevel(prev);
+        settled = true;
+      }
     } else if (!steps) {
       before = 0;
     } else if (level < LADDER.length - 1) {
       before = mean;
-      useLevel(Math.min(LADDER.length - 1, level + steps));
+      prev = level;
+      useLevel(below(level, steps));
       wait = 600;                                   // new shaders build, the first frames stall
     } else {
       settled = true;                               // as low as it goes
@@ -279,6 +320,18 @@ export function createStage(host) {
     // plus the character's depth), and the colours fringe at the edges.
     render() {
       lens.render(scene, camera, camera.position.distanceTo(look) + 0.25, !!current);
+    },
+    // Builds the shaders for what the scene holds, before the loader
+    // goes: browsers that can build them in the background do, the rest
+    // (Firefox) stall here rather than in the first frames you see.
+    // `hidden` is drawn from then on (kept out of the frames until its
+    // shaders are built, so a frame doesn't wait for them).
+    async warm(hidden) {
+      if (renderer.extensions.has('KHR_parallel_shader_compile')) {
+        await renderer.compileAsync(scene, camera).catch(() => {});   // the first frame builds them
+      }
+      hidden.visible = true;
+      this.render();
     },
     get quality() { return { level, ...LADDER[level], settled }; },
     update(now) {

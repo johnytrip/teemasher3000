@@ -10,14 +10,22 @@
 //    mesh, so they are found by their skin weights (a hand's bones) and their
 //    colour in the texture (not skin). The app gives him new ones (props.js).
 // 3. Runs gltf-transform: meshopt geometry compression, WebP textures at
-//    2048 px max, keyframe resampling. No mesh simplification: the texture
-//    atlas is fragmented, and simplifying can tear its seams.
+//    1024 px max, keyframe resampling. No mesh simplification: the texture
+//    atlas is fragmented, simplifying can tear its seams, and it moves the
+//    shirt's edges, which the print is measured on (print.js). 1024 px
+//    looks the same as 2048 on the character, even close up in the review
+//    on a laptop's sharp screen, at a quarter of the memory.
+// 4. Shrinks the metal/roughness map to 512 px (it is nearly flat: rough
+//    cloth with a few metal bits) and packs the skin weights into a byte
+//    each, as the other attributes already are.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { meshopt } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
 const [src = 'assets-src/modern_dr_gonzo_v1.1-animated.glb', out = 'public/models/dr-gonzo.glb'] =
@@ -80,10 +88,24 @@ execFileSync(
   ['gltf-transform', 'optimize', dropped, out,
     '--compress', 'meshopt',
     '--texture-compress', 'webp',
-    '--texture-size', '2048',
+    '--texture-size', '1024',
     '--simplify', 'false'],
   { stdio: 'inherit' },
 );
+
+await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
+const meshoptIO = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+const final = await meshoptIO.read(out);
+for (const mat of final.getRoot().listMaterials()) {
+  const mr = mat.getMetallicRoughnessTexture();
+  if (!mr) continue;
+  mr.setImage(await sharp(Buffer.from(mr.getImage()))
+    .resize(512, 512, { fit: 'inside', kernel: 'lanczos3' }).webp({ quality: 90, effort: 6 }).toBuffer());
+}
+await final.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));   // weights: 8 bits
+await meshoptIO.write(out, final);
+console.log(`Metal/roughness at 512 px, skin weights in a byte: ${out}.`);
 
 // Triangles held in a hand: all three corners weighted mostly to that hand's
 // bones (the hand and its fingers), and the texture under them not skin

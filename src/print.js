@@ -164,9 +164,11 @@ function posedBody(body, space) {
 
 // Where the print goes on each side, measured on the shirt (`shirt`: per
 // vertex, 1 = the shirt's body, 2 = a sleeve; from tee.js). On each side,
-// the collar and the hem are the highest and lowest shirt down its middle,
-// and its width is the body's (no sleeves) halfway down. The artwork's box
-// (every piece's place together, so it never jumps as pieces change) is
+// the collar and the hem are the highest and lowest shirt down its middle
+// (but for the last half per cent either way: the colour test lets the odd
+// hip vertex through, and one must not move the print), and its width is
+// the body's (no sleeves) halfway down. The artwork's box (every piece's
+// place together, so it never jumps as pieces change) is
 // centred between collar and hem and across the shirt, PRINT.fill of the
 // shirt's height and at most PRINT.fillWidth of its width. Both sides take
 // the same size, the smaller fit. Returns { front, back }: each the print
@@ -194,7 +196,8 @@ export function printLayout(body, space, shirt) {
       if (shirt[i] === 1) all.push([v.x, v.y]);
     }
     if (middle.length < 20) return null;
-    const top = Math.max(...middle), bottom = Math.min(...middle);
+    middle.sort((a, b) => a - b);
+    const top = middle[Math.floor(middle.length * 0.995)], bottom = middle[Math.floor(middle.length * 0.005)];
     const height = top - bottom, mid = (top + bottom) / 2;
     const xs = all.filter(([, y]) => Math.abs(y - mid) < height * 0.08).map(([x]) => x).sort((a, b) => a - b);
     if (xs.length < 20) return null;
