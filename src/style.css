@@ -54,7 +54,7 @@ body {
 button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Everything drawn from the kit stays pixel-sharp. */
-.chip, .chip-price, .part-dot::before, .rail-name, .tip, .hint-track, .hint-dot, .loader-bar,
+.chip, .chip-price, .part-dot::before, .rail-name, .tip, .hint-track, .hint-dot, .tour-count, .tour-skip, .loader-bar,
 .loader-bar span, .sheet, .grip, .details::before, .summary-more, .region button, .back-toggle,
 .code-form input, .code-form button, .hold, .hold::before, .again, .ask, .ask button, .review-back,
 .review-side, .review-back::before, .review-side::before, .ticket, .ticket-actions button,
@@ -71,7 +71,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 1.5;
   text-transform: uppercase;
 }
-.chip-price, .tip, .hint p, .summary-more, .region button, .back-toggle, .review-back, .review-side,
+.chip-price, .tip, .tour-count, .tour-skip, .summary-more, .region button, .back-toggle, .review-back, .review-side,
 .scene-button, .sound-button, .ticket-actions button, .gift-buttons button, .code-form button {
   font-family: var(--k-display);
   font-size: 8px;
@@ -193,7 +193,7 @@ body.reviewing .scene-button, body.asking .scene-button { opacity: 0; pointer-ev
 .sound-button[aria-pressed="true"]::after { background-image: var(--ui-toggle-on); }
 body.reviewing .sound-button, body.asking .sound-button { opacity: 0; pointer-events: none; }
 
-/* ---------- loading, and the first-run hint ---------- */
+/* ---------- loading ---------- */
 .loader {
   position: fixed;
   left: 50%;
@@ -213,22 +213,49 @@ body.reviewing .sound-button, body.asking .sound-button { opacity: 0; pointer-ev
   transition: width .2s ease;
 }
 
-/* A knob gliding left and right, in the thumb zone. */
-.hint {
+/* ---------- the first visit's tour (src/tour.js) ----------
+   His lines are in the speech bubble; this bar, above the label plate,
+   says which step it is and has Skip. On the spin step, a knob glides
+   left and right to show the swipe. */
+.tour {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--rail-bottom) + var(--rail-h) + 44px);
-  translate: -50% 0;
-  display: grid;
-  justify-items: center;
+  bottom: calc(var(--rail-bottom) + var(--rail-h) + 60px);
+  translate: -50% 6px;
+  display: flex;
+  align-items: center;
   gap: 12px;
+  width: max-content;
   opacity: 0;
   filter: var(--lift);
-  transition: opacity .5s ease;
+  transition: opacity .3s ease, translate .3s ease;
   pointer-events: none;
 }
-.hint.on { opacity: 1; }
-.hint p { margin: 0; }
+.tour[hidden] { display: none; }
+.tour.on { opacity: 1; translate: -50% 0; }
+.tour.on .tour-skip { pointer-events: auto; }
+.tour .hint-track { display: none; }
+.tour[data-step="spin"] .hint-track { display: block; }
+.tour-count {
+  margin: 0;
+  padding: 0 3px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px 21px;
+  border-image: var(--ui-ribbon) 6 21 fill / 6px 21px;
+  color: var(--k-ink);
+  line-height: 21px;
+}
+.tour-skip {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 12px 24px;
+  border-image: var(--ui-button-dark) 12 24 fill / 12px 24px;
+  background: none;
+  padding: 0;
+  line-height: 9px;
+}
+.tour-skip:active { translate: 0 3px; }
 .hint-track { position: relative; width: 96px; height: 21px; background: var(--ui-track) 0 0 / 96px 21px; }
 .hint-dot {
   position: absolute;
@@ -364,10 +391,9 @@ body.reviewing .sound-button, body.asking .sound-button { opacity: 0; pointer-ev
   pointer-events: none;
 }
 .rail-name.on { opacity: 1; translate: 0 0; }
-.rail-name.on ~ .hint { opacity: 0; }      /* the plate is tall: one at a time */
 .rail-name.set { color: var(--k-hot-hi); }
 
-/* One-time tips: how to lock a piece in; a gift. */
+/* A one-time note: the gift you came with. */
 .tip {
   position: fixed;
   left: 50%;
@@ -490,11 +516,11 @@ body.reviewing .sound-button, body.asking .sound-button { opacity: 0; pointer-ev
 .ask-actions .ask-yes { min-width: 0; border-width: 9px 24px; border-image: var(--ui-button-small) 9 24 fill / 9px 24px; text-shadow: 3px 3px 0 var(--k-hot-dk); }
 .ask-actions .ask-skip { flex: 0 0 auto; border-width: 12px 24px; border-image: var(--ui-button-dark) 12 24 fill / 12px 24px; }
 body.asking .rails { opacity: 0; pointer-events: none; translate: 0 12px; }
-body.asking .tip { opacity: 0 !important; }
+body.asking .tip, body.asking .tour { opacity: 0 !important; pointer-events: none; }
 
 /* ---------- order review ---------- */
 body.reviewing .rails,
-body.reviewing .hint,
+body.reviewing .tour,
 body.reviewing .tip { opacity: 0 !important; pointer-events: none; }
 body.reviewing .rails { translate: 0 30px; }
 /* The label (colour changes) moves to the top while the sheet is up. */
@@ -821,7 +847,8 @@ body.reviewing .crt { background-size: 100% 6px, auto; }   /* half as many lines
 .hold:focus-visible, .again:focus-visible, .review-back:focus-visible, .review-side:focus-visible,
 .back-toggle:focus-visible, .ask button:focus-visible, .region button:focus-visible,
 .scene-button:focus-visible, .sound-button:focus-visible, .summary:focus-visible, .ticket-actions button:focus-visible,
-.gift-buttons button:focus-visible, .code-form button:focus-visible, .code-toggle:focus-visible {
+.gift-buttons button:focus-visible, .code-form button:focus-visible, .code-toggle:focus-visible,
+.tour-skip:focus-visible {
   outline: 3px solid var(--k-on-hi);
   outline-offset: 3px;
 }
@@ -836,7 +863,7 @@ body.reviewing .crt { background-size: 100% 6px, auto; }   /* half as many lines
 
 @media (prefers-reduced-motion: reduce) {
   .hint-dot { animation: none; left: 50%; }
-  #stage canvas, .hint, .loader, .rails, .rail, .rail-name, .tip,
+  #stage canvas, .tour, .loader, .rails, .rail, .rail-name, .tip,
   .sheet, .review-back, .review-side, .hold::before, .ask, .say { transition: none; }
   .say.dots .say-text i { animation: none; }
   .details, .ticket, .gift-card, .film::after, .hold.holding, .hold.holding::before,

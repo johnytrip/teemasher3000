@@ -1,8 +1,11 @@
 // The character's voice (step 8): a short line, new every time, when the
 // player locks a piece in, completes a set, changes the colour, adds a back
 // or orders. The lines come from a small server that holds the AI key
-// (worker/, see its README). Without VITE_AI_URL at build time he stays
-// quiet and none of this runs.
+// (worker/, see its README). Without VITE_AI_URL at build time he makes no
+// lines of his own.
+//
+// He can also say fixed lines (say, for the first-visit tour, tour.js),
+// with or without the server: while one is up, his own lines wait.
 //
 // One line at a time. While a line is on its way or showing, the next event
 // waits (a bigger moment replaces a smaller one) and old news is dropped, so
@@ -21,19 +24,18 @@ const TAIL = 9;           // px the bubble's tail reaches out of it
 const MAX_W = 276;        // px, the bubble at its widest
 const MIN_W = 130;        // px: narrower than this beside his head, it goes above
 
-export function createVoice(el, live, { url, store, look, onLine, onType }) {
-  if (!url) return { enabled: false, showing: false, react() {}, place() {} };
-
+export function createVoice(el, live, { url, store, look, onLine, onType, clearTop = () => MARGIN }) {
   const text = el.querySelector('.say-text');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let said = load();
   let busy = false, waiting = null, showing = false, quietUntil = 0;
+  let scripted = false;            // a fixed line is up (say)
   let size = null, timers = [];
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const clear = () => { timers.forEach(clearTimeout); timers = []; };
 
   function react(kind, detail = {}) {
-    if (!(kind in WEIGHT)) return;
+    if (!url || scripted || !(kind in WEIGHT)) return;
     const now = performance.now();
     if (!waiting || now - waiting.at > STALE || WEIGHT[kind] >= WEIGHT[waiting.kind]) waiting = { kind, ...detail, at: now };
     pump();
@@ -42,7 +44,7 @@ export function createVoice(el, live, { url, store, look, onLine, onType }) {
   // Send the waiting event once he is free and the short quiet is over.
   let pumpTimer = 0;
   function pump() {
-    if (busy || !waiting || pumpTimer) return;
+    if (busy || scripted || !waiting || pumpTimer) return;
     const wait = quietUntil - performance.now();
     if (wait > 0) {
       pumpTimer = setTimeout(() => { pumpTimer = 0; pump(); }, wait);
@@ -68,6 +70,7 @@ export function createVoice(el, live, { url, store, look, onLine, onType }) {
       });
       if (res.status === 200) reply = await res.json();
     } catch { /* offline, slow or refused: he just says nothing */ }
+    if (scripted) { busy = false; return; }    // a fixed line took over meanwhile
     clear();
     if (typeof reply?.line === 'string' && reply.line) speak(reply);
     else done();
@@ -112,6 +115,25 @@ export function createVoice(el, live, { url, store, look, onLine, onType }) {
     showing = true;
   }
 
+  // A fixed line, typed out like his own. It stays up until the next say()
+  // or hush(), unless `hold` is false: then it goes after the reading time.
+  function say(line, mood = 'cool', { hold = true } = {}) {
+    clear();
+    waiting = null;
+    scripted = true;
+    show(line, mood);
+    live.textContent = line;
+    if (!hold) {
+      const typing = still.matches ? 0 : line.length * TYPE_MS;
+      later(hush, typing + Math.min(7000, 2400 + line.length * 45));
+    }
+  }
+  function hush() {
+    if (!scripted) return;
+    scripted = false;
+    done();
+  }
+
   function done() {
     clear();
     el.classList.remove('on');
@@ -130,9 +152,9 @@ export function createVoice(el, live, { url, store, look, onLine, onType }) {
   function place(x, y, r) {
     if (!showing) return;
     const vw = innerWidth, vh = innerHeight;
-    const top = document.body.classList.contains('reviewing') ? 62 : MARGIN;   // below Edit
+    const top = document.body.classList.contains('reviewing') ? 62 : clearTop();   // below Edit, or the top buttons
     const roomL = x - r - TAIL - MARGIN, roomR = vw - x - r - TAIL - MARGIN;
-    const where = !(x > 0 && x < vw && y > top && y < vh) ? 'top'
+    const where = !(x > 0 && x < vw && y > 0 && y < vh) ? 'top'          // his face is off screen
       : roomL >= MIN_W && roomL >= roomR - 40 ? 'left'
       : roomR >= MIN_W ? 'right' : 'above';
     const w = Math.floor(where === 'left' ? Math.min(MAX_W, roomL) : where === 'right' ? Math.min(MAX_W, roomR)
@@ -172,7 +194,10 @@ export function createVoice(el, live, { url, store, look, onLine, onType }) {
     }
   }
 
-  return { enabled: true, react, place, get showing() { return showing; }, get said() { return said; } };
+  return {
+    enabled: !!url, react, say, hush, place,
+    get showing() { return showing; }, get said() { return said; },
+  };
 }
 
 const MOODS = ['cool', 'hyped', 'amused', 'unsure'];

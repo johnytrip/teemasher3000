@@ -13,6 +13,7 @@ import { createLook } from './look.js';
 import { addProps } from './props.js';
 import { createVoice } from './voice.js';
 import { createSound } from './sound.js';
+import { createTour } from './tour.js';
 import '@fontsource/press-start-2p/latin-400.css';   // the pixel fonts (SIL OFL)
 import '@fontsource/vt323/latin-400.css';
 
@@ -20,7 +21,6 @@ const $ = (id) => document.getElementById(id);
 const host = $('stage');
 const loader = $('loader');
 const fill = $('loader-fill');
-const hint = $('hint');
 const rails = $('rails');
 const label = $('rail-name');
 const tip = $('tip');
@@ -34,11 +34,7 @@ try {
   loader.textContent = 'This needs 3D graphics (WebGL), which this browser has switched off.';
   throw err;
 }
-const HINT_KEY = 'tm.hint.spin';
-const TIP_KEY = 'tm.hint.lock';
 // Storage can be missing or throw (private mode, sandboxed frames).
-const seen = (k = HINT_KEY) => { try { return !!localStorage.getItem(k); } catch { return false; } };
-const markSeen = (k = HINT_KEY) => { try { localStorage.setItem(k, '1'); } catch { /* fine */ } };
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* fine */ } },
@@ -50,11 +46,14 @@ const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed h
 const sound = createSound($('sound'), { store });
 
 // While the character spins, the carousel steps back.
+let swiped = false;               // a spin the player started (not a turn the game made)
 const spin = new Spin(host, {
-  onSwipe: () => { hideHint(); rails.classList.add('dim'); },
+  onSwipe: () => { swiped = true; rails.classList.add('dim'); },
   onSettle: () => {
     tick(6);
     sound.play('land');
+    if (swiped) tour.did('spin');
+    swiped = false;
     rails.classList.remove('dim');
     // With a back, the strip edits the side that faces you.
     if (hasBack && !review.isOpen && !asking) setSide(spin.facing);
@@ -67,6 +66,7 @@ const spin = new Spin(host, {
     const c = tee.step(dir);
     tick(8);
     sound.play('flick');
+    tour.did('colour');
     showLabel(`T-shirt · ${c.name}`);
     review.refresh();
     clearTimeout(colourTimer);                 // only the colour he ends up in
@@ -98,7 +98,7 @@ const decalOf = (s) => character?.decals?.[s];
 let character = null;
 
 // His voice (step 8): a line about what you just did, when a voice server
-// is set up (VITE_AI_URL); otherwise he stays quiet.
+// is set up (VITE_AI_URL). Without one he only says the tour's lines.
 const nameOf = (id) => designById(id)?.name ?? null;
 const worn = (pr) => Object.fromEntries(PARTS.map((p) => [p, nameOf(pr.slots[p])]));
 const voice = createVoice($('say'), $('say-live'), {
@@ -111,7 +111,15 @@ const voice = createVoice($('say'), $('say-live'), {
   }),
   onLine: ({ puff }) => { if (puff) character?.props?.puff(); },
   onType: () => sound.play('type'),
+  clearTop: () => buttonsBottom,
 });
+// The bubble keeps below the Sound and Scene buttons.
+let buttonsBottom = 0;
+const measureButtons = () => { buttonsBottom = Math.round($('sound').getBoundingClientRect().bottom) + 8; };
+measureButtons();
+addEventListener('resize', measureButtons);
+// The first visit: he talks you through it, a step at a time (tour.js).
+const tour = createTour($('tour'), { voice, store });
 // The bubble follows his face on the screen.
 const face = new THREE.Vector3();
 const faceSide = new THREE.Vector3();
@@ -160,22 +168,9 @@ function showLabel(text, kind = '') {
   labelTimer = setTimeout(() => label.classList.remove('on'), kind === 'set' ? 2400 : 1400);
 }
 
-// One-time tip, after the first piece the player picks: how to lock it in.
-let tipShown = false;
-function maybeTip() {
-  if (tipShown || seen(TIP_KEY)) return;
-  tipShown = true;
-  setTimeout(() => {
-    hint.classList.remove('on');   // one hint at a time (it comes back next visit until a swipe)
-    tip.classList.add('on');
-    setTimeout(() => tip.classList.remove('on'), 3600);
-  }, 900);
-}
-
 // Start on a full set, so the first look is a whole picture.
 const START = { upper: 'trashin', center: 'trashin', bottom: 'trashin' };
 const lastSet = { front: 'trashin', back: null };
-let userPicked = false;
 let syncing = 0;                  // the strip is being set to the other side
 
 const picker = createPartPicker(rails, {
@@ -187,12 +182,13 @@ const picker = createPartPicker(rails, {
     tick(4);
     sound.play('chip');
     showLabel(`${sideName()}${PART_NAMES[part]} · ${it.name}`);
-    if (!userPicked) { userPicked = true; maybeTip(); }
+    tour.did('piece');
   },
   onPart: (part) => {
     print().highlight(part);
     tick(8);
     sound.play('blip');
+    tour.did('part');
     showLabel(`${sideName()}${PART_NAMES[part]}`);
   },
   onSettle: () => {
@@ -202,9 +198,8 @@ const picker = createPartPicker(rails, {
   },
   // Guided order: the middle chip, tapped, locks the piece in and moves on.
   onLock: (part, it, last) => {
-    tip.classList.remove('on');
-    markSeen(TIP_KEY);
     tick(12);
+    tour.did('lock');
     sound.play('coin');
     print().pop(part);
     voice.react('piece', { design: it.name, part, side });
@@ -267,7 +262,7 @@ function askBack(from = 'flow') {
   lastSet.back = null;
   showBack('ghost');
   spin.face('back');
-  hideHint();
+  tour.pause(true);
   ask.hidden = false;
   document.body.classList.add('asking');
   rails.inert = true;
@@ -279,6 +274,7 @@ function closeAsk() {
   ask.classList.remove('on');
   document.body.classList.remove('asking');
   rails.inert = false;
+  tour.pause(false);
   setTimeout(() => { if (!asking) ask.hidden = true; }, 350);
 }
 function addBack() {
@@ -404,7 +400,7 @@ const review = createReview($('review'), {
     viewing: reviewSide,
   }),
   onOpen: (band) => {
-    hideHint();
+    tour.pause(true);
     reviewReached = true;
     prints.front.setSharp(true);
     if (hasBack) prints.back.setSharp(true);
@@ -416,6 +412,7 @@ const review = createReview($('review'), {
   },
   onClose: () => {
     spin.locked = false;
+    tour.pause(false);
     stage.focusOn(null);
     prints.front.setSharp(false);
     prints.back.setSharp(false);
@@ -487,15 +484,11 @@ if (giftParam != null) {
 }
 function showGiftNews() {
   if (!giftNews) return;
-  const lockTip = tip.textContent;
   tip.textContent = giftNews.text;
   tip.classList.toggle('gift', giftNews.ok);
   tip.classList.add('on');
   giftNews = null;
-  setTimeout(() => {
-    tip.classList.remove('on');
-    setTimeout(() => { tip.textContent = lockTip; tip.classList.remove('gift'); }, 400);
-  }, 5200);
+  setTimeout(() => tip.classList.remove('on'), 5200);
 }
 
 // ---------- loading ----------
@@ -525,8 +518,9 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
       loader.classList.add('done');
     });
     if (giftNews) setTimeout(showGiftNews, 700);
-    else if (!seen()) setTimeout(() => hint.classList.add('on'), 900);
-    setTimeout(() => voice.react('hello'), 1600);
+    // the first visit: he talks you through it (after any gift news)
+    if (!tour.seen) setTimeout(() => tour.start(), giftNews ? 6000 : 1200);
+    else setTimeout(() => voice.react('hello'), 1600);
   })
   .catch((err) => {
     console.error(err);
@@ -534,14 +528,9 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     loader.textContent = 'The character could not load. Reload to try again.';
   });
 
-function hideHint() {
-  hint.classList.remove('on');
-  markSeen();
-}
-
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
 window.tee = {
-  spin, stage, prints, picker, review, hitsPrint, look, voice, sound, askBack, addBack, skipBack, setSide,
+  spin, stage, prints, picker, review, hitsPrint, look, voice, sound, tour, askBack, addBack, skipBack, setSide,
   get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
   get character() { return character; },
 };

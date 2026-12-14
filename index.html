@@ -21,7 +21,7 @@
   <p id="say-live" class="sr-only" role="status" aria-live="polite"></p>
   <p id="rail-name" class="rail-name" aria-live="polite"></p>
   <div id="rails" class="rails"></div>
-  <p id="tip" class="tip" aria-live="polite">Tap the middle piece to lock it in</p>
+  <p id="tip" class="tip" aria-live="polite"></p>
   <div id="ask" class="ask" hidden role="dialog" aria-labelledby="ask-title" aria-describedby="ask-sub">
     <p id="ask-title" class="ask-title">Add a back? <span class="ask-price"></span></p>
     <p id="ask-sub" class="ask-sub">Three more pieces, starting from your front.</p>
@@ -90,9 +90,12 @@
   <!-- The scene behind him: a tap moves on to the next. See src/look.js. -->
   <button id="scene" class="scene-button" type="button">Room</button>
 
-  <div id="hint" class="hint" aria-hidden="true">
-    <div class="hint-track"><span class="hint-dot"></span></div>
-    <p>Swipe to spin</p>
+  <!-- The first visit's tour: which step, and Skip. His lines are in the
+       speech bubble. See src/tour.js. -->
+  <div id="tour" class="tour" hidden>
+    <div class="hint-track" aria-hidden="true"><span class="hint-dot"></span></div>
+    <p class="tour-count">Step 1 of 5</p>
+    <button class="tour-skip" type="button">Skip</button>
   </div>
 
   <!-- The old CRT screen, over everything (see style.css). -->

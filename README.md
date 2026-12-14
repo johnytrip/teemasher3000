@@ -25,6 +25,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8. AI character (test) | He reacts to your choices in a speech bubble, a new line every time (needs the voice server, `worker/`); later a chat | ✅ v0.8 |
 | 8b. Smoothness | Slow phones draw fewer pixels instead of stuttering; three.js cached apart from the game; dead code out | ✅ v0.8.1 |
 | 8c. Print and scenes | The print bigger and centred on the shirt, front and back; a Scene button: Room, Casino, Tent city, Plain, the controls in each scene's colours | ✅ v0.8.2 |
+| 8d. First-visit tour | He talks you through it in his speech bubble, a step at a time: spin, colour, pieces, parts, lock in; Skip any time | ✅ v0.8.4 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
@@ -73,8 +74,11 @@ Open the `Network:` address it prints on your phone.
 | Sound switch (top left) | Sound on or off (on at first). Remembered on the device. |
 | Scene button (top right) | Names the scene behind him; a tap moves on: Room → Casino → Tent city → Plain → Room (or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`, `?bg=plain`). Remembered on the device. The controls take the scene's colours. |
 
-The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"
-tip once, until the first lock. Credits, gifts sent and gift codes used are kept in the browser
+On the first visit he talks you through it, a step at a time, in his speech bubble
+(fixed lines: it needs no voice server): spin him, change the tee's colour, try another piece,
+switch part, lock a piece in. Each step waits until you have done it, and something done early
+counts. A bar above the label shows the step, with **Skip**. It steps aside while "Add a back?"
+or the review is up. It shows once per device; open the page with `?tour` to see it again. Credits, gifts sent and gift codes used are kept in the browser
 (there is no server yet), and credits are used on the next order. To start fresh, run
 `localStorage.clear()` in the browser console. To try a gift, gift a ticket, then open its
 link in a private window or on another phone (your own link is recognised as yours).
@@ -82,7 +86,7 @@ link in a private window or on another phone (your own link is recognised as you
 ## Project layout
 
 ```
-index.html              the page: stage, loader, first-run hint
+index.html              the page: stage, loader, the controls, the first visit's tour bar
 src/main.js             start-up and the render loop
 src/stage.js            renderer, camera framing, lights, floor shadow; the room or a plain background
 src/room.js             the 3D room after the mood photo: walls, window, bench, typewriter, its light
@@ -112,6 +116,7 @@ src/props.js            what he holds: the cigarette (ember, smoke) and the old 
 src/props/              the gonzo logo for the suitcase, as an alpha mask (made by scripts/props/)
 src/sound.js            the casino's sounds, made with Web Audio (no sound files), and the Sound switch
 src/voice.js            his voice: asks the voice server for a line, shows it in a speech bubble by his head
+src/tour.js             the first visit's tour: his lines, step by step, and the bar with Skip
 worker/                 the voice server: a Cloudflare Worker that holds the AI key (see worker/README.md)
 public/models/          the optimized model the app loads (3.2 MB)
 assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo,
