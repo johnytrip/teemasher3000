@@ -8,13 +8,19 @@
 // press Enter) to pick it for good (onPick). An item with a `price` shows it
 // as a small tag on its chip.
 //
-// With a mouse the strip can also be dragged sideways, like a finger does;
-// a quick drag carries on and snaps to the nearest chip.
+// A finger scrolls it natively. A mouse drags it, and a wheel or a
+// trackpad (two fingers, either way) scrolls it, both moved here, not by
+// the browser: on a snapping scroller Safari and Chrome snap every small
+// step of a trackpad back to where it was, so the strip seemed stuck on a
+// Mac. Snapping is off while they move it; then it settles on the next
+// chip the way it went (one notch of a wheel, one chip), or further for a
+// long or quick move.
 
 const CHIP = 60;   // px, chip diameter (the round slot, style.css)
 const INSIDE = 42; // px, the picture inside the slot
 const GAP = 16;    // px between chips
 const STEP = CHIP + GAP;
+const NUDGE = 8;   // px: a move shorter than this goes back to its chip
 
 export function createCarousel(rail, items, { start = 0, onChange, onSettle, onPick, onKey } = {}) {
   rail.style.setProperty('--chip', `${CHIP}px`);
@@ -91,6 +97,14 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
     };
     anim = requestAnimationFrame(stepAnim);
   }
+  // Where a drag or a wheel gesture lands: back on its chip after a nudge,
+  // else at least the next chip the way it went (fling: px still to come).
+  function landing(from, fling = 0, nudge = NUDGE) {
+    const start = Math.round(from / STEP), moved = rail.scrollLeft - from;
+    if (!moved || Math.abs(moved) < nudge) return start;
+    const far = Math.abs(moved + fling);
+    return start + Math.sign(moved) * Math.max(1, Math.round(far / STEP));
+  }
   // A finger or wheel takes over from the animation at once.
   for (const ev of ['pointerdown', 'touchstart', 'wheel']) {
     rail.addEventListener(ev, stopAnim, { passive: true });
@@ -136,18 +150,41 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
     setTimeout(() => { dragged = false; }, 0);
     const a = d.samples[0], b = d.samples[d.samples.length - 1];
     const v = a && b && b.t > a.t && e.timeStamp - b.t < 80 ? (b.x - a.x) / (b.t - a.t) : 0;   // px/ms
-    go(Math.round((rail.scrollLeft - v * 180) / STEP));
+    go(landing(d.left, -v * 180));
   };
   rail.addEventListener('pointerup', mouseUp);
   rail.addEventListener('pointercancel', mouseUp);
 
-  // Desktop: the mouse wheel scrolls sideways; arrow keys step.
+  // Wheel and trackpad: the larger of the two directions moves the strip
+  // sideways while the events come (a trackpad's glide too); 130 ms after
+  // the last one it settles. One or two events on their own are a wheel's
+  // notches, a few pixels each on a Mac: any of them moves a chip. A
+  // trackpad sends a stream, and only a nudge of it goes back. Pinch-zoom
+  // (ctrl) is left alone.
+  let wheel = null;
   rail.addEventListener('wheel', (e) => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      rail.scrollLeft += e.deltaY;
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? rail.clientWidth : 1;   // lines, pages
+    const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit;
+    if (!d) return;
+    if (!wheel) {
+      stopAnim();
+      rail.style.scrollSnapType = 'none';
+      wheel = { from: rail.scrollLeft, at: rail.scrollLeft, timer: 0, n: 0 };
     }
+    wheel.n++;
+    // kept here as well: some browsers round scrollLeft to whole pixels
+    wheel.at = Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, wheel.at + d));
+    rail.scrollLeft = wheel.at;
+    clearTimeout(wheel.timer);
+    wheel.timer = setTimeout(() => {
+      const { from, n } = wheel;
+      wheel = null;
+      go(landing(from, 0, n <= 2 ? 1 : NUDGE));
+    }, 130);
   }, { passive: false });
+  // Arrow keys step.
   rail.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }

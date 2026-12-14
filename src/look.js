@@ -3,8 +3,8 @@
 // green. The Scene button at the top right of the lobby is a round plate
 // with a pictogram of the scene that is up (a window, the casino's neon 7,
 // a tent under a red sun, a plain swatch: style.css, after the body's
-// data-scene); a tap picks another one at random (never the same twice in
-// a row). Also
+// data-scene); a tap moves on to the next, in a fixed order: Room → Casino
+// → Tent city → Plain → Room. Also
 // in the address: ?bg=room, ?bg=casino, ?bg=tents, ?bg=plain. The choice is
 // remembered on the device; the room is the default.
 //
@@ -34,13 +34,12 @@ export function createLook(button, { store, onChange }) {
     document.body.dataset.scene = scene.id;
     document.body.classList.toggle('scene-3d', scene.id !== 'plain');
     button.title = `Scene: ${scene.name}`;
-    button.setAttribute('aria-label', `Scene: ${scene.name}. Tap for another scene, at random.`);
+    button.setAttribute('aria-label', `Scene: ${scene.name}. Tap for the next scene.`);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene.theme);
     onChange?.({ bg: scene.id });
   }
   button.addEventListener('click', () => {
-    const others = SCENES.filter((s) => s !== scene);
-    scene = others[Math.floor(Math.random() * others.length)];
+    scene = SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length];
     store.set(KEY, scene.id);
     apply();
   });
