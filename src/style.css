@@ -1,13 +1,17 @@
 /* TeeMasher 3000: one style, pixel art from the UI kit (scripts/pixel-ui/)
-   in the room's colours: dark green frames, the window's mint for what is
-   chosen, the floor's magenta for actions, cream for text.
+   in the scene's colours. In the room: dark green frames, the window's
+   mint for what is chosen, the floor's magenta for actions, cream for
+   text; the casino and tent city have their own sets. The pieces and the
+   colours are CSS variables from ui/kit.css (--ui-*, --k-*), switched by
+   the body's scene class (look.js), so nothing below names a scene's
+   colour.
 
    One kit pixel = 3 CSS pixels everywhere. The pieces in src/ui/ are drawn
    at 3x, so they show 1:1 and stay sharp; panels are CSS border-images
    (9-slice: the corners keep their shape, the middle stretches). Sizes are
    in multiples of 3 for the same reason.
 
-   Depth, from back to front: the room (a little out of focus behind the
+   Depth, from back to front: the scene (a little out of focus behind the
    character, see lens.js), the character, then the controls, which float
    on a hard pixel shadow and a soft one (--lift), over a dark band at the
    bottom of the screen (.film).
@@ -15,20 +19,11 @@
    Type: Press Start 2P (titles, buttons, tags) at 8 or 16 px, the sizes
    its pixel grid stays crisp at, and VT323 (everything else). Both SIL OFL. */
 
+@import './ui/kit.css';
+
 :root {
-  --k-ink: #03100a;
-  --k-frame-dk: #2a6b4e;
-  --k-panel-lo: #081812;
-  --k-mint-hi: #bdffdc;
-  --k-hot-hi: #ff9fca;
-  --k-hot-dk: #a3104f;
-  --k-grey: #a9c8b8;
-  --k-cream: #f4eedb;
-  --k-plain: #0b1f17;                  /* the background without the room */
-  --k-room: #07100b;
   --k-display: "Press Start 2P", ui-monospace, monospace;
   --k-text: "VT323", ui-monospace, monospace;
-  --lift: drop-shadow(0 3px 0 rgba(1, 6, 3, .8)) drop-shadow(0 9px 15px rgba(0, 0, 0, .55));
   --rail-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
   --rail-h: 96px;
   color-scheme: dark;
@@ -48,12 +43,13 @@ html, body {
 }
 
 body {
-  background: var(--k-plain);
+  /* here, not on :root, so it takes the scene's shade (kit.css sets it on body) */
+  --lift: drop-shadow(0 3px 0 rgb(var(--k-shade) / .8)) drop-shadow(0 9px 15px rgba(0, 0, 0, .55));
+  background: var(--k-bg);
   color: var(--k-cream);
   font: 400 20px/1.1 var(--k-text);
   -webkit-font-smoothing: none;
 }
-body.bg-room { background: var(--k-room); }
 
 button { font: inherit; color: inherit; cursor: pointer; }
 
@@ -62,7 +58,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .loader-bar span, .sheet, .grip, .details::before, .summary-more, .region button, .back-toggle,
 .code-form input, .code-form button, .hold, .hold::before, .again, .ask, .ask button, .review-back,
 .review-side, .review-back::before, .review-side::before, .ticket, .ticket-actions button,
-.gift-buttons button, .room-toggle, .room-toggle::after, .say, .say::after {
+.gift-buttons button, .scene-button, .scene-button::after, .say, .say::after {
   image-rendering: pixelated;
 }
 
@@ -76,7 +72,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   text-transform: uppercase;
 }
 .chip-price, .tip, .hint p, .summary-more, .region button, .back-toggle, .review-back, .review-side,
-.room-toggle, .ticket-actions button, .gift-buttons button, .code-form button {
+.scene-button, .ticket-actions button, .gift-buttons button, .code-form button {
   font-family: var(--k-display);
   font-size: 8px;
   text-transform: uppercase;
@@ -101,7 +97,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Over the stage, under the controls, never in the way of a touch: a
    vignette and a dark band behind the strip (the controls' own layer),
-   and with the room, a little moving film grain, as in the mood photo. */
+   and with a 3D scene, a little moving film grain, as in the mood photo. */
 .film {
   position: fixed;
   inset: 0;
@@ -116,8 +112,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(0deg, rgba(1, 6, 3, .82) 0, rgba(1, 6, 3, .5) calc(var(--rail-bottom) + var(--rail-h)), rgba(1, 6, 3, 0) calc(var(--rail-bottom) + var(--rail-h) + 90px)),
-    radial-gradient(120% 85% at 50% 40%, rgba(2, 7, 4, 0) 42%, rgba(2, 7, 4, .55) 78%, rgba(2, 7, 4, .88) 100%);
+    linear-gradient(0deg, rgb(var(--k-shade) / .82) 0, rgb(var(--k-shade) / .5) calc(var(--rail-bottom) + var(--rail-h)), rgb(var(--k-shade) / 0) calc(var(--rail-bottom) + var(--rail-h) + 90px)),
+    radial-gradient(120% 85% at 50% 40%, rgb(var(--k-shade) / 0) 42%, rgb(var(--k-shade) / .55) 78%, rgb(var(--k-shade) / .88) 100%);
   transition: opacity .45s ease;
 }
 body.reviewing .film::before { opacity: .45; }   /* the sheet brings its own panel */
@@ -131,7 +127,7 @@ body.reviewing .film::before { opacity: .45; }   /* the sheet brings its own pan
   mix-blend-mode: overlay;
   animation: grain .8s steps(1) infinite;
 }
-body.bg-room .film::after { display: block; }
+body.scene-3d .film::after { display: block; }
 body.reviewing .film::after { opacity: .18; }    /* less grain over the print being checked */
 @keyframes grain {
   0% { transform: translate(0, 0); }
@@ -142,8 +138,9 @@ body.reviewing .film::after { opacity: .18; }    /* less grain over the print be
   83% { transform: translate(-29px, -17px); }
 }
 
-/* ---------- the room switch: on/off, top right of the lobby ---------- */
-.room-toggle {
+/* ---------- the scene button, top right of the lobby: it names the
+   scene, and a tap moves on to the next one (look.js) ---------- */
+.scene-button {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 12px);
   right: 12px;
@@ -154,20 +151,20 @@ body.reviewing .film::after { opacity: .18; }    /* less grain over the print be
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 9px;
-  border-image: url(./ui/plate.png) 15 12 9 fill / 15px 12px 9px;
+  border-image: var(--ui-plate) 15 12 9 fill / 15px 12px 9px;
   background: none;
   line-height: 27px;
   filter: var(--lift);
   transition: opacity .3s ease;
 }
-.room-toggle::after {
+.scene-button::after {
   content: "";
-  width: 54px;
+  width: 21px;
   height: 27px;
-  background: url(./ui/toggle-off.png) 0 0 / 54px 27px;
+  background: var(--ui-arrow-right) 0 0 / 21px 27px;
 }
-.room-toggle[aria-pressed="true"]::after { background-image: url(./ui/toggle-on.png); }
-body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-events: none; }
+.scene-button:active::after { translate: 3px 0; }
+body.reviewing .scene-button, body.asking .scene-button { opacity: 0; pointer-events: none; }
 
 /* ---------- loading, and the first-run hint ---------- */
 .loader {
@@ -180,12 +177,12 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   pointer-events: none;
 }
 .loader.done { opacity: 0; }
-.loader-bar { height: 27px; background: url(./ui/bar-track.png) 0 0 / 126px 27px; overflow: hidden; }
+.loader-bar { height: 27px; background: var(--ui-bar-track) 0 0 / 126px 27px; overflow: hidden; }
 .loader-bar span {
   display: block;
   height: 100%;
   width: 0;
-  background: url(./ui/bar-fill.png) 0 0 / 126px 27px no-repeat;
+  background: var(--ui-bar-fill) 0 0 / 126px 27px no-repeat;
   transition: width .2s ease;
 }
 
@@ -205,7 +202,7 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
 }
 .hint.on { opacity: 1; }
 .hint p { margin: 0; }
-.hint-track { position: relative; width: 96px; height: 21px; background: url(./ui/track.png) 0 0 / 96px 21px; }
+.hint-track { position: relative; width: 96px; height: 21px; background: var(--ui-track) 0 0 / 96px 21px; }
 .hint-dot {
   position: absolute;
   top: 50%;
@@ -213,7 +210,7 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   width: 24px;
   height: 24px;
   margin: -12px 0 0 -12px;
-  background: url(./ui/knob.png) 0 0 / 24px 24px;
+  background: var(--ui-knob) 0 0 / 24px 24px;
   animation: glide 1.8s ease-in-out infinite;
 }
 @keyframes glide {
@@ -271,14 +268,14 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: url(./ui/chip.png) 0 0 / 60px 60px;
+  background: var(--ui-chip) 0 0 / 60px 60px;
   display: grid;
   place-items: center;
   scroll-snap-align: center;
 }
-.chip[aria-current] { background-image: url(./ui/chip-on.png); }
+.chip[aria-current] { background-image: var(--ui-chip-on); }
 .chip canvas { width: 42px; height: 42px; border-radius: 50%; }   /* the slot's inside: 14 kit pixels */
-.rail:focus-visible .chip[aria-current] { outline: 3px solid var(--k-mint-hi); outline-offset: 3px; }
+.rail:focus-visible .chip[aria-current] { outline: 3px solid var(--k-on-hi); outline-offset: 3px; }
 .chip-price {
   position: absolute;
   bottom: -15px;
@@ -288,7 +285,7 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   border-style: solid;
   border-color: transparent;
   border-width: 6px;
-  border-image: url(./ui/tag.png) 6 fill / 6px;
+  border-image: var(--ui-tag) 6 fill / 6px;
   line-height: 9px;
   pointer-events: none;
 }
@@ -312,9 +309,9 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   display: grid;
   place-items: center;
 }
-.part-dot::before { content: ""; width: 21px; height: 21px; background: url(./ui/dot.png) 0 0 / 21px 21px; }
-.part-dot.done::before { background-image: url(./ui/dot-done.png); }   /* locked in */
-.part-dot.on::before { background-image: url(./ui/dot-on.png); }
+.part-dot::before { content: ""; width: 21px; height: 21px; background: var(--ui-dot) 0 0 / 21px 21px; }
+.part-dot.done::before { background-image: var(--ui-dot-done); }   /* locked in */
+.part-dot.on::before { background-image: var(--ui-dot-on); }
 
 /* ---------- labels: the piece's name, the lock-in tip ---------- */
 .rail-name {
@@ -329,7 +326,7 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 9px;
-  border-image: url(./ui/plate.png) 15 12 9 fill / 15px 12px 9px;
+  border-image: var(--ui-plate) 15 12 9 fill / 15px 12px 9px;
   font: 400 24px/24px var(--k-text);
   text-align: center;
   text-transform: uppercase;
@@ -356,7 +353,7 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   border-style: solid;
   border-color: transparent;
   border-width: 6px 21px;
-  border-image: url(./ui/ribbon.png) 6 21 fill / 6px 21px;
+  border-image: var(--ui-ribbon) 6 21 fill / 6px 21px;
   color: var(--k-ink);
   line-height: 21px;
   text-align: center;
@@ -366,15 +363,15 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   pointer-events: none;
 }
 .tip.on { opacity: 1; translate: -50% 0; }
-.tip.gift { border-image-source: url(./ui/ribbon-orange.png); line-height: 15px; padding-block: 3px; }
+.tip.gift { border-image-source: var(--ui-ribbon-orange); line-height: 15px; padding-block: 3px; }
 
 /* ---------- his voice: a speech bubble by his head (src/voice.js) ----------
    Placed by script (translate, data-side), its tail at --tail along the
    edge that faces him; framed in the colour of his mood. */
 .say {
-  --bubble: url(./ui/bubble-cool.png);
-  --tail-down: url(./ui/tail-cool.png);
-  --tail-side: url(./ui/tail-cool-side.png);
+  --bubble: var(--ui-bubble-cool);
+  --tail-down: var(--ui-tail-cool);
+  --tail-side: var(--ui-tail-cool-side);
   position: fixed;
   left: 0;
   top: 0;
@@ -390,9 +387,9 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   pointer-events: none;
 }
 .say.on { opacity: 1; scale: 1; }
-.say.mood-hyped { --bubble: url(./ui/bubble-hyped.png); --tail-down: url(./ui/tail-hyped.png); --tail-side: url(./ui/tail-hyped-side.png); }
-.say.mood-amused { --bubble: url(./ui/bubble-amused.png); --tail-down: url(./ui/tail-amused.png); --tail-side: url(./ui/tail-amused-side.png); }
-.say.mood-unsure { --bubble: url(./ui/bubble-unsure.png); --tail-down: url(./ui/tail-unsure.png); --tail-side: url(./ui/tail-unsure-side.png); }
+.say.mood-hyped { --bubble: var(--ui-bubble-hyped); --tail-down: var(--ui-tail-hyped); --tail-side: var(--ui-tail-hyped-side); }
+.say.mood-amused { --bubble: var(--ui-bubble-amused); --tail-down: var(--ui-tail-amused); --tail-side: var(--ui-tail-amused-side); }
+.say.mood-unsure { --bubble: var(--ui-bubble-unsure); --tail-down: var(--ui-tail-unsure); --tail-side: var(--ui-tail-unsure-side); }
 /* The tail lies over the bubble's edge (6 px of it) and reaches 9 px out.
    Offsets are from the padding box, inside the 12 px border. */
 .say::after { content: ""; position: absolute; background: var(--tail-side) 0 0 / 100% 100%; }
@@ -433,7 +430,7 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
 /* ---------- panels: the order sheet and "Add a back?" ---------- */
 .sheet, .ask {
   border: 15px solid transparent;
-  border-image: url(./ui/panel.png) 15 fill / 15px;
+  border-image: var(--ui-panel) 15 fill / 15px;
   filter: var(--lift);
 }
 
@@ -463,8 +460,8 @@ body.reviewing .room-toggle, body.asking .room-toggle { opacity: 0; pointer-even
   border-color: transparent;
   background: none;
 }
-.ask-actions .ask-yes { min-width: 0; border-width: 9px 24px; border-image: url(./ui/button-small.png) 9 24 fill / 9px 24px; text-shadow: 3px 3px 0 var(--k-hot-dk); }
-.ask-actions .ask-skip { flex: 0 0 auto; border-width: 12px 24px; border-image: url(./ui/button-dark.png) 12 24 fill / 12px 24px; }
+.ask-actions .ask-yes { min-width: 0; border-width: 9px 24px; border-image: var(--ui-button-small) 9 24 fill / 9px 24px; text-shadow: 3px 3px 0 var(--k-hot-dk); }
+.ask-actions .ask-skip { flex: 0 0 auto; border-width: 12px 24px; border-image: var(--ui-button-dark) 12 24 fill / 12px 24px; }
 body.asking .rails { opacity: 0; pointer-events: none; translate: 0 12px; }
 body.asking .tip { opacity: 0 !important; }
 
@@ -493,7 +490,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 9px;
-  border-image: url(./ui/plate.png) 15 12 9 fill / 15px 12px 9px;
+  border-image: var(--ui-plate) 15 12 9 fill / 15px 12px 9px;
   background: none;
   line-height: 27px;
   pointer-events: auto;
@@ -510,9 +507,9 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   content: "";
   width: 21px;
   height: 27px;
-  background: url(./ui/arrow-left.png) 0 0 / 21px 27px;
+  background: var(--ui-arrow-left) 0 0 / 21px 27px;
 }
-.review-side::before { background-image: url(./ui/arrow-right.png); }
+.review-side::before { background-image: var(--ui-arrow-right); }
 
 .sheet {
   position: absolute;
@@ -530,7 +527,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 .sheet.dragging { transition: none; }
 .review.on .sheet { translate: 0 0; }
 /* the sheet's handle: one of the kit's studs, on the frame */
-.grip { width: 15px; height: 15px; margin: -18px auto 6px; background: url(./ui/stud.png) 0 0 / 15px 15px; }
+.grip { width: 15px; height: 15px; margin: -18px auto 6px; background: var(--ui-stud) 0 0 / 15px 15px; }
 .sheet h2 { margin: 0 0 8px; }
 .summary {
   display: flex;
@@ -552,12 +549,12 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   border-style: solid;
   border-color: transparent;
   border-width: 6px 9px 3px;
-  border-image: url(./ui/seg-off.png) 6 9 3 fill / 6px 9px 3px;
+  border-image: var(--ui-seg-off) 6 9 3 fill / 6px 9px 3px;
   line-height: 18px;
   white-space: nowrap;
 }
 .summary-more::after { content: " +"; }
-.sheet.expanded .summary-more { border-image-source: url(./ui/seg-on.png); color: var(--k-ink); }
+.sheet.expanded .summary-more { border-image-source: var(--ui-seg-on); color: var(--k-ink); }
 .sheet.expanded .summary-more::after { content: " -"; }
 .details { animation: details-in .3s ease; }
 .details[hidden] { display: none; }
@@ -566,7 +563,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   display: block;
   height: 15px;
   margin-bottom: 6px;
-  background: url(./ui/divider.png) center / 192px 15px no-repeat;
+  background: var(--ui-divider) center / 192px 15px no-repeat;
 }
 @keyframes details-in { from { opacity: 0; translate: 0 8px; } }
 .lines { list-style: none; margin: 0; padding: 0; }
@@ -602,19 +599,19 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 /* Choice buttons: the kit's slot frame, lit when chosen. */
 .region { display: flex; gap: 8px; margin: 10px 0 4px; }
 .region button { flex: 1; }
-.back-toggle { width: 100%; margin: 2px 0 10px; color: var(--k-mint-hi); }   /* add a back, or take it off */
+.back-toggle { width: 100%; margin: 2px 0 10px; color: var(--k-on-hi); }   /* add a back, or take it off */
 .back-toggle.remove { color: var(--k-grey); }
 .region button, .back-toggle, .ticket-actions button, .gift-buttons button, .code-form button {
   padding: 0 3px;
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 12px;
-  border-image: url(./ui/choice.png) 15 12 12 fill / 15px 12px 12px;
+  border-image: var(--ui-choice) 15 12 12 fill / 15px 12px 12px;
   background: none;
   line-height: 18px;
 }
 .region button[aria-pressed="true"], .code-form button {
-  border-image-source: url(./ui/choice-on.png);
+  border-image-source: var(--ui-choice-on);
   color: var(--k-ink);
 }
 
@@ -627,7 +624,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   border-style: solid;
   border-color: transparent;
   border-width: 9px 27px;
-  border-image: url(./ui/button.png) 9 27 fill / 9px 27px;
+  border-image: var(--ui-button) 9 27 fill / 9px 27px;
   background: none;
   text-shadow: 3px 3px 0 var(--k-hot-dk);
   touch-action: none;
@@ -637,7 +634,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   content: "";
   position: absolute;
   inset: 0;
-  background: url(./ui/hazard.png) 0 0 / 36px 48px;
+  background: var(--ui-hazard) 0 0 / 36px 48px;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform .2s steps(4);
@@ -675,7 +672,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   width: min(300px, 100%);
   padding: 3px 12px;
   border: 12px solid transparent;
-  border-image: url(./ui/ticket.png) 12 fill / 12px;
+  border-image: var(--ui-ticket) 12 fill / 12px;
   color: var(--k-ink);
   touch-action: none;
   cursor: grab;
@@ -712,7 +709,7 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   min-width: 0;
   padding: 0 3px;
   border: 12px solid transparent;
-  border-image: url(./ui/field.png) 12 fill / 12px;
+  border-image: var(--ui-field) 12 fill / 12px;
   background: none;
   color: var(--k-cream);
   font: 400 24px/21px var(--k-text);     /* over 16 px: no zoom on iOS */
@@ -793,12 +790,12 @@ body.reviewing .crt { background-size: 100% 6px, auto; }   /* half as many lines
   100% { opacity: 0; }
 }
 
-/* keyboard focus: a mint pixel ring */
+/* keyboard focus: a pixel ring in the scene's light colour */
 .hold:focus-visible, .again:focus-visible, .review-back:focus-visible, .review-side:focus-visible,
 .back-toggle:focus-visible, .ask button:focus-visible, .region button:focus-visible,
-.room-toggle:focus-visible, .summary:focus-visible, .ticket-actions button:focus-visible,
+.scene-button:focus-visible, .summary:focus-visible, .ticket-actions button:focus-visible,
 .gift-buttons button:focus-visible, .code-form button:focus-visible, .code-toggle:focus-visible {
-  outline: 3px solid var(--k-mint-hi);
+  outline: 3px solid var(--k-on-hi);
   outline-offset: 3px;
 }
 

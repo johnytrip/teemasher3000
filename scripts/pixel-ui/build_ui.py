@@ -12,6 +12,12 @@ stay sharp without any scaling.
 Panels are used as CSS border-image (9-slice). SLICES below lists, for each,
 the slice in kit pixels (top, right, bottom, left); the CSS uses 3x those.
 
+Each scene has its own colours (SCENES below): the room's set goes to
+src/ui/, and the others to src/ui/<scene>/. It also writes src/ui/kit.css,
+which names every piece and colour as a CSS variable (--ui-chip, --k-ink,
+...) and switches them with the body's scene class (bg-casino, ...). The
+page only ever says var(--ui-chip), so a new scene needs no CSS of its own.
+
 Setup:  pip3 install pillow numpy
 Run:    python3 scripts/pixel-ui/build_ui.py
 """
@@ -49,7 +55,64 @@ ROOM = {
     "grey_lt": "#a9c8b8",
     "ivory": "#f4eedb",
 }
-kit.PAL.update(ROOM)
+
+# The casino: gold trim on wine-red panels, the felt's green in the slots,
+# gold for what is chosen, cherry red for actions.
+CASINO = {
+    "ink": "#140307",
+    "frame": "#f0c35c",
+    "frame_dk": "#7a2331",
+    "panel": "#2a0a12",
+    "panel_lo": "#1b060c",
+    "panel_hi": "#4a1a26",
+    "slot": "#0e3d2d",
+    "accent": "#ffc93c",
+    "accent_hi": "#fff0b3",
+    "accent_dk": "#b07a12",
+    "orange": "#ff2b48",
+    "orange_hi": "#ff9aa6",
+    "orange_dk": "#9e0c22",
+    "grey": "#6e4a52",
+    "grey_lt": "#e0c4b8",
+    "ivory": "#fff4e0",
+}
+
+# Tent city, a carnival at night: night-blue panels with a moonlit frame,
+# the tents' red in the slots and for actions, the bulbs' yellow for what is
+# chosen.
+TENTS = {
+    "ink": "#04061a",
+    "frame": "#9fb0ff",
+    "frame_dk": "#2d3884",
+    "panel": "#0e1338",
+    "panel_lo": "#080b25",
+    "panel_hi": "#1d2560",
+    "slot": "#4c0f1e",
+    "accent": "#ffd84a",
+    "accent_hi": "#fff4b8",
+    "accent_dk": "#b88d0a",
+    "orange": "#ff3b3b",
+    "orange_hi": "#ffa0a0",
+    "orange_dk": "#a31318",
+    "grey": "#4c5490",
+    "grey_lt": "#bcc3ee",
+    "ivory": "#fff7e8",
+}
+
+# Scene -> (palette, the page's background behind the stage, the folder
+# under src/ui/). "plain" is the room's colours on a flat green.
+SCENES = {
+    "room": (ROOM, "#07100b", ""),
+    "plain": (ROOM, "#0b1f17", ""),
+    "casino": (CASINO, "#12040a", "casino"),
+    "tents": (TENTS, "#05071c", "tents"),
+}
+
+# The page's colour names (style.css) and the palette keys they take.
+CSS_COLOURS = {
+    "ink": "ink", "frame-dk": "frame_dk", "panel-lo": "panel_lo", "on-hi": "accent_hi",
+    "hot-hi": "orange_hi", "hot-dk": "orange_dk", "grey": "grey_lt", "cream": "ivory",
+}
 
 
 # ---------- extra pieces, in the kit's style ----------
@@ -268,19 +331,46 @@ def pieces():
     return items
 
 
+def shade(hex_str):
+    """The palette's ink as "r g b", for the page's see-through shadows."""
+    h = hex_str.lstrip("#")
+    return " ".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))
+
+
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    for f in os.listdir(OUT):
-        if f.endswith(".png"):
-            os.remove(os.path.join(OUT, f))
-    items = pieces()
-    for name, im in items.items():
-        im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST).save(
-            os.path.join(OUT, name + ".png"), optimize=True)
+    written = {}
+    rules = []
+    for scene, (pal, bg, folder) in SCENES.items():
+        out = os.path.join(OUT, folder)
+        shared = folder in written          # the same pieces as a scene before it
+        if not shared:
+            kit.PAL.update(pal)
+            os.makedirs(out, exist_ok=True)
+            for f in os.listdir(out):
+                if f.endswith(".png"):
+                    os.remove(os.path.join(out, f))
+            items = pieces()
+            for name, im in items.items():
+                im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST).save(
+                    os.path.join(out, name + ".png"), optimize=True)
+            written[folder] = sorted(items)
+            print(f"Wrote {len(items)} pieces to {os.path.normpath(out)}")
+        prefix = f"./{folder}/" if folder else "./"
+        lines = [f"  --k-{k}: {pal[v]};" for k, v in CSS_COLOURS.items()]
+        lines.append(f"  --k-bg: {bg};")
+        lines.append(f"  --k-shade: {shade(pal['ink'])};")
+        if not shared:
+            lines += [f"  --ui-{n}: url({prefix}{n}.png);" for n in written[folder]]
+        sel = ":root, body.bg-room" if scene == "room" else f"body.bg-{scene}"
+        rules.append(sel + " {\n" + "\n".join(lines) + "\n}\n")
+    with open(os.path.join(OUT, "kit.css"), "w") as f:
+        f.write("/* Written by scripts/pixel-ui/build_ui.py: don't edit. The UI kit's\n"
+                "   pieces (--ui-*) and colours (--k-*) for each scene; the body's\n"
+                "   class (bg-room, bg-casino, ...) picks the set. */\n")
+        f.write("\n".join(rules))
+    kit.PAL.update(ROOM)
     for name in ("button", "button-small", "button-dark"):
-        H = items[name].height
-        print(f"{name}: {items[name].size}, ends {button(H)[1]} px")
-    print(f"Wrote {len(items)} pieces to {os.path.normpath(OUT)}")
+        print(f"{name}: ends {button(pieces()[name].height)[1]} px")
 
 
 if __name__ == "__main__":

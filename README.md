@@ -24,6 +24,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 7e. Polish pass | Rotation fix; double-tap turns round; one pixel style in the room's colours, round chips, depth; Room on/off | ✅ v0.7.4 |
 | 8. AI character (test) | He reacts to your choices in a speech bubble, a new line every time (needs the voice server, `worker/`); later a chat | ✅ v0.8 |
 | 8b. Smoothness | Slow phones draw fewer pixels instead of stuttering; three.js cached apart from the game; dead code out | ✅ v0.8.1 |
+| 8c. Print and scenes | The print bigger and centred on the shirt, front and back; a Scene button: Room, Casino, Tent city, Plain, the controls in each scene's colours | ✅ v0.8.2 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; sound, emotes next | part |
@@ -69,7 +70,7 @@ Open the `Network:` address it prints on your phone.
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
-| Room switch (top right) | Turns the 3D room off for a plain dark green background, or on again (or open the page with `?bg=plain`, `?bg=room`). Remembered on the device. |
+| Scene button (top right) | Names the scene behind him; a tap moves on: Room → Casino → Tent city → Plain → Room (or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`, `?bg=plain`). Remembered on the device. The controls take the scene's colours. |
 
 The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"
 tip once, until the first lock. Credits, gifts sent and gift codes used are kept in the browser
@@ -96,11 +97,16 @@ src/review.js           the review sheet: order lines, shipping, hold to order, 
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
 test/                   tests for the pricing rules and gift codes
-src/style.css           the look: pixel art from the UI kit in the room's colours, on pixel shadows
-src/ui/                 the kit's pieces the page uses, at 3x (made by scripts/pixel-ui/build_ui.py)
+src/style.css           the look: pixel art from the UI kit in the scene's colours, on pixel shadows
+src/ui/                 the kit's pieces the page uses, at 3x, a set per scene, and kit.css, which names them
+                        (all made by scripts/pixel-ui/build_ui.py)
 src/room/env.jpg        the mood photo as a light map (made by scripts/room/build_env.py)
-src/look.js             the Room switch: the 3D room or a plain colour, remembered on the device
-src/lens.js             the room seen through a lens: depth of field, CRT colour fringing (room only)
+src/look.js             the Scene button: which scene is behind him, remembered on the device
+src/room.js             the room after the mood photo (comes with the page)
+src/casino.js           the casino: slot machines, neon, a table with chips (loads when first chosen)
+src/tents.js            tent city: big tops, bulbs, sawdust, a carnival at night (loads when first chosen)
+src/scene-kit.js        what the scenes build with: shapes, canvas textures, bulbs, a dot font, neon, light probe
+src/lens.js             a scene seen through a lens: depth of field, CRT colour fringing (3D scenes only)
 src/props.js            what he holds: the cigarette (ember, smoke) and the old leather suitcase
 src/props/              the gonzo logo for the suitcase, as an alpha mask (made by scripts/props/)
 src/voice.js            his voice: asks the voice server for a line, shows it in a speech bubble by his head
@@ -151,30 +157,44 @@ gets a cream disc behind it, so it shows in the strip).
 ## The pixel UI kit
 
 The controls' art comes from `scripts/pixel-ui/build_pixel_ui_kit.py` (the kit's shapes),
-recoloured to the room's palette (`ROOM` in `build_ui.py`: dark green, mint, magenta,
-cream; `src/style.css` repeats them as `--k-*`). To change it, edit the kit (or the extra
-pieces and the palette in `build_ui.py`), then run:
+recoloured for each scene (`SCENES` in `build_ui.py`): the room's dark green, mint, magenta
+and cream; the casino's wine red, gold and cherry; tent city's night blue, bulb yellow and
+tent red. To change them, edit the kit (or the extra pieces and the palettes in
+`build_ui.py`), then run:
 
 ```bash
 python3 scripts/pixel-ui/build_ui.py
 ```
 
-It needs Python with `pillow` and `numpy` (`pip3 install pillow numpy`), and writes the
-pieces to `src/ui/` at 3x. One kit pixel is 3 CSS pixels on the page; panels are 9-slice
-border-images, with the slice sizes in `src/style.css`.
+It needs Python with `pillow` and `numpy` (`pip3 install pillow numpy`). It writes the
+room's pieces to `src/ui/` and the others to `src/ui/<scene>/`, at 3x, and `src/ui/kit.css`,
+which names every piece and colour as a CSS variable (`--ui-chip`, `--k-ink` …) per scene
+class on the body. One kit pixel is 3 CSS pixels on the page; panels are 9-slice
+border-images, with the slice sizes in `src/style.css`. Only the room's set is built into
+the stylesheet; the others are separate files, fetched when their scene is first chosen.
 
-## The room (background)
+## The scenes (background)
 
-The room is built in `src/room.js` from simple shapes and seeded canvas textures; the
-mood photo (`assets-src/room/reference.png`) only lights it, as an environment map. After
-changing the photo, run:
+Each scene is built in its own file from simple shapes and seeded canvas textures, with
+the helpers in `src/scene-kit.js`. Each has its light levels for the lobby and the review
+(`LEVELS` at the top of the file), animates its own lights, and holds them still when the
+phone asks for reduced motion.
 
-```bash
-python3 scripts/room/build_env.py
-```
+- **Room** (`src/room.js`): after the mood photo (`assets-src/room/reference.png`), which
+  only lights it, as an environment map. After changing the photo, run
+  `python3 scripts/room/build_env.py`; it mirrors the photo into a small seamless panorama
+  and writes `src/room/env.jpg`.
+- **Casino** (`src/casino.js`): wine-red damask over dark wood, a busy carpet, a row of slot
+  machines whose reels spin now and then (three of a kind makes the bulbs flash), a high
+  table with chip stacks and dice, a LUCKY blade and a 7 in neon either side of his head.
+- **Tent city** (`src/tents.js`): a carnival at night. Sawdust in a follow spot, a striped
+  drum and a circus ball beside him, a glowing big top with its entrance lit, strings of
+  bulbs from its peak, a garland with bunting, a TENT CITY bulb sign, small tents, a wheel
+  of lights far off, a moon.
 
-It mirrors the photo into a small seamless panorama and writes `src/room/env.jpg`. The
-light levels for the lobby and the review are `LEVELS` at the top of `src/room.js`.
+The casino and tent city light the character from a light probe taken of the scene once
+it is built (no photo needed). On a portrait phone only a narrow strip shows either side
+of him, so what matters sits close beside his head and shoulders.
 
 ## Tuning the feel
 

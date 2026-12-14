@@ -1,9 +1,17 @@
 // The lobby: renderer, camera, light, and either a floor that only shows
-// shadow on the page's plain colour, or the room (room.js).
+// shadow on the page's plain colour, or a 3D scene: the room (room.js), the
+// casino (casino.js) or tent city (tents.js). The room comes with the page;
+// the other two load the first time they're asked for.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createRoom } from './room.js';
 import { createLens } from './lens.js';
+
+const BUILD = {
+  room: async () => createRoom,
+  casino: async () => (await import('./casino.js')).createCasino,
+  tents: async () => (await import('./tents.js')).createTents,
+};
 
 // Where the character sits on screen, as fractions of the height from the
 // top. The bottom ~30 % stays free for the thumb-zone controls of step 2.
@@ -75,7 +83,7 @@ export function createStage(host) {
   const from = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   const look = new THREE.Vector3();          // where the camera looks now
   let focus = null;          // { center, size, top, bottom }
-  let lit = 0, litFrom = 0;  // the light, 0 = lobby, 1 = review (the room brightens the print)
+  let lit = 0, litFrom = 0;  // the light, 0 = lobby, 1 = review (a scene brightens the print)
   let blend = 1, blendStart = 0;             // 0 = at `from`, 1 = at the target
   const BLEND_MS = 650;
   const target = () => (focus ? close : lobby);
@@ -133,39 +141,55 @@ export function createStage(host) {
     camera.position.lerpVectors(from.pos, t.pos, e);
     camera.lookAt(look.lerpVectors(from.look, t.look, e));
     lit = litFrom + ((focus ? 1 : 0) - litFrom) * e;
-    if (inRoom()) room.setLevel(lit);
+    current?.setLevel(lit);
   }
 
-  // ---------- the background: the room, or a plain colour (look.js).
+  // ---------- the background: a 3D scene, or a plain colour (look.js).
   // On the plain colour, rim lights in the room's mint and magenta keep
-  // the character apart from it; the room brings its own light ----------
-  let bg = 'plain', room = null, lens = null;
-  const inRoom = () => bg === 'room';
+  // the character apart from it; a scene brings its own light ----------
+  const made = {};            // id -> the scene, or a promise while it loads
+  let current = null, wanted = 'plain', lens = null;
   rim.color.set(0x3ddc8f);
   rim.intensity = 3;
   hemi.groundColor.set(0x2a6b4e);
   floor.material.opacity = 0.3;
-  function setLook(next) {
-    bg = next.bg ?? bg;
-    if (inRoom() && !room) {
-      room = createRoom(renderer, { onEnv: () => inRoom() && (scene.environment = room.env) });
-      scene.add(room.group);
-      lens = createLens(renderer);
-    }
-    const on = inRoom();
-    if (room) room.group.visible = on;
-    // The room brings its whole light rig, and its floor takes the shadows.
+  function show(sc) {
+    for (const s of Object.values(made)) if (s.group) s.group.visible = s === sc;
+    current = sc;
+    const on = !!sc;
+    // A scene brings its whole light rig, and its floor takes the shadows.
     for (const o of [hemi, key, rim, rim2, floor]) o.visible = !on;
-    scene.fog = on ? room.fog : null;
-    scene.background = on ? room.background : null;
-    scene.environment = on && room.env ? room.env : studio;
-    scene.environmentIntensity = on ? 0.35 : 0.55;
-    if (on) room.setLevel(lit);
+    scene.fog = on ? sc.fog : null;
+    scene.background = on ? sc.background : null;
+    scene.environment = on && sc.env ? sc.env : studio;
+    scene.environmentIntensity = on ? sc.envIntensity ?? 0.35 : 0.55;
+    if (on) sc.setLevel(lit);
   }
+  function setLook(next) {
+    const id = next.bg ?? wanted;
+    wanted = id;
+    if (!BUILD[id]) { show(null); return; }
+    lens ??= createLens(renderer);
+    if (made[id]?.group) { show(made[id]); return; }
+    if (made[id]) return;                          // still loading: shown when it's in
+    made[id] = BUILD[id]().then((create) => {
+      const sc = create(renderer, {
+        onEnv: (env) => { if (current === sc) scene.environment = env; },
+      });
+      scene.add(sc.group);
+      made[id] = sc;
+      if (wanted === id) show(sc);
+      else sc.group.visible = false;
+    }).catch((err) => {
+      delete made[id];
+      console.error(`The ${id} scene didn't load`, err);
+    });
+  }
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   new ResizeObserver(frame).observe(host);
   frame();
 
-  // A frame-rate guard: a phone that can't keep up (the room and its lens
+  // A frame-rate guard: a phone that can't keep up (a scene and its lens
   // cost the most) draws fewer pixels. When most frames of the last ~2 s
   // took longer than 24 ms, the pixel ratio steps down (2 → 1.5 → 1.25 → 1).
   // It never steps back up, so it can't flicker between two; a reload
@@ -193,9 +217,9 @@ export function createStage(host) {
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
-    // { bg: 'room' | 'plain' } (see look.js)
+    // { bg: 'room' | 'casino' | 'tents' | 'plain' } (see look.js)
     setLook,
-    get room() { return room; },
+    get scene3d() { return current; },
     // Called after the stage changed size (the review reframes then).
     set onResize(fn) { onResize = fn; },
     // Move the camera to the print (pass its focus info and the screen band
@@ -210,16 +234,18 @@ export function createStage(host) {
       frame();
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { blend = 1; place(); }
     },
-    // Draws a frame. In the room, through the lens (lens.js): the room goes
+    // Draws a frame. In a scene, through the lens (lens.js): the scene goes
     // soft behind what the camera looks at (the character, or the print,
     // plus the character's depth), and the colours fringe at the edges.
     render() {
-      if (inRoom()) lens.render(scene, camera, camera.position.distanceTo(look) + 0.25);
+      if (current) lens.render(scene, camera, camera.position.distanceTo(look) + 0.25);
       else renderer.render(scene, camera);
     },
     get pixelRatio() { return ratio; },
     update(now) {
       pace(now);
+      // the scene's bulbs, neon and reels; held still for reduced motion
+      if (!still.matches) current?.update?.(now);
       if (host.clientWidth !== sizeW || host.clientHeight !== sizeH) frame();
       if (blend >= 1) return;
       blend = Math.min(1, (now - blendStart) / BLEND_MS);

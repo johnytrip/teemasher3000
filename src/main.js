@@ -73,8 +73,8 @@ let colourTimer = 0;
 // The CRT's power-on runs once at the start; then its layer goes.
 $('power').addEventListener('animationend', (e) => { if (e.target.id === 'power') e.target.remove(); });
 
-// The room, or a plain background (the Room switch).
-const look = createLook($('room-toggle'), { store, onChange: (s) => stage.setLook(s) });
+// The scene behind him (the Scene button).
+const look = createLook($('scene'), { store, onChange: (s) => stage.setLook(s) });
 
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
 document.addEventListener('gesturestart', (e) => e.preventDefault());
