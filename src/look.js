@@ -1,7 +1,10 @@
 // The scene behind the character: the 3D room after the mood photo
 // (room.js), the casino (casino.js), tent city (tents.js), or a plain dark
-// green. The Scene button at the top right of the lobby names the scene;
-// a tap picks another one at random (never the same twice in a row). Also
+// green. The Scene button at the top right of the lobby is a round plate
+// with a pictogram of the scene that is up (a window, the casino's neon 7,
+// a tent under a red sun, a plain swatch: style.css, after the body's
+// data-scene); a tap picks another one at random (never the same twice in
+// a row). Also
 // in the address: ?bg=room, ?bg=casino, ?bg=tents, ?bg=plain. The choice is
 // remembered on the device; the room is the default.
 //
@@ -30,7 +33,7 @@ export function createLook(button, { store, onChange }) {
   function apply() {
     document.body.dataset.scene = scene.id;
     document.body.classList.toggle('scene-3d', scene.id !== 'plain');
-    button.textContent = scene.name;
+    button.title = `Scene: ${scene.name}`;
     button.setAttribute('aria-label', `Scene: ${scene.name}. Tap for another scene, at random.`);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene.theme);
     onChange?.({ bg: scene.id });

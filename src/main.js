@@ -25,6 +25,7 @@ const rails = $('rails');
 const label = $('rail-name');
 const tip = $('tip');
 const ask = $('ask');
+const peek = $('peek');
 
 let stage;
 try {
@@ -116,7 +117,9 @@ const voice = createVoice($('say'), $('say-live'), {
 });
 // The bubble keeps below the Sound and Scene buttons.
 let buttonsBottom = 0;
-const measureButtons = () => { buttonsBottom = Math.round($('sound').getBoundingClientRect().bottom) + 8; };
+const measureButtons = () => {
+  buttonsBottom = Math.round(Math.max($('sound').getBoundingClientRect().bottom, $('scene').getBoundingClientRect().bottom)) + 8;
+};
 measureButtons();
 addEventListener('resize', measureButtons);
 // The first visit: he talks you through it, a step at a time (tour.js).
@@ -233,6 +236,7 @@ function setSide(s, { quiet = false } = {}) {
 // it turns back to the front (as Skip does).
 const other = (s) => (s === 'back' ? 'front' : 'back');
 function turnAround() {
+  if (peeking) { closePeek(); return; }
   sound.play('whoosh');
   if (asking) { skipBack(); return; }
   if (review.isOpen) {
@@ -256,6 +260,7 @@ let asking = false;
 let askFrom = 'flow';             // 'flow' | 'tap' | 'review'
 ask.querySelector('.ask-price').textContent = `+${euro(PRICES.part * 3 * 100)}`;
 function askBack(from = 'flow') {
+  dropPeek();
   sound.play('ding');
   askFrom = from;
   if (from === 'flow') backAsked = true;
@@ -314,16 +319,19 @@ function showBack(mode) {
 // The review frames the side that faces you (with no back, the front).
 let reviewSide = 'front';
 function openReview() {
+  dropPeek();
   reviewSide = hasBack ? spin.facing : 'front';
   flowDone = true;
   review.open();
 }
 
-// Keyboard, wherever the focus is (except fields, and not in the review):
+// Keyboard, wherever the focus is (except fields, not in the review or the
+// close look):
 // ← → browse pieces, ↑ ↓ switch part, Enter or Space locks the piece in.
 // Keys the focused strip already handled are skipped (defaultPrevented).
 addEventListener('keydown', (e) => {
-  if (review.isOpen || asking || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (peeking && e.key === 'Escape') { e.preventDefault(); closePeek(); return; }
+  if (review.isOpen || asking || peeking || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const row = picker.rows[picker.part];
   if (e.key === 'ArrowLeft') row.go(row.index - 1);
@@ -363,13 +371,14 @@ function artFocus(focus, pr) {
   return { center, size: Math.max(w, h) * metres };
 }
 
-// ---------- tap on the print: review ↔ editing ----------
-// In the review, a tap on the print goes back to editing. Back in the lobby,
-// a tap on the print opens the review again (once it has been reached for
-// this design). A double-tap turns round (see turnAround).
+// ---------- tap on the print: a close look ----------
+// A tap on the print zooms in on the design. A finished one (the guided
+// flow has reached the review) opens the review; one still being made gets
+// a close look, with a hint at the bottom to go back to editing. In the
+// review, a tap on the print goes back to editing. A double-tap turns round
+// (see turnAround).
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
-let reviewReached = false;
 function hitsPrint(x, y) {
   // Only the print on the side that faces the camera (the other one is
   // behind the body, which the ray would pass through).
@@ -381,16 +390,91 @@ function hitsPrint(x, y) {
   decal.computeBoundingSphere();               // the idle pose moves it a little
   return raycaster.intersectObject(decal, false).length > 0;
 }
+// Finished: all three pieces of the guided flow locked in, and the review
+// reached (a back added later starts the flow again, for the back).
+const finished = () => flowDone && picker.locked.size === PARTS.length;
 function onStageTap(x, y) {
+  if (peeking) { closePeek(); return; }       // anywhere on the stage
   if (!hitsPrint(x, y)) return;
   if (review.isOpen) {
     review.close();
     showLabel('Tap the print to review your order');
-  } else if (reviewReached && !asking) {
+  } else if (asking) {
+    // "Add a back?" is up: the answer comes first.
+  } else if (finished()) {
     tick(8);
     openReview();
+  } else {
+    openPeek();
   }
 }
+
+// The close look: the print fills the screen above the hint. A history
+// entry (#look), so the phone's back gesture ends it, as in the review.
+let peeking = false;
+let peekSide = 'front';
+function peekBand() {
+  const H = innerHeight;
+  const top = Math.max(0.09, buttonsBottom / H);
+  // where the hint's top will be once it is in place (its slide-in aside)
+  const hintTop = H - parseFloat(getComputedStyle(peek).bottom) - peek.offsetHeight;
+  return { top, bottom: Math.max(top + 0.25, (hintTop - 16) / H) };
+}
+function framePeek() {
+  const focus = peeking && decalOf(peekSide)?.userData.focus;
+  if (focus) stage.focusOn({ ...artFocus(focus, prints[peekSide]), ...peekBand() });
+}
+function openPeek() {
+  if (peeking || !decalOf(spin.facing)?.userData.focus) return;
+  peeking = true;
+  peekSide = spin.facing;
+  // How far the guided flow is (with a back, it is the back's flow).
+  const left = PARTS.filter((p) => !picker.locked.has(p));
+  const done = PARTS.length - left.length;
+  peek.querySelector('.peek-sub').textContent =
+    `${done} of ${PARTS.length} pieces locked in${hasBack ? ' on the back' : ''}. Next: ${PART_NAMES[left[0]]}.`;
+  tick(8);
+  sound.play('blip');
+  tour.pause(true);
+  spin.locked = true;
+  prints[peekSide].setSharp(true);
+  peek.hidden = false;
+  document.body.classList.add('peeking');
+  rails.inert = true;
+  history.pushState({ peek: true }, '', '#look');
+  framePeek();
+  requestAnimationFrame(() => peek.classList.add('on'));
+  if (matchMedia('(hover: hover)').matches) peek.querySelector('button').focus({ preventScroll: true });
+}
+function hidePeek() {
+  if (!peeking) return;
+  peeking = false;
+  peek.classList.remove('on');
+  document.body.classList.remove('peeking');
+  rails.inert = false;
+  spin.locked = false;
+  tour.pause(false);
+  stage.focusOn(null);
+  prints.front.setSharp(false);
+  prints.back.setSharp(false);
+  setTimeout(() => { if (!peeking) peek.hidden = true; }, 350);
+}
+function closePeek() {
+  tick(6);
+  if (history.state?.peek) history.back();     // popstate does the rest
+  else hidePeek();
+}
+// Something else takes over now (the review, "Add a back?", due from a
+// piece just locked in): end the close look at once, entry and all.
+function dropPeek() {
+  if (!peeking) return;
+  if (history.state?.peek) history.replaceState(null, '', location.pathname + location.search);
+  hidePeek();
+}
+addEventListener('popstate', () => { if (!history.state?.peek) hidePeek(); });
+// A reload on #look starts in the lobby.
+if (location.hash === '#look') history.replaceState(null, '', location.pathname + location.search);
+peek.querySelector('button').addEventListener('click', closePeek);
 
 // ---------- the order review ----------
 const review = createReview($('review'), {
@@ -403,7 +487,6 @@ const review = createReview($('review'), {
   }),
   onOpen: (band) => {
     tour.pause(true);
-    reviewReached = true;
     prints.front.setSharp(true);
     if (hasBack) prints.back.setSharp(true);
     spin.locked = true;
@@ -421,7 +504,6 @@ const review = createReview($('review'), {
     if (hasBack) setSide(spin.facing, { quiet: true });
   },
   onOrdered: () => {
-    reviewReached = false;           // a new order starts from the guided flow
     tick([12, 60, 12, 60, 30]);
     sound.play('kaching');
     reviewSide = 'front';
@@ -461,7 +543,8 @@ const review = createReview($('review'), {
     setTimeout(() => askBack('review'), 380);
   },
 });
-stage.onResize = () => review.reframe();      // a rotated phone: frame the print again
+// A rotated phone: frame the print again.
+stage.onResize = () => { review.reframe(); framePeek(); };
 function switchReviewSide() {
   reviewSide = other(reviewSide);
   tick(6);
@@ -537,6 +620,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
 window.tee = {
   spin, stage, prints, picker, review, hitsPrint, look, voice, sound, tour, askBack, addBack, skipBack, setSide,
+  openPeek, closePeek, get peeking() { return peeking; },
   get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
   get character() { return character; },
 };

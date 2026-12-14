@@ -28,6 +28,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8d. First-visit tour | He talks you through it in his speech bubble, a step at a time: spin, colour, pieces, parts, lock in; Skip any time | ✅ v0.8.4 |
 | 8e. Every phone | The room's colours in every scene; the Scene button picks one at random; sound that starts on iPhones (and plays with the silent switch on); the tour fits small and sideways screens; slow phones drop blur, then shadows; dead code out | ✅ v0.8.5 |
 | 8f. Lighter and faster | Tent city rebuilt as an LA sidewalk encampment after the end of the world; the review's light film grain everywhere; the character a third smaller to download, with a sixth of the texture memory; big screens and Firefox on a Mac load and run faster | ✅ v0.8.6 |
+| 8g. A closer look | A tap on the print zooms in on the design; one still being made says so and offers the way back to editing. The Scene button is one round button with a pictogram of the scene | ✅ v0.8.7 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
@@ -63,6 +64,7 @@ Open the `Network:` address it prints on your phone.
 |---|---|
 | Swipe left/right anywhere | Spin. A slow release lands back on the nearest face; a flick spins on and lands on the front or back. |
 | Double-tap | Turn round: edit (or, in the review, show) the other side. With no back yet, it offers one; Skip turns back to the front. |
+| Tap the print | Zoom in on the design. A finished one (the guided flow has reached the review, and a back added later has its three pieces too) opens the review. One still being made gets a close look with **"Not finished yet"** at the bottom (how many pieces are locked in, and the next part) and **Keep editing**; that button, a tap anywhere, a double-tap, Esc or the phone's back gesture returns to editing. Swiping up/down still changes the tee's colour. |
 | Swipe up / down on the character | T-shirt colour: Black, Cream, Olive |
 | Swipe the bottom strip sideways | Browse pieces for the current part (three designs each). The centred one is worn live. When the strip stops, the character turns to face you. |
 | Swipe the strip up / down | Switch part: swipe up for the next part down (Upper → Center → Bottom), down to go back. The part's band glows on the chest. |
@@ -74,13 +76,13 @@ Open the `Network:` address it prints on your phone.
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
 | Sound switch (top left) | Sound on or off (on at first). Remembered on the device. The sound starts with your first tap or key (browsers allow nothing before). It plays with an iPhone's silent switch on; while it is on, music from another app pauses, and switching Sound off lets it play. |
-| Scene button (top right) | Names the scene behind him; a tap swaps it for another, at random (never the same one twice): Room, Casino, Tent city or Plain. Or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`, `?bg=plain`. Remembered on the device. The controls keep the room's colours in every scene. |
+| Scene button (top right) | A round button with a pictogram of the scene behind him: a lit window (Room), a neon 7 (Casino), a tent under a red sun (Tent city), an empty swatch (Plain). A tap swaps the scene for another, at random (never the same one twice), and the pictogram with it. Or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`, `?bg=plain`. Remembered on the device. The controls keep the room's colours in every scene. |
 
 On the first visit he talks you through it, a step at a time, in his speech bubble
 (fixed lines: it needs no voice server): spin him, change the tee's colour, try another piece,
 switch part, lock a piece in. Each step waits until you have done it, and something done early
-counts. A bar above the label shows the step, with **Skip**. It steps aside while "Add a back?"
-or the review is up. It shows once per device; open the page with `?tour` to see it again. Credits, gifts sent and gift codes used are kept in the browser
+counts. A bar above the label shows the step, with **Skip**. It steps aside while "Add a back?",
+the close look or the review is up. It shows once per device; open the page with `?tour` to see it again. Credits, gifts sent and gift codes used are kept in the browser
 (there is no server yet), and credits are used on the next order. To start fresh, run
 `localStorage.clear()` in the browser console. To try a gift, gift a ticket, then open its
 link in a private window or on another phone (your own link is recognised as yours).

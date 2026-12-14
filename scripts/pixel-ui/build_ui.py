@@ -238,6 +238,92 @@ def bubble_tail(ring):
     return im
 
 
+# The Scene button (top right of the lobby): a round plate with a pictogram
+# of the scene that is up, one image per scene. A disc of 19 kit pixels
+# with a thick ring, like the chips; the pictogram sits in its middle 11.
+SCENE_ICONS = {
+    # the room: its window, lit green, over the magenta floor light
+    "room": [
+        "...........",
+        ".CCCCCCCCC.",
+        ".CHAACHAAC.",
+        ".CAAKCAAKC.",
+        ".CAKKCAKKC.",
+        ".CCCCCCCCC.",
+        ".CHAACHAAC.",
+        ".CAAKCAAKC.",
+        ".CAKKCAKKC.",
+        ".CCCCCCCCC.",
+        "..MMMMMMM..",
+    ],
+    # the casino: its neon 7
+    "casino": [
+        "...........",
+        ".PPPPPPPPP.",
+        ".MMMMMMMMMD",
+        "..DDDDMMMD.",
+        "......MMD..",
+        ".....MMMD..",
+        ".....MMD...",
+        "....MMMD...",
+        "....MMD....",
+        "....MMD....",
+        "...........",
+    ],
+    # tent city: a tent under a red sun
+    "tents": [
+        "...........",
+        "........PP.",
+        ".......PMMP",
+        ".......PMMP",
+        "........PP.",
+        ".....H.....",
+        "....HAK....",
+        "...HAIKK...",
+        "..HAAIKKK..",
+        ".HAAIIIKKK.",
+        ".MMMMMMMMM.",
+    ],
+    # plain: an empty swatch of its green
+    "plain": [
+        "...........",
+        ".CCCCCCCCC.",
+        ".CHHHHHHHC.",
+        ".CH......C.",
+        ".CH......C.",
+        ".CH......C.",
+        ".CH......C.",
+        ".CH......C.",
+        ".CH......C.",
+        ".CCCCCCCCC.",
+        "...........",
+    ],
+}
+ICON_COLOURS = {"C": "ivory", "L": "grey_lt", "H": "accent_hi", "A": "accent", "K": "accent_dk",
+                "M": "orange", "P": "orange_hi", "D": "orange_dk", "I": "ink"}
+
+
+def scene_button(icon):
+    import numpy as np
+    n, o = 19, 4             # the disc, and where the pictogram starts
+    im, d = kit.canvas(n, n)
+    for r, col in ((9.5, "ink"), (8.5, "frame"), (6.5, "panel")):
+        im.alpha_composite(kit.mask_img(kit.disc_mask(n, r), col))
+    # the plate's bevel, round: light along the top of the ring, dark below
+    ys, xs = np.mgrid[0:n, 0:n]
+    dist = np.hypot(xs + 0.5 - n / 2, ys + 0.5 - n / 2)
+    band = (dist <= 8.5) & (dist > 7.5)
+    im.alpha_composite(kit.mask_img(band & (ys < n / 2 - 3), "accent_hi"))
+    im.alpha_composite(kit.mask_img(band & (ys > n / 2 + 2), "frame_dk"))
+    if icon == "plain":       # the swatch holds the plain scene's own green
+        d.rectangle((o + 2, o + 2, o + 8, o + 8), fill=kit.rgba("#0b1f17"))
+    for y, row in enumerate(SCENE_ICONS[icon]):
+        for x, ch in enumerate(row):
+            if ch in ICON_COLOURS:
+                d.point((o + x, o + y), fill=kit.rgba(ICON_COLOURS[ch]))
+    return im
+
+
 # ---------- what the page uses ----------
 
 def pieces():
@@ -270,6 +356,8 @@ def pieces():
         "track": track(32),
         "hazard": hazard_orange(),
     }
+    for name in SCENE_ICONS:
+        items[f"scene-{name}"] = scene_button(name)
     for mood, ring in MOODS.items():
         items[f"bubble-{mood}"] = bubble(ring)
         items[f"tail-{mood}"] = bubble_tail(ring)
