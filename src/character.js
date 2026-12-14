@@ -39,5 +39,5 @@ export async function loadCharacter(url, onProgress) {
   const center = box.getCenter(new THREE.Vector3());
   model.position.set(-center.x, -box.min.y, -center.z);
 
-  return { root, model, body, mixer, clips: gltf.animations };
+  return { root, model, body, mixer };
 }

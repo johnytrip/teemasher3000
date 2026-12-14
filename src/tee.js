@@ -10,7 +10,7 @@
 // was relative to the shirt's average, so folds and shading survive.
 import * as THREE from 'three';
 
-export const COLOURS = [
+const COLOURS = [
   { id: 'black', name: 'Black', hex: null },        // the original texture
   { id: 'cream', name: 'Cream', hex: '#ece3cf' },
   { id: 'olive', name: 'Olive', hex: '#4b5532' },
@@ -168,7 +168,6 @@ uniform float uTeeRef;`)
     anim = { start: performance.now(), ms: animate ? 320 : 0, onFrom, onTo };
   }
   return {
-    colours: COLOURS,
     get index() { return index_; },
     get colour() { return COLOURS[index_]; },
     set,
@@ -181,8 +180,6 @@ uniform float uTeeRef;`)
       uniforms.uTeeOn.value = anim.onFrom + (anim.onTo - anim.onFrom) * e;
       if (t === 1) anim = null;
     },
-    maskCanvas: mask,
-    shirtLightness: ref,
     shirt,
   };
 }

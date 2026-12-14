@@ -118,9 +118,6 @@ export class Spin {
     this.glideTo(base + Math.PI, this.vel);
   }
 
-  // Turn to the front (the nearest whole turn), unless already there.
-  faceFront() { this.face('front'); }
-
   // Turn to a side, 'front' or 'back' (half a turn), the shortest way.
   face(side) {
     if (this.mode === 'drag') return;

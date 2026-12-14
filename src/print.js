@@ -10,7 +10,7 @@ import { drawPiece, PARTS, PART_BOX, pieceRect, stacked, designsReady } from './
 
 // Print area. Measured on the shirt itself when it can be (printLayout);
 // otherwise from the skeleton, with width and lift.
-export const PRINT = {
+const PRINT = {
   fill: 0.62,      // the artwork's height: at most this share of the shirt's, collar to hem
   fillWidth: 1.15, // its width: at most this many times the shirt's middle panel (the
                    // part the arms don't pull), so it reaches just onto the sides

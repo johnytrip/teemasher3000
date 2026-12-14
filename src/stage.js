@@ -15,11 +15,13 @@ const BUILD = {
 
 // Where the character sits on screen, as fractions of the height from the
 // top. The bottom ~30 % stays free for the thumb-zone controls of step 2.
-export const FRAME = { head: 0.08, feet: 0.70 };
+const FRAME = { head: 0.08, feet: 0.70 };
 
 export function createStage(host) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // No multisampling on the screen itself: every frame is drawn through the
+  // lens, whose buffer has its own (lens.js), and the screen's would only
+  // cost memory and time.
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -148,7 +150,9 @@ export function createStage(host) {
   // On the plain colour, rim lights in the room's mint and magenta keep
   // the character apart from it; a scene brings its own light ----------
   const made = {};            // id -> the scene, or a promise while it loads
-  let current = null, wanted = 'plain', lens = null;
+  let current = null, wanted = 'plain';
+  const lens = createLens(renderer);
+  const plain = new THREE.Color(0x0b1f17);   // the page's plain green (style.css)
   rim.color.set(0x3ddc8f);
   rim.intensity = 3;
   hemi.groundColor.set(0x2a6b4e);
@@ -160,16 +164,16 @@ export function createStage(host) {
     // A scene brings its whole light rig, and its floor takes the shadows.
     for (const o of [hemi, key, rim, rim2, floor]) o.visible = !on;
     scene.fog = on ? sc.fog : null;
-    scene.background = on ? sc.background : null;
+    scene.background = on ? sc.background : plain;
     scene.environment = on && sc.env ? sc.env : studio;
     scene.environmentIntensity = on ? sc.envIntensity ?? 0.35 : 0.55;
     if (on) sc.setLevel(lit);
   }
   function setLook(next) {
+    wait = Math.max(wait, 1500);                   // building a scene stalls a few frames: not a slow phone
     const id = next.bg ?? wanted;
     wanted = id;
     if (!BUILD[id]) { show(null); return; }
-    lens ??= createLens(renderer);
     if (made[id]?.group) { show(made[id]); return; }
     if (made[id]) return;                          // still loading: shown when it's in
     made[id] = BUILD[id]().then((create) => {
@@ -178,6 +182,7 @@ export function createStage(host) {
       });
       scene.add(sc.group);
       made[id] = sc;
+      wait = Math.max(wait, 1500);
       if (wanted === id) show(sc);
       else sc.group.visible = false;
     }).catch((err) => {
@@ -186,40 +191,75 @@ export function createStage(host) {
     });
   }
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  new ResizeObserver(frame).observe(host);
-  frame();
 
-  // A frame-rate guard: a phone that can't keep up (a scene and its lens
-  // cost the most) draws fewer pixels. When most frames of the last ~2 s
-  // took longer than 24 ms, the pixel ratio steps down (2 → 1.5 → 1.25 → 1).
-  // It never steps back up, so it can't flicker between two; a reload
-  // starts from the top again. The first seconds (loading) don't count.
-  const STEPS = [2, 1.5, 1.25, 1];
-  let ratio = renderer.getPixelRatio();
-  let last = 0, frames = 0, slow = 0, warm = 0;
+  // ---------- a frame-rate guard ----------
+  // A phone that can't keep up steps down, a step a second while most
+  // frames take longer than 24 ms (two steps when they take over 45):
+  // fewer pixels first, then the lens without its blur and multisampling,
+  // then no shadows. It never steps back up, so it can't flicker between
+  // two (a reload starts again from the top), and it stops when a step
+  // doesn't help: then the screen itself holds the pace (an iPhone in Low
+  // Power Mode draws 30 frames a second, however little there is to draw),
+  // and that step is undone. The first seconds (loading) don't count.
+  const LADDER = [
+    { ratio: 2, blur: true, samples: 4, shadows: true },
+    { ratio: 1.5, blur: true, samples: 4, shadows: true },
+    { ratio: 1.25, blur: true, samples: 4, shadows: true },
+    { ratio: 1, blur: true, samples: 4, shadows: true },
+    { ratio: 1, blur: false, samples: 0, shadows: true },
+    { ratio: 1, blur: false, samples: 0, shadows: false },
+  ];
+  let level = LADDER.findIndex((l) => l.ratio <= (window.devicePixelRatio || 1));
+  if (level < 0) level = 3;     // a screen under 1x (a zoomed-out page): 1x
+  let last = 0, frames = 0, slow = 0, slower = 0, spent = 0, windowStart = 0;
+  let wait = 2500;              // ms before measuring (loading, a new step settling)
+  let before = 0;               // the mean frame time before the last step, or 0
+  let settled = false;
+  function useLevel(i) {
+    level = i;
+    const l = LADDER[i];
+    renderer.setPixelRatio(l.ratio);
+    lens.setQuality(l);
+    renderer.shadowMap.enabled = l.shadows;
+    document.body.classList.toggle('lite', !l.blur);   // style.css: fewer layers
+    frame();
+  }
   function pace(now) {
     const ms = now - last;
     last = now;
-    if (ms <= 0 || ms > 1000) return;           // a hidden tab, or a long hitch
-    if ((warm += ms) < 3000) return;
+    if (settled || ms <= 0 || ms > 1000) return;     // a hidden tab, or a long hitch
+    if (wait > 0) { wait -= ms; windowStart = now; return; }
     frames++;
+    spent += ms;
     if (ms > 24) slow++;
-    if (frames < 90) return;
-    const lower = STEPS.find((r) => r < ratio);
-    if (slow > frames * 0.6 && lower) {
-      ratio = lower;
-      renderer.setPixelRatio(ratio);
-      frame();
+    if (ms > 45) slower++;
+    if (now - windowStart < 1000) return;
+    const mean = spent / frames;
+    const steps = slower > frames * 0.6 ? 2 : slow > frames * 0.6 ? 1 : 0;
+    if (before && mean > before * 0.92) {           // the last step didn't help
+      useLevel(level - 1);
+      settled = true;
+    } else if (!steps) {
+      before = 0;
+    } else if (level < LADDER.length - 1) {
+      before = mean;
+      useLevel(Math.min(LADDER.length - 1, level + steps));
+      wait = 600;                                   // new shaders build, the first frames stall
+    } else {
+      settled = true;                               // as low as it goes
     }
-    frames = slow = 0;
+    frames = slow = slower = spent = 0;
+    windowStart = now;
   }
+
+  new ResizeObserver(frame).observe(host);
+  useLevel(level);
 
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
     // { bg: 'room' | 'casino' | 'tents' | 'plain' } (see look.js)
     setLook,
-    get scene3d() { return current; },
     // Called after the stage changed size (the review reframes then).
     set onResize(fn) { onResize = fn; },
     // Move the camera to the print (pass its focus info and the screen band
@@ -238,10 +278,9 @@ export function createStage(host) {
     // soft behind what the camera looks at (the character, or the print,
     // plus the character's depth), and the colours fringe at the edges.
     render() {
-      if (current) lens.render(scene, camera, camera.position.distanceTo(look) + 0.25);
-      else renderer.render(scene, camera);
+      lens.render(scene, camera, camera.position.distanceTo(look) + 0.25, !!current);
     },
-    get pixelRatio() { return ratio; },
+    get quality() { return { level, ...LADDER[level], settled }; },
     update(now) {
       pace(now);
       // the scene's bulbs, neon and reels; held still for reduced motion

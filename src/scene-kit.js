@@ -28,7 +28,8 @@ export function box(w, h, d, mat, x, y, z) {
 export function canvasTexture(size, paint) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  paint(c.getContext('2d'), size);
+  // read back by grain(): a canvas kept off the GPU reads back without a stall
+  paint(c.getContext('2d', { willReadFrequently: true }), size);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -76,7 +77,7 @@ export function paintedTexture(w, h, paint) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  paint(c.getContext('2d'), w, h);
+  paint(c.getContext('2d', { willReadFrequently: true }), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;

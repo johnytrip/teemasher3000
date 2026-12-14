@@ -131,10 +131,5 @@ export function createPartPicker(host, { initial, startPart = 'upper', onPiece, 
         if (i >= 0 && i !== rows[part].index) rows[part].go(i, false);
       }
     },
-    selection() {
-      const out = {};
-      for (const part of PARTS) out[part] = rows[part].item;
-      return out;
-    },
   };
 }

@@ -53,7 +53,6 @@ export function addProps(character, scene) {
   let t = 0;
   let puff = 0;              // a deliberate drag (before he speaks), fading
   return {
-    suitcase, cigarette,
     puff() { puff = 1; },
     update(dt) {
       t += dt;
@@ -68,7 +67,6 @@ export function addProps(character, scene) {
       cigarette.userData.tip.getWorldPosition(tip);
       smoke.update(dt, tip, 1 + 1.8 * puff);
     },
-    set visible(on) { suitcase.visible = cigarette.visible = on; smoke.group.visible = on; },
   };
 }
 
@@ -208,10 +206,10 @@ logo.src = logoUrl;
 function leatherCanvas(w, h, { straps, logo: withLogo, buckles, corners }) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });   // both read back for the grain
   const bump = document.createElement('canvas');
   bump.width = w; bump.height = h;
-  const b = bump.getContext('2d');
+  const b = bump.getContext('2d', { willReadFrequently: true });
   const rand = seeded(w * 7 + h);
 
   g.fillStyle = '#b98551';

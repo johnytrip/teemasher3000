@@ -16,10 +16,14 @@
 //   type     his speech bubble typing, a soft blip every other letter
 //   scene    a new scene
 //
-// Browsers only let a page make sound after a touch or a key, so the
-// audio starts on the first one. It plays alongside the phone's own audio
-// (music keeps playing) and, on iPhones, follows the silent switch. The
-// Sound switch turns it off and on; it's remembered on the device.
+// Browsers only let a page make sound after a tap or a key, and count only
+// the end of a tap (the finger lifting, the click), not its start: the
+// audio starts then, and any later tap starts it again if the phone
+// stopped it (a call, Siri, another app). On iPhones it plays even with
+// the silent switch on: most phones are on silent, and the sound would
+// never be heard. The cost: music from another app pauses while the sound
+// is on. The Sound switch turns it off and lets the music go on; it's
+// remembered on the device.
 const KEY = 'tm.sound';
 
 export function createSound(button, { store }) {
@@ -27,12 +31,21 @@ export function createSound(button, { store }) {
   let ctx = null, out = null, noiseBuf = null;
   let lastTick = 0;
 
-  // Mix with other audio, and keep to the ringer switch (Safari 17+).
-  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* fine */ }
+  // Safari 16.4+: 'playback' plays through the silent switch; 'auto' leaves
+  // other apps' music alone while the sound is off.
+  const session = () => {
+    try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch { /* fine */ }
+  };
+  session();
 
   function start() {
-    if (ctx || !window.AudioContext) return;
-    ctx = new AudioContext({ latencyHint: 'interactive' });
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (ctx || !Context) return;
+    try {
+      ctx = new Context({ latencyHint: 'interactive' });
+    } catch {
+      try { ctx = new Context(); } catch { return; }   // older Safari takes no options
+    }
     // everything through a gentle limiter, so stacked sounds never clip
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -14;
@@ -46,14 +59,27 @@ export function createSound(button, { store }) {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
+  // Within a tap or a key: start the audio, or start it again ('suspended',
+  // or 'interrupted' on iPhones). A silent sound played right away is what
+  // older iPhones need to let the rest through.
   const unlock = () => {
+    if (!on) return;
     start();
-    if (ctx?.state === 'suspended') ctx.resume();
+    if (!ctx || ctx.state === 'running') return;
+    ctx.resume().catch(() => {});
+    try {
+      const s = ctx.createBufferSource();
+      s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      s.connect(ctx.destination);
+      s.start(0);
+    } catch { /* fine */ }
   };
-  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, unlock, { capture: true, passive: true });
-  // a phone call or another app can stop the audio; start it again on return
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+    addEventListener(ev, unlock, { capture: true, passive: true });
+  }
+  // Back from another app: try at once (a tap will, if this can't).
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && ctx?.state !== 'running') ctx?.resume().catch(() => {});
+    if (!document.hidden && on && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
   });
 
   const ready = () => on && ctx && ctx.state === 'running';
@@ -172,6 +198,7 @@ export function createSound(button, { store }) {
     },
   };
 
+  // A sound that fails never breaks what asked for it.
   function play(name) {
     if (!ready()) return;
     const now = performance.now();
@@ -179,13 +206,16 @@ export function createSound(button, { store }) {
       if (now - lastTick < 45) return;
       lastTick = now;
     }
-    SOUNDS[name]?.();
+    try { SOUNDS[name]?.(); } catch { /* fine */ }
   }
 
   // Holding to order: a whirr rising over `ms`. Returns a stop() for when
   // the finger lets go too soon (the order's own sound follows otherwise).
   function charge(ms) {
     if (!ready()) return () => {};
+    try { return whirr(ms); } catch { return () => {}; }
+  }
+  function whirr(ms) {
     const t = ctx.currentTime, end = t + ms / 1000;
     const o = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), g = ctx.createGain();
     o.type = 'sawtooth';
@@ -207,11 +237,13 @@ export function createSound(button, { store }) {
     o.start(t); lfo.start(t);
     o.stop(end + 0.05); lfo.stop(end + 0.05);
     return () => {
-      const n = ctx.currentTime;
-      g.gain.cancelScheduledValues(n);
-      g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), n);
-      g.gain.exponentialRampToValueAtTime(0.0001, n + 0.06);
-      o.stop(n + 0.08); lfo.stop(n + 0.08);
+      try {
+        const n = ctx.currentTime;
+        g.gain.cancelScheduledValues(n);
+        g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), n);
+        g.gain.exponentialRampToValueAtTime(0.0001, n + 0.06);
+        o.stop(n + 0.08); lfo.stop(n + 0.08);
+      } catch { /* already stopped */ }
     };
   }
 
@@ -220,14 +252,15 @@ export function createSound(button, { store }) {
     button.setAttribute('aria-pressed', String(on));
     button.setAttribute('aria-label', on ? 'Sound on' : 'Sound off');
   }
+  // Off: the audio stops altogether, so other apps' music can play.
   button.addEventListener('click', () => {
     on = !on;
     store.set(KEY, on ? 'on' : 'off');
     show();
-    unlock();
-    if (on) setTimeout(() => play('ding'), 30);
+    session();
+    if (on) { unlock(); setTimeout(() => play('ding'), 30); } else ctx?.suspend().catch(() => {});
   });
   show();
 
-  return { play, charge, get on() { return on; } };
+  return { play, charge, get on() { return on; }, get state() { return ctx?.state ?? 'none'; } };
 }

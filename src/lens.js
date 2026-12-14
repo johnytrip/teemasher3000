@@ -10,12 +10,17 @@
 // pixel or two), as on a CRT whose beams don't quite meet. The flat parts
 // of the CRT look (scanlines, the bezel) are CSS over the whole page.
 //
-// The scene is drawn into a buffer with its depth (linear colour, multisampled
-// like the screen), then one full-screen pass gathers a disc of samples
-// around each pixel, as wide as that pixel's blur. A sample's weight is its
-// own blur, so the sharp character never smears into the room behind it.
-// Pixels in focus skip the gathering. Tone mapping and the sRGB output
-// happen in that pass, as the renderer would do on the screen.
+// The scene is drawn into a buffer with its depth (linear colour,
+// multisampled: the screen itself is not), then one full-screen pass
+// gathers a disc of samples around each pixel, as wide as that pixel's
+// blur. A sample's weight is its own blur, so the sharp character never
+// smears into the room behind it. Pixels in focus skip the gathering. Tone
+// mapping and the sRGB output happen in that pass, as the renderer would
+// do on the screen.
+//
+// Every frame goes through here, the plain background too. For a slow
+// phone (or the plain background, with nothing behind him to blur) the
+// pass can skip the blur (setQuality).
 import * as THREE from 'three';
 
 const TAPS = 16;
@@ -26,8 +31,12 @@ const GAIN = 3;
 const FRINGE = 1.2;     // CSS pixels of colour split at the screen's corners
 
 export function createLens(renderer) {
+  // High range where the phone can draw it (bulbs brighter than white
+  // stay bright through the blur); plain 8 bits where it can't.
+  const ext = renderer.extensions;
+  const hdr = ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float');
   const target = new THREE.WebGLRenderTarget(1, 1, {
-    type: THREE.HalfFloatType,
+    type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType,
     samples: 4,
     depthTexture: new THREE.DepthTexture(1, 1),
   });
@@ -39,8 +48,8 @@ export function createLens(renderer) {
     taps.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
   }
 
-  const material = new THREE.ShaderMaterial({
-    defines: { TAPS },
+  const material = (blur) => new THREE.ShaderMaterial({
+    defines: blur ? { TAPS, BLUR: 1 } : { TAPS },
     uniforms: {
       tColor: { value: target.texture },
       tDepth: { value: target.depthTexture },
@@ -76,6 +85,7 @@ export function createLens(renderer) {
         off *= dot(off, off) * 0.5 * fringe * px;
         c.r = texture2D(tColor, vUv + off).r;
         c.b = texture2D(tColor, vUv - off).b;
+        #ifdef BLUR
         float b = blurAt(vUv);
         if (b > 0.02) {
           // the disc turns from pixel to pixel: banding becomes fine grain
@@ -91,6 +101,7 @@ export function createLens(renderer) {
           }
           c.rgb = sum / weight;
         }
+        #endif
         gl_FragColor = vec4(c.rgb, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -103,19 +114,27 @@ export function createLens(renderer) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
-  const quad = new THREE.Mesh(geometry, material);
+  const sharp = material(false), soft = material(true);
+  const quad = new THREE.Mesh(geometry, soft);
   quad.frustumCulled = false;
   const quadScene = new THREE.Scene();
   quadScene.add(quad);
   const quadCamera = new THREE.Camera();
 
   const size = new THREE.Vector2();
+  let blurOn = true;
   return {
-    // Draws the scene with the background soft behind `focus` metres, and fringed.
-    render(scene, camera, focus) {
+    // blur: the depth of field; samples: the buffer's multisampling (0-4).
+    setQuality({ blur, samples }) {
+      blurOn = blur;
+      if (samples !== target.samples) { target.samples = samples; target.dispose(); }
+    },
+    // Draws the scene, fringed, and (blur) soft behind `focus` metres.
+    render(scene, camera, focus, blur = true) {
       renderer.getDrawingBufferSize(size);
       if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
-      const u = material.uniforms;
+      quad.material = blur && blurOn ? soft : sharp;
+      const u = quad.material.uniforms;
       u.px.value.set(1 / size.x, 1 / size.y);
       u.radius.value = MAX_RADIUS * renderer.getPixelRatio();
       u.fringe.value = FRINGE * renderer.getPixelRatio();
@@ -127,6 +146,5 @@ export function createLens(renderer) {
       renderer.setRenderTarget(null);
       renderer.render(quadScene, quadCamera);
     },
-    dispose() { target.dispose(); material.dispose(); geometry.dispose(); },
   };
 }

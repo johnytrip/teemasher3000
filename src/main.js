@@ -50,6 +50,7 @@ let swiped = false;               // a spin the player started (not a turn the g
 const spin = new Spin(host, {
   onSwipe: () => { swiped = true; rails.classList.add('dim'); },
   onSettle: () => {
+    lastNotch = notchOf(spin.angle);   // the angle was just brought back under a turn: no tick for that
     tick(6);
     sound.play('land');
     if (swiped) tour.did('spin');
@@ -135,6 +136,8 @@ function placeVoice() {
   voice.place((face.x + 1) / 2 * w, (1 - face.y) / 2 * h, Math.abs(faceSide.x - face.x) / 2 * w);
 }
 
+// A notch every 1/16 turn, like a prize wheel's: a tick as he spins past it.
+const notchOf = (a) => Math.floor(a / (Math.PI / 8));
 let lastNotch = 0;
 const timer = new THREE.Timer();
 timer.connect(document);                     // pauses cleanly in background tabs
@@ -147,8 +150,7 @@ stage.renderer.setAnimationLoop((t) => {
   prints.back.update(now);
   stage.update(now);
   character?.tee?.update(now);
-  // a notch every 1/16 turn, like a prize wheel's
-  const notch = Math.floor(spin.angle / (Math.PI / 8));
+  const notch = notchOf(spin.angle);
   if (notch !== lastNotch) { if (character) sound.play('tick'); lastNotch = notch; }
   if (character) {
     character.mixer.update(dt);

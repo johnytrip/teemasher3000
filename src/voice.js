@@ -22,7 +22,7 @@ const TYPE_MS = 26;       // per letter, typed out
 const MARGIN = 14;        // px from the screen's edges
 const TAIL = 9;           // px the bubble's tail reaches out of it
 const MAX_W = 276;        // px, the bubble at its widest
-const MIN_W = 130;        // px: narrower than this beside his head, it goes above
+const MIN_W = 104;        // px: narrower than this beside his head, it goes above
 
 export function createVoice(el, live, { url, store, look, onLine, onType, clearTop = () => MARGIN }) {
   const text = el.querySelector('.say-text');
@@ -195,8 +195,8 @@ export function createVoice(el, live, { url, store, look, onLine, onType, clearT
   }
 
   return {
-    enabled: !!url, react, say, hush, place,
-    get showing() { return showing; }, get said() { return said; },
+    react, say, hush, place,
+    get showing() { return showing; },
   };
 }
 

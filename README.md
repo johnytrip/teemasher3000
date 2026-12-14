@@ -26,6 +26,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8b. Smoothness | Slow phones draw fewer pixels instead of stuttering; three.js cached apart from the game; dead code out | ✅ v0.8.1 |
 | 8c. Print and scenes | The print bigger and centred on the shirt, front and back; a Scene button: Room, Casino, Tent city, Plain, the controls in each scene's colours | ✅ v0.8.2 |
 | 8d. First-visit tour | He talks you through it in his speech bubble, a step at a time: spin, colour, pieces, parts, lock in; Skip any time | ✅ v0.8.4 |
+| 8e. Every phone | The room's colours in every scene; the Scene button picks one at random; sound that starts on iPhones (and plays with the silent switch on); the tour fits small and sideways screens; slow phones drop blur, then shadows; dead code out | ✅ v0.8.5 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
@@ -71,8 +72,8 @@ Open the `Network:` address it prints on your phone.
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
-| Sound switch (top left) | Sound on or off (on at first). Remembered on the device. |
-| Scene button (top right) | Names the scene behind him; a tap moves on: Room → Casino → Tent city → Plain → Room (or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`, `?bg=plain`). Remembered on the device. The controls take the scene's colours. |
+| Sound switch (top left) | Sound on or off (on at first). Remembered on the device. The sound starts with your first tap or key (browsers allow nothing before). It plays with an iPhone's silent switch on; while it is on, music from another app pauses, and switching Sound off lets it play. |
+| Scene button (top right) | Names the scene behind him; a tap swaps it for another, at random (never the same one twice): Room, Casino, Tent city or Plain. Or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`, `?bg=plain`. Remembered on the device. The controls keep the room's colours in every scene. |
 
 On the first visit he talks you through it, a step at a time, in his speech bubble
 (fixed lines: it needs no voice server): spin him, change the tee's colour, try another piece,
@@ -88,7 +89,7 @@ link in a private window or on another phone (your own link is recognised as you
 ```
 index.html              the page: stage, loader, the controls, the first visit's tour bar
 src/main.js             start-up and the render loop
-src/stage.js            renderer, camera framing, lights, floor shadow; the room or a plain background
+src/stage.js            renderer, camera framing, lights, floor shadow; the room or a plain background; the frame-rate guard
 src/room.js             the 3D room after the mood photo: walls, window, bench, typewriter, its light
 src/character.js        loads the rigged model, scales it, plays the idle loop
 src/spin.js             swipe / inertia / snap / double-tap / face front or back
@@ -102,8 +103,8 @@ src/review.js           the review sheet: order lines, shipping, hold to order, 
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
 test/                   tests for the pricing rules and gift codes
-src/style.css           the look: pixel art from the UI kit in the scene's colours, on pixel shadows
-src/ui/                 the kit's pieces the page uses, at 3x, a set per scene, and kit.css, which names them
+src/style.css           the look: pixel art from the UI kit in the room's colours, on pixel shadows
+src/ui/                 the kit's pieces the page uses, at 3x, and kit.css, which names them and the colours
                         (all made by scripts/pixel-ui/build_ui.py)
 src/room/env.jpg        the mood photo as a light map (made by scripts/room/build_env.py)
 src/look.js             the Scene button: which scene is behind him, remembered on the device
@@ -111,7 +112,7 @@ src/room.js             the room after the mood photo (comes with the page)
 src/casino.js           the casino: slot machines, neon, a table with chips (loads when first chosen)
 src/tents.js            tent city: big tops, bulbs, sawdust, a carnival at night (loads when first chosen)
 src/scene-kit.js        what the scenes build with: shapes, canvas textures, bulbs, a dot font, neon, light probe
-src/lens.js             a scene seen through a lens: depth of field, CRT colour fringing (3D scenes only)
+src/lens.js             every frame goes through it: anti-aliasing, CRT colour fringing, and depth of field in the 3D scenes
 src/props.js            what he holds: the cigarette (ember, smoke) and the old leather suitcase
 src/props/              the gonzo logo for the suitcase, as an alpha mask (made by scripts/props/)
 src/sound.js            the casino's sounds, made with Web Audio (no sound files), and the Sound switch

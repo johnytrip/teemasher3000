@@ -216,8 +216,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     hold.releasePointerCapture?.(e.pointerId);
     startDrag(e.pointerId, y);
   });
-  hold.addEventListener('pointerup', () => { press = null; });
-  hold.addEventListener('pointerup', cancelHold);
+  hold.addEventListener('pointerup', () => { press = null; cancelHold(); });
   hold.addEventListener('pointercancel', cancelHold);
   hold.addEventListener('contextmenu', (e) => e.preventDefault());   // long-press menu
   hold.addEventListener('keydown', (e) => {
@@ -392,6 +391,5 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     // The order changed in a way that moves the camera (a side, the back).
     reframe() { if (isOpen) onOpen?.(orderView.hidden ? band() : render()); },
     get isOpen() { return isOpen; },
-    get quote() { return current; },
   };
 }

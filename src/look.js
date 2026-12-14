@@ -1,17 +1,18 @@
 // The scene behind the character: the 3D room after the mood photo
 // (room.js), the casino (casino.js), tent city (tents.js), or a plain dark
-// green. The Scene button at the top right of the lobby names the scene
-// and moves on to the next, round in this order. Also in the address:
-// ?bg=room, ?bg=casino, ?bg=tents, ?bg=plain. The choice is remembered on
-// the device; the room is the default.
+// green. The Scene button at the top right of the lobby names the scene;
+// a tap picks another one at random (never the same twice in a row). Also
+// in the address: ?bg=room, ?bg=casino, ?bg=tents, ?bg=plain. The choice is
+// remembered on the device; the room is the default.
 //
-// The body gets bg-<scene> (the UI kit's colours follow it, see
-// ui/kit.css) and scene-3d for the three built scenes.
+// Every scene keeps the room's colours for the controls. The body's
+// data-scene says which scene is up (the plain one sets the page's colour),
+// and scene-3d marks the three built scenes.
 const KEY = 'tm.look.bg';
-export const SCENES = [
+const SCENES = [
   { id: 'room', name: 'Room', theme: '#07100b' },
-  { id: 'casino', name: 'Casino', theme: '#12040a' },
-  { id: 'tents', name: 'Tent city', theme: '#05071c' },
+  { id: 'casino', name: 'Casino', theme: '#07100b' },
+  { id: 'tents', name: 'Tent city', theme: '#07100b' },
   { id: 'plain', name: 'Plain', theme: '#0b1f17' },
 ];
 const byId = (id) => SCENES.find((s) => s.id === id);
@@ -27,16 +28,16 @@ export function createLook(button, { store, onChange }) {
   let scene = byId(store.get(KEY)) || SCENES[0];
 
   function apply() {
-    const next = SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length];
-    for (const s of SCENES) document.body.classList.toggle(`bg-${s.id}`, s === scene);
+    document.body.dataset.scene = scene.id;
     document.body.classList.toggle('scene-3d', scene.id !== 'plain');
     button.textContent = scene.name;
-    button.setAttribute('aria-label', `Scene: ${scene.name}. Next: ${next.name}`);
+    button.setAttribute('aria-label', `Scene: ${scene.name}. Tap for another scene, at random.`);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene.theme);
     onChange?.({ bg: scene.id });
   }
   button.addEventListener('click', () => {
-    scene = SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length];
+    const others = SCENES.filter((s) => s !== scene);
+    scene = others[Math.floor(Math.random() * others.length)];
     store.set(KEY, scene.id);
     apply();
   });

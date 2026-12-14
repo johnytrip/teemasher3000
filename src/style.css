@@ -43,13 +43,14 @@ html, body {
 }
 
 body {
-  /* here, not on :root, so it takes the scene's shade (kit.css sets it on body) */
   --lift: drop-shadow(0 3px 0 rgb(var(--k-shade) / .8)) drop-shadow(0 9px 15px rgba(0, 0, 0, .55));
   background: var(--k-bg);
   color: var(--k-cream);
   font: 400 20px/1.1 var(--k-text);
   -webkit-font-smoothing: none;
 }
+/* The plain scene: the room's colours on a flat green. */
+body[data-scene="plain"] { background: #0b1f17; }
 
 button { font: inherit; color: inherit; cursor: pointer; }
 
@@ -122,12 +123,14 @@ body.reviewing .film::before { opacity: .45; }   /* the sheet brings its own pan
   position: absolute;
   inset: -64px;
   display: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
-  opacity: .5;
-  mix-blend-mode: overlay;
+  /* dark specks only, blended normally: an overlay blend would make the
+     compositor read the whole screen back every frame */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 0 0 0 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+  opacity: .28;
   animation: grain .8s steps(1) infinite;
 }
 body.scene-3d .film::after { display: block; }
+body.lite .film::after { display: none; }        /* a slow phone: no grain (stage.js) */
 body.reviewing .film::after { opacity: .18; }    /* less grain over the print being checked */
 @keyframes grain {
   0% { transform: translate(0, 0); }
@@ -256,6 +259,15 @@ body.reviewing .sound-button, body.asking .sound-button { opacity: 0; pointer-ev
   line-height: 9px;
 }
 .tour-skip:active { translate: 0 3px; }
+/* Narrow phones: no room for the knob as well. */
+@media (max-width: 359px) {
+  .tour[data-step="spin"] .hint-track { display: none; }
+}
+/* A phone on its side: the bar goes up between the Sound and Scene
+   buttons, clear of him. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tour { top: calc(env(safe-area-inset-top, 0px) + 21px); bottom: auto; }
+}
 .hint-track { position: relative; width: 96px; height: 21px; background: var(--ui-track) 0 0 / 96px 21px; }
 .hint-dot {
   position: absolute;
@@ -281,7 +293,6 @@ body.reviewing .sound-button, body.asking .sound-button { opacity: 0; pointer-ev
   bottom: var(--rail-bottom);
   height: var(--rail-h);
   opacity: 0;
-  filter: var(--lift);
   transition: opacity .35s ease, translate .35s ease;
 }
 .rails.ready { opacity: 1; }
@@ -326,6 +337,10 @@ body.reviewing .sound-button, body.asking .sound-button { opacity: 0; pointer-ev
   display: grid;
   place-items: center;
   scroll-snap-align: center;
+  /* the shadow on each chip, not on the strip: drawn once, not again on
+     every frame of a scroll; and the fading by distance stays cheap */
+  filter: var(--lift);
+  will-change: opacity;
 }
 .chip[aria-current] { background-image: var(--ui-chip-on); }
 .chip canvas { width: 42px; height: 42px; border-radius: 50%; }   /* the slot's inside: 14 kit pixels */
@@ -351,6 +366,7 @@ body.reviewing .sound-button, body.asking .sound-button { opacity: 0; pointer-ev
   top: 50%;
   translate: 0 -50%;
   display: grid;
+  filter: var(--lift);
   background: linear-gradient(90deg, var(--k-ink) 0 3px, var(--k-frame-dk) 3px 6px, var(--k-ink) 6px 9px)
     center / 9px calc(100% - 30px) no-repeat;
 }
@@ -775,8 +791,8 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
 
 /* ---------- the old CRT screen, over everything ----------
    Fine scanlines (one dark row every 3 px: one per kit pixel), a faint
-   RGB mask, a dark rounded bezel with the glass's shadow at its edge, a
-   slow rolling band and a faint flicker. Never in the way of a touch. The
+   RGB mask, a dark rounded bezel with the glass's shadow at its edge and
+   a slow rolling band (not on a slow phone). Never in the way of a touch. The
    3D view's colour fringing is in lens.js. In the review the lines step
    back, so the print reads clearly. */
 .crt {
@@ -784,7 +800,6 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   inset: 0;
   z-index: 10;
   pointer-events: none;
-  overflow: hidden;
   border-radius: 22px / 26px;
   background:
     repeating-linear-gradient(180deg, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, .2) 2px 3px),
@@ -805,15 +820,8 @@ body.reviewing .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px
   background: linear-gradient(180deg, rgba(200, 255, 225, 0), rgba(200, 255, 225, .035) 50%, rgba(200, 255, 225, 0));
   animation: crt-roll 8s linear infinite;
 }
-.crt::after {                                  /* the phosphor's faint flicker */
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(190, 255, 220, .018);
-  animation: crt-flicker .16s steps(2) infinite;
-}
+.lite .crt::before { display: none; }
 @keyframes crt-roll { to { transform: translateY(433%); } }
-@keyframes crt-flicker { 50% { opacity: 0; } }
 body.reviewing .crt { background-size: 100% 6px, auto; }   /* half as many lines over the print */
 
 /* Power on: a bright line across the middle opens into the picture. */
@@ -866,9 +874,7 @@ body.reviewing .crt { background-size: 100% 6px, auto; }   /* half as many lines
   #stage canvas, .tour, .loader, .rails, .rail, .rail-name, .tip,
   .sheet, .review-back, .review-side, .hold::before, .ask, .say { transition: none; }
   .say.dots .say-text i { animation: none; }
-  .details, .ticket, .gift-card, .film::after, .hold.holding, .hold.holding::before,
-  .crt::before, .crt::after { animation: none; }
-  .crt::before { display: none; }
-  .power { display: none; }
+  .details, .ticket, .gift-card, .film::after, .hold.holding, .hold.holding::before { animation: none; }
+  .crt::before, .power { display: none; }
   .ticket, .ticket.fly { transition: none; }
 }
