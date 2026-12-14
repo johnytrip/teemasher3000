@@ -45,8 +45,8 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
   scroll room, and Safari leaves the end padding out of what can scroll (WebKit bugs
   236634 / 316902). With three chips nothing could scroll sideways on a Mac. Now
   `.rail::before/::after` are spacers (`calc(50% - var(--chip) / 2 - var(--gap))`).
-  Checked in Chromium and in WebKitGTK (Safari's engine). **Not yet confirmed by the
-  user on their Mac.**
+  Checked in Chromium and in WebKitGTK (Safari's engine). **Confirmed by the user on
+  their Mac on 14 December 2026 (Safari 26.6).**
 - **Whole torso when zoomed** (66): `printLayout` (`src/print.js`) measures the torso;
   the decal's `userData.focus.torso` = `{ center, size, width }`; `zoomFocus()` in
   `src/main.js` is used by the close look (peek) and the review; `frameClose` in
@@ -71,12 +71,20 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
    to distinguish from the front-end. There is another thing - my next roster of design
    assets will be made only from" and the message stopped there. Ask how it ends: it may
    change the design format, the upload back end (step 17) and how pieces are made.
+   *Answered 14 December 2026: decision 71. Three slots stay, each with none to three
+   graphics (a design has one to three parts); step 17 is split into 17a and 17b.
+   Payment, orders to the owner, and codes without a login are decisions 72 to 74
+   (step 16).*
 2. **Safari.** Which Safari version is on the Mac (Safari menu → About Safari)? Does
    browsing the chip strip sideways now work there (trackpad, wheel, drag)?
+   *Answered 14 December 2026: Safari 26.6, and it works.*
 3. **Clean-up the user can do.** The Cloudflare Worker from step 8, its secret (the API
    key) and the GitHub repository variable `AI_URL` are no longer used and can be
    deleted (Cloudflare dashboard → Workers; GitHub → Settings → Secrets and
    variables → Actions → Variables). Remind the user if they haven't done it.
+   *14 December 2026: `AI_URL` is already gone. The repo and its `github-pages`
+   environment have no variables or secrets. The user was reminded about the Worker
+   and its key.*
 
 ## 5. What comes next (docs/PLAN.md, section 3, steps 13–17)
 
