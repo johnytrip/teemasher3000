@@ -12,6 +12,7 @@ import { PRICES, euro } from './pricing.js';
 import { createLook } from './look.js';
 import { addProps } from './props.js';
 import { createVoice } from './voice.js';
+import { createSound } from './sound.js';
 import '@fontsource/press-start-2p/latin-400.css';   // the pixel fonts (SIL OFL)
 import '@fontsource/vt323/latin-400.css';
 
@@ -45,11 +46,15 @@ const store = {
 
 const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
 
+// The casino's sounds (the Sound switch, top left).
+const sound = createSound($('sound'), { store });
+
 // While the character spins, the carousel steps back.
 const spin = new Spin(host, {
   onSwipe: () => { hideHint(); rails.classList.add('dim'); },
   onSettle: () => {
     tick(6);
+    sound.play('land');
     rails.classList.remove('dim');
     // With a back, the strip edits the side that faces you.
     if (hasBack && !review.isOpen && !asking) setSide(spin.facing);
@@ -61,6 +66,7 @@ const spin = new Spin(host, {
     if (!tee) return;
     const c = tee.step(dir);
     tick(8);
+    sound.play('flick');
     showLabel(`T-shirt · ${c.name}`);
     review.refresh();
     clearTimeout(colourTimer);                 // only the colour he ends up in
@@ -75,6 +81,7 @@ $('power').addEventListener('animationend', (e) => { if (e.target.id === 'power'
 
 // The scene behind him (the Scene button).
 const look = createLook($('scene'), { store, onChange: (s) => stage.setLook(s) });
+$('scene').addEventListener('click', () => sound.play('scene'));
 
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -103,6 +110,7 @@ const voice = createVoice($('say'), $('say-live'), {
     back: hasBack ? worn(prints.back) : null,
   }),
   onLine: ({ puff }) => { if (puff) character?.props?.puff(); },
+  onType: () => sound.play('type'),
 });
 // The bubble follows his face on the screen.
 const face = new THREE.Vector3();
@@ -119,6 +127,7 @@ function placeVoice() {
   voice.place((face.x + 1) / 2 * w, (1 - face.y) / 2 * h, Math.abs(faceSide.x - face.x) / 2 * w);
 }
 
+let lastNotch = 0;
 const timer = new THREE.Timer();
 timer.connect(document);                     // pauses cleanly in background tabs
 stage.renderer.setAnimationLoop((t) => {
@@ -130,6 +139,9 @@ stage.renderer.setAnimationLoop((t) => {
   prints.back.update(now);
   stage.update(now);
   character?.tee?.update(now);
+  // a notch every 1/16 turn, like a prize wheel's
+  const notch = Math.floor(spin.angle / (Math.PI / 8));
+  if (notch !== lastNotch) { if (character) sound.play('tick'); lastNotch = notch; }
   if (character) {
     character.mixer.update(dt);
     character.root.rotation.y = spin.angle;
@@ -173,12 +185,14 @@ const picker = createPartPicker(rails, {
     print().setPiece(part, it.id);
     if (!character || performance.now() < syncing) return;
     tick(4);
+    sound.play('chip');
     showLabel(`${sideName()}${PART_NAMES[part]} · ${it.name}`);
     if (!userPicked) { userPicked = true; maybeTip(); }
   },
   onPart: (part) => {
     print().highlight(part);
     tick(8);
+    sound.play('blip');
     showLabel(`${sideName()}${PART_NAMES[part]}`);
   },
   onSettle: () => {
@@ -191,6 +205,7 @@ const picker = createPartPicker(rails, {
     tip.classList.remove('on');
     markSeen(TIP_KEY);
     tick(12);
+    sound.play('coin');
     print().pop(part);
     voice.react('piece', { design: it.name, part, side });
     if (!last) {
@@ -221,6 +236,7 @@ function setSide(s, { quiet = false } = {}) {
 // it turns back to the front (as Skip does).
 const other = (s) => (s === 'back' ? 'front' : 'back');
 function turnAround() {
+  sound.play('whoosh');
   if (asking) { skipBack(); return; }
   if (review.isOpen) {
     if (hasBack) switchReviewSide();
@@ -243,6 +259,7 @@ let asking = false;
 let askFrom = 'flow';             // 'flow' | 'tap' | 'review'
 ask.querySelector('.ask-price').textContent = `+${euro(PRICES.part * 3 * 100)}`;
 function askBack(from = 'flow') {
+  sound.play('ding');
   askFrom = from;
   if (from === 'flow') backAsked = true;
   asking = true;
@@ -331,6 +348,7 @@ function checkSet() {
     const d = designById(full);
     print().popAll();
     tick([10, 50, 10]);
+    sound.play('jackpot');
     showLabel(`Full set · ${d.name}${d.artist ? ` by ${d.artist}` : ''}`, 'set');
     voice.react('set', { design: d.name, side });
   }
@@ -406,6 +424,7 @@ const review = createReview($('review'), {
   onOrdered: () => {
     reviewReached = false;           // a new order starts from the guided flow
     tick([12, 60, 12, 60, 30]);
+    sound.play('kaching');
     reviewSide = 'front';
     spin.twirl();
     popAll();
@@ -421,7 +440,9 @@ const review = createReview($('review'), {
     picker.restart();
     voice.react('again');
   },
+  onHold: (ms) => sound.charge(ms),
   onTicket: (kind) => {
+    sound.play('ticket');
     if (kind === 'keep') tick(10);
     else { tick([8, 40, 8]); popAll(); }
   },
@@ -520,7 +541,7 @@ function hideHint() {
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
 window.tee = {
-  spin, stage, prints, picker, review, hitsPrint, look, voice, askBack, addBack, skipBack, setSide,
+  spin, stage, prints, picker, review, hitsPrint, look, voice, sound, askBack, addBack, skipBack, setSide,
   get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
   get character() { return character; },
 };

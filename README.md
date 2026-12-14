@@ -27,7 +27,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8c. Print and scenes | The print bigger and centred on the shirt, front and back; a Scene button: Room, Casino, Tent city, Plain, the controls in each scene's colours | ✅ v0.8.2 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
-| 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; sound, emotes next | part |
+| 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
 
 ## Try it on your phone
 
@@ -70,6 +70,7 @@ Open the `Network:` address it prints on your phone.
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel scrolls the strip. Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
+| Sound switch (top left) | Sound on or off (on at first). Remembered on the device. |
 | Scene button (top right) | Names the scene behind him; a tap moves on: Room → Casino → Tent city → Plain → Room (or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`, `?bg=plain`). Remembered on the device. The controls take the scene's colours. |
 
 The "Swipe to spin" hint shows once, until the first swipe; the "Tap the middle piece"
@@ -109,6 +110,7 @@ src/scene-kit.js        what the scenes build with: shapes, canvas textures, bul
 src/lens.js             a scene seen through a lens: depth of field, CRT colour fringing (3D scenes only)
 src/props.js            what he holds: the cigarette (ember, smoke) and the old leather suitcase
 src/props/              the gonzo logo for the suitcase, as an alpha mask (made by scripts/props/)
+src/sound.js            the casino's sounds, made with Web Audio (no sound files), and the Sound switch
 src/voice.js            his voice: asks the voice server for a line, shows it in a speech bubble by his head
 worker/                 the voice server: a Cloudflare Worker that holds the AI key (see worker/README.md)
 public/models/          the optimized model the app loads (3.2 MB)

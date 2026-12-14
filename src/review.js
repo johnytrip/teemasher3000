@@ -18,7 +18,7 @@ const HOLD_MS = 1200;
 const CLOSE_DRAG = 70;          // px down that closes the sheet
 const TICKET_FLING = 60;        // px a ticket must travel to be kept or gifted
 
-export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack }) {
+export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack, onHold }) {
   const $ = (s) => el.querySelector(s);
   const sheet = $('.sheet'), lines = $('.lines'), note = $('.note');
   const totalEl = $('.total strong'), hold = $('.hold'), holdLabel = $('.hold-label');
@@ -182,16 +182,21 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   sheet.addEventListener('pointercancel', endDrag);
 
   // ---- hold to order ----
-  let holdTimer = 0;
+  // onHold(ms) is told when a hold starts and returns what to call if it
+  // stops short (the sound's whirr).
+  let holdTimer = 0, holdStop = null;
   function startHold() {
     if (hold.disabled || holdTimer) return;
     hold.classList.add('holding');
     try { navigator.vibrate?.(6); } catch { /* fine */ }
-    holdTimer = setTimeout(() => { holdTimer = 0; hold.classList.remove('holding'); place(); }, HOLD_MS);
+    holdStop = onHold?.(HOLD_MS) || null;
+    holdTimer = setTimeout(() => { holdTimer = 0; holdStop = null; hold.classList.remove('holding'); place(); }, HOLD_MS);
   }
   function cancelHold() {
+    if (holdTimer) holdStop?.();
     clearTimeout(holdTimer);
     holdTimer = 0;
+    holdStop = null;
     hold.classList.remove('holding');
   }
   // A finger that moves on the button is swiping the sheet, not holding:

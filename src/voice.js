@@ -21,7 +21,7 @@ const TAIL = 9;           // px the bubble's tail reaches out of it
 const MAX_W = 276;        // px, the bubble at its widest
 const MIN_W = 130;        // px: narrower than this beside his head, it goes above
 
-export function createVoice(el, live, { url, store, look, onLine }) {
+export function createVoice(el, live, { url, store, look, onLine, onType }) {
   if (!url) return { enabled: false, showing: false, react() {}, place() {} };
 
   const text = el.querySelector('.say-text');
@@ -103,6 +103,7 @@ export function createVoice(el, live, { url, store, look, onLine }) {
       const type = () => {
         shown.textContent = line.slice(0, n);
         rest.textContent = line.slice(n);
+        if (n % 2 && line[n - 1] !== ' ') onType?.();      // a blip every other letter
         if (n++ < line.length) later(type, TYPE_MS);
       };
       type();
