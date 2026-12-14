@@ -35,7 +35,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 13. A clearer strip | Bigger pieces, part switching and locking in that show themselves (designed with a short questionnaire first) | |
 | 14. The new Dr Gonzo | The model remade with a free character creator (docs/PLAN.md, section 3b) | |
 | 15. Share my design | An image of the tee to save or share, and a link to the same design | |
-| 16. Real checkout | Sizes, address, payment, a printing partner | |
+| 16. Real checkout | Sizes (S to XL), the address and payment on Stripe's page, each order to the owner's email and order sheet, codes and credits without an account, the terms (decisions 72 to 81) | next |
 | 17a. Designs from a list | The designs come from one list (`public/designs/designs.json`): each part offers one to three pieces, or isn't offered; a part the list allows may be left empty (an empty chip); the steps, prices, tour and full set follow the list. Today's 3 × 3 is the first list, so nothing changes on screen | ✅ v0.9.1 |
 | 17b. The upload page | The owner's page for the designs (`upload.html`, not linked from the game): sign in once with a GitHub key; in three rows of three places add, name, move, replace or remove graphics; let buyers leave a row empty; see the stack on the tee; publish it all in one save, live a few minutes later. Flat, in the game's colours | ✅ v0.9.2 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |

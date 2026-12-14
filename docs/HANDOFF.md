@@ -122,11 +122,16 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
     (`src/props.js`), and check the print layout on the new shirt.
 15. **Share my design** (69): an image of the tee (front, and the back if there is one)
     to save or share, and a link that opens the same design.
-16. **Real checkout** (69): sizes, address, payment, a printing partner. Start with an
-    interview (partner, prices, country, legal).
+16. **Real checkout** (69, 72 to 81). Interview done (PLAN section 0d): the owner prints
+    and posts; the EU and the rest of the world (€5 / €10 shipping); Stripe; sizes S to XL,
+    unisex; a VAT-exempt business; 14-day returns. Four versions: 16a payment and 16b orders
+    to the owner (one Google Sheet with an Apps Script, built against a pretend Stripe, then
+    tried in the owner's Stripe test mode), 16c codes without an account, 16d the terms and
+    going live. Still to get from the owner: the blank's size chart, and whether the buyer
+    pays the postage for a return (proposed: yes).
 17. **Design upload** (70, 71, 75). *Done: 17a (designs from a list) in v0.9.1, 17b (the
-    upload page, storage in the GitHub repository) in v0.9.2.* Proposed order from here,
-    still to confirm with the user: 16, then 13.
+    upload page, storage in the GitHub repository) in v0.9.2.* The user chose step 16 next
+    (14 December 2026); then 13.
 
 Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote battles).
 
