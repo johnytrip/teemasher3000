@@ -1,7 +1,8 @@
-// The lobby: renderer, camera, light, and either a floor that only shows
-// shadow on the page's plain colour, or a 3D scene: the room (room.js), the
-// casino (casino.js) or tent city (tents.js). The room comes with the page;
-// the other two load the first time they're asked for.
+// The lobby: renderer, camera, light, and a 3D scene: the room (room.js),
+// the casino (casino.js) or tent city (tents.js). The room comes with the
+// page; the other two load the first time they're asked for. Until one is
+// in (or if it fails to load), he stands on a plain dark green, his own
+// lights on him and a floor that only shows his shadow.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createRoom } from './room.js';
@@ -129,13 +130,14 @@ export function createStage(host) {
     if (resized) onResize?.();
   }
 
-  // The print, straight on, filling the band of the screen between `top`
-  // and `bottom` (fractions of the height from the top).
+  // The print (or the torso), straight on, filling the band of the screen
+  // between `top` and `bottom` (fractions of the height from the top):
+  // `size` high and `width` across (as high, if not given).
   function frameClose(tan) {
-    const { center, size, top, bottom } = focus;
+    const { center, size, width = size, top, bottom } = focus;
     const want = size * 1.12;                            // a little air around it
     let visible = want / (bottom - top);                 // world height on screen
-    visible = Math.max(visible, want / (camera.aspect * 0.92));   // and it fits across
+    visible = Math.max(visible, (width * 1.12) / (camera.aspect * 0.92));   // and it fits across
     const dist = visible / (2 * tan);
     const lookY = center.y - (0.5 - (top + bottom) / 2) * visible;
     close.pos.set(center.x, lookY, center.z + dist);
@@ -151,13 +153,13 @@ export function createStage(host) {
     current?.setLevel(lit);
   }
 
-  // ---------- the background: a 3D scene, or a plain colour (look.js).
-  // On the plain colour, rim lights in the room's mint and magenta keep
-  // the character apart from it; a scene brings its own light ----------
+  // ---------- the background: a 3D scene (look.js). Without one (still
+  // loading, or it failed), rim lights in the room's mint and magenta keep
+  // him apart from a plain green; a scene brings its own light ----------
   const made = {};            // id -> the scene, or a promise while it loads
-  let current = null, wanted = 'plain';
+  let current = null, wanted = 'room';
   const lens = createLens(renderer);
-  const plain = new THREE.Color(0x0b1f17);   // the page's plain green (style.css)
+  const plain = new THREE.Color(0x0b1f17);   // a plain dark green
   rim.color.set(0x3ddc8f);
   rim.intensity = 3;
   hemi.groundColor.set(0x2a6b4e);
@@ -299,7 +301,7 @@ export function createStage(host) {
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
-    // { bg: 'room' | 'casino' | 'tents' | 'plain' } (see look.js)
+    // { bg: 'room' | 'casino' | 'tents' } (see look.js)
     setLook,
     // Called after the stage changed size (the review reframes then).
     set onResize(fn) { onResize = fn; },

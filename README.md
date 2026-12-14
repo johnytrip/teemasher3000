@@ -22,7 +22,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 7c. The room | A 3D room after the mood photo behind the character: green window light, a magenta pool, film grain | ✅ v0.7.2 |
 | 7d. The real designs | The artists' three designs (3 × 3 pieces), stacked as layers | ✅ v0.7.3 |
 | 7e. Polish pass | Rotation fix; double-tap turns round; one pixel style in the room's colours, round chips, depth; Room on/off | ✅ v0.7.4 |
-| 8. AI character (test) | He reacts to your choices in a speech bubble, a new line every time (needs the voice server, `worker/`); later a chat | ✅ v0.8 |
+| 8. AI character (test) | He reacts to your choices in a speech bubble, a new line every time (dropped in v0.9: he says the tour's lines only) | ✅ v0.8 |
 | 8b. Smoothness | Slow phones draw fewer pixels instead of stuttering; three.js cached apart from the game; dead code out | ✅ v0.8.1 |
 | 8c. Print and scenes | The print bigger and centred on the shirt, front and back; a Scene button: Room, Casino, Tent city, Plain, the controls in each scene's colours | ✅ v0.8.2 |
 | 8d. First-visit tour | He talks you through it in his speech bubble, a step at a time: spin, colour, pieces, parts, lock in; Skip any time | ✅ v0.8.4 |
@@ -30,7 +30,13 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8f. Lighter and faster | Tent city rebuilt as an LA sidewalk encampment after the end of the world; the review's light film grain everywhere; the character a third smaller to download, with a sixth of the texture memory; big screens and Firefox on a Mac load and run faster | ✅ v0.8.6 |
 | 8g. A closer look | A tap on the print zooms in on the design; one still being made says so and offers the way back to editing. The Scene button is one round button with a pictogram of the scene | ✅ v0.8.7 |
 | 8h. Mac strip | The chip strip scrolls in Safari on a Mac (trackpad, mouse wheel, drag); the Scene button goes through the scenes in order | ✅ v0.8.8 |
-| Review | A questionnaire through the whole project; what it decided and what comes next (steps 12 to 16) is in docs/PLAN.md, sections 0c and 3b | 📋 planned |
+| Review | A questionnaire through the whole project; what it decided and what comes next (steps 12 to 17) is in docs/PLAN.md, sections 0c and 3b | ✅ |
+| 12. Fix pass | The chip strip scrolls sideways in Safari on a Mac; zoomed in, the whole torso shows; a Tutorial button (?) starts the tour again; the plain background and his AI comments are gone | ✅ v0.9 |
+| 13. A clearer strip | Bigger pieces, part switching and locking in that show themselves (designed with a short questionnaire first) | next |
+| 14. The new Dr Gonzo | The model remade with a free character creator (docs/PLAN.md, section 3b) | |
+| 15. Share my design | An image of the tee to save or share, and a link to the same design | |
+| 16. Real checkout | Sizes, address, payment, a printing partner | |
+| 17. Design upload | An admin back end to upload designs: the kit's buttons and sliders, flat | |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
@@ -46,10 +52,6 @@ VITE_MODEL_URL=/_blob/<asset id> npm run build
 
 **GitHub Pages:** https://johnytrip.github.io/teemasher3000/ is redeployed on every push to `main`
 (`.github/workflows/pages.yml`).
-
-**His voice:** the character talks once the voice server is deployed and the repository
-variable `AI_URL` points at it. The steps are in [worker/README.md](worker/README.md).
-Without it he is quiet and everything else works the same.
 
 **Local, same Wi-Fi:**
 
@@ -78,13 +80,13 @@ Open the `Network:` address it prints on your phone.
 | Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel and a trackpad (two fingers, sideways or up/down) scroll the strip, and it settles on the next chip the way it went (one notch of the wheel, one chip). Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
 | Sound switch (top left) | Sound on or off (on at first). Remembered on the device. The sound starts with your first tap or key (browsers allow nothing before). It plays with an iPhone's silent switch on; while it is on, music from another app pauses, and switching Sound off lets it play. |
-| Scene button (top right) | A round button with a pictogram of the scene behind him: a lit window (Room), a neon 7 (Casino), a tent under a red sun (Tent city), an empty swatch (Plain). A tap moves on to the next scene, always in the same order (Room → Casino → Tent city → Plain → Room), and the pictogram with it. Or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`, `?bg=plain`. Remembered on the device. The controls keep the room's colours in every scene. |
+| Scene button (top right) | A round button with a pictogram of the scene behind him: a lit window (Room), a neon 7 (Casino), a tent under a red sun (Tent city). A tap moves on to the next scene, always in the same order (Room → Casino → Tent city → Room), and the pictogram with it. Or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`. Remembered on the device. The controls keep the room's colours in every scene. |
+| Tutorial button (?, left of Scene) | The first visit's tour again, from step 1, at any time (also mid-tour or after Skip). |
 
-On the first visit he talks you through it, a step at a time, in his speech bubble
-(fixed lines: it needs no voice server): spin him, change the tee's colour, try another piece,
+On the first visit he talks you through it, a step at a time, in his speech bubble: spin him, change the tee's colour, try another piece,
 switch part, lock a piece in. Each step waits until you have done it, and something done early
 counts. A bar above the label shows the step, with **Skip**. It steps aside while "Add a back?",
-the close look or the review is up. It shows once per device; open the page with `?tour` to see it again. Credits, gifts sent and gift codes used are kept in the browser
+the close look or the review is up. It shows by itself once per device; the **?** button (top right) or `?tour` in the address shows it again. Credits, gifts sent and gift codes used are kept in the browser
 (there is no server yet), and credits are used on the next order. To start fresh, run
 `localStorage.clear()` in the browser console. To try a gift, gift a ticket, then open its
 link in a private window or on another phone (your own link is recognised as yours).
@@ -94,7 +96,7 @@ link in a private window or on another phone (your own link is recognised as you
 ```
 index.html              the page: stage, loader, the controls, the first visit's tour bar
 src/main.js             start-up and the render loop
-src/stage.js            renderer, camera framing, lights, floor shadow; the room or a plain background; the frame-rate guard
+src/stage.js            renderer, camera framing, the scene behind him (a plain green while it loads), lights, floor shadow; the frame-rate guard
 src/room.js             the 3D room after the mood photo: walls, window, bench, typewriter, its light
 src/character.js        loads the rigged model, scales it, plays the idle loop
 src/spin.js             swipe / inertia / snap / double-tap / face front or back
@@ -121,9 +123,8 @@ src/lens.js             every frame goes through it: anti-aliasing, CRT colour f
 src/props.js            what he holds: the cigarette (ember, smoke) and the old leather suitcase
 src/props/              the gonzo logo for the suitcase, as an alpha mask (made by scripts/props/)
 src/sound.js            the casino's sounds, made with Web Audio (no sound files), and the Sound switch
-src/voice.js            his voice: asks the voice server for a line, shows it in a speech bubble by his head
-src/tour.js             the first visit's tour: his lines, step by step, and the bar with Skip
-worker/                 the voice server: a Cloudflare Worker that holds the AI key (see worker/README.md)
+src/voice.js            his speech bubble: a line typed out by his head
+src/tour.js             the tour: his lines, step by step, the bar with Skip, and restart for the ? button
 public/models/          the optimized model the app loads (3.2 MB)
 assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo,
                         designs/ the artwork as delivered (A4 pages, 300 dpi)

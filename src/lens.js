@@ -18,9 +18,9 @@
 // mapping and the sRGB output happen in that pass, as the renderer would
 // do on the screen.
 //
-// Every frame goes through here, the plain background too. For a slow
-// phone (or the plain background, with nothing behind him to blur) the
-// pass can skip the blur (setQuality).
+// Every frame goes through here, the plain green too (while a scene
+// loads). For a slow phone (or the plain green, with nothing behind him to
+// blur) the pass can skip the blur (setQuality).
 import * as THREE from 'three';
 
 const TAPS = 16;

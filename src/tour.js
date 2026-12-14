@@ -4,9 +4,9 @@
 // switch part, lock a piece in. Something done early counts: its step is
 // passed over. A bar under him shows the step and a Skip button.
 //
-// Shown once per device (tm.tour); ?tour in the address shows it again.
-// It steps aside while a question or the review is up, and his own AI
-// lines wait until it is over.
+// Shown once per device (tm.tour); the Tutorial button (top right) or ?tour
+// in the address shows it again, from the first step. It steps aside while
+// a question or the review is up.
 const KEY = 'tm.tour';
 const MIN_SHOW = 1400;      // ms a line stays up, at least, before the next
 
@@ -99,6 +99,19 @@ export function createTour(bar, { voice, store, onEnd }) {
     timer = setTimeout(next, Math.max(500, MIN_SHOW - (performance.now() - shownAt)));
   }
 
+  // The Tutorial button: from the first step again, whatever was done
+  // before (a running tour starts over too).
+  function restart() {
+    clearTimeout(timer);
+    done.clear();
+    at = -1;
+    paused = false;
+    store.set(KEY, '');
+    if (!active) { start(); return; }
+    bar.classList.add('on');
+    next();
+  }
+
   // While a question or the review is up, the tour steps aside.
   function pause(on) {
     if (!active || on === paused) return;
@@ -109,7 +122,7 @@ export function createTour(bar, { voice, store, onEnd }) {
   }
 
   return {
-    start, did, pause, end,
+    start, restart, did, pause, end,
     get active() { return active; },
     get seen() { return store.get(KEY) === 'done'; },
   };

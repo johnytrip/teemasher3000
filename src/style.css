@@ -49,8 +49,6 @@ body {
   font: 400 20px/1.1 var(--k-text);
   -webkit-font-smoothing: none;
 }
-/* The plain scene: the room's colours on a flat green. */
-body[data-scene="plain"] { background: #0b1f17; }
 
 button { font: inherit; color: inherit; cursor: pointer; }
 
@@ -59,7 +57,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .loader-bar span, .sheet, .grip, .details::before, .summary-more, .region button, .back-toggle,
 .code-form input, .code-form button, .hold, .hold::before, .again, .ask, .ask button, .review-back,
 .review-side, .review-back::before, .review-side::before, .ticket, .ticket-actions button,
-.gift-buttons button, .scene-button, .sound-button, .sound-button::after, .say, .say::after {
+.gift-buttons button, .scene-button, .help-button, .sound-button, .sound-button::after, .say, .say::after {
   image-rendering: pixelated;
 }
 
@@ -122,14 +120,12 @@ body.reviewing .film::before, body.peeking .film::before { opacity: .45; }   /* 
   content: "";
   position: absolute;
   inset: -64px;
-  display: none;
   /* dark specks only, blended normally: an overlay blend would make the
      compositor read the whole screen back every frame */
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 0 0 0 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
   opacity: .18;                                /* as light as it was in the review: the whole page now */
   animation: grain .8s steps(1) infinite;
 }
-body.scene-3d .film::after { display: block; }
 body.lite .film::after { display: none; }        /* a slow phone: no grain (stage.js) */
 @keyframes grain {
   0% { transform: translate(0, 0); }
@@ -142,8 +138,9 @@ body.lite .film::after { display: none; }        /* a slow phone: no grain (stag
 
 /* ---------- the scene button, top right of the lobby: a round plate
    with a pictogram of the scene that is up; a tap picks another (look.js).
-   The disc (57 px) sits centred on the sound plate's line (51 px). */
-.scene-button {
+   The disc (57 px) sits centred on the sound plate's line (51 px). The
+   Tutorial button, left of it, is the same plate with a "?" (tour.js). */
+.scene-button, .help-button {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 9px);
   right: 12px;
@@ -158,9 +155,10 @@ body.lite .film::after { display: none; }        /* a slow phone: no grain (stag
 }
 body[data-scene="casino"] .scene-button { background-image: var(--ui-scene-casino); }
 body[data-scene="tents"] .scene-button { background-image: var(--ui-scene-tents); }
-body[data-scene="plain"] .scene-button { background-image: var(--ui-scene-plain); }
-.scene-button:active { translate: 0 3px; }
-body.reviewing .scene-button, body.asking .scene-button, body.peeking .scene-button { opacity: 0; pointer-events: none; }
+.help-button { right: 78px; background-image: var(--ui-help); }
+.scene-button:active, .help-button:active { translate: 0 3px; }
+body.reviewing :is(.scene-button, .help-button), body.asking :is(.scene-button, .help-button),
+body.peeking :is(.scene-button, .help-button) { opacity: 0; pointer-events: none; }
 
 /* ---------- the sound switch, top left: on/off (sound.js) ---------- */
 .sound-button {
@@ -261,6 +259,10 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
 @media (orientation: landscape) and (max-height: 520px) {
   .tour { top: calc(env(safe-area-inset-top, 0px) + 21px); bottom: auto; }
 }
+/* ... and on a small one, no room there for the knob as well. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 660px) {
+  .tour[data-step="spin"] .hint-track { display: none; }
+}
 .hint-track { position: relative; width: 96px; height: 21px; background: var(--ui-track) 0 0 / 96px 21px; }
 .hint-dot {
   position: absolute;
@@ -297,7 +299,6 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   display: flex;
   align-items: center;
   gap: var(--gap);
-  padding-inline: calc(50% - var(--chip) / 2);
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -310,6 +311,16 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   transition: opacity .28s ease, translate .32s cubic-bezier(.2, .8, .2, 1);
 }
 .rail::-webkit-scrollbar { display: none; }
+/* The room to scroll past the first and last chip, so each can sit in the
+   middle: a spacer at each end, not padding. Some Safari versions leave a
+   flex row's end padding out of what can be scrolled; with three chips the
+   row then fit the screen and didn't scroll at all. */
+.rail::before, .rail::after {
+  content: "";
+  flex: none;
+  width: calc(50% - var(--chip) / 2 - var(--gap));
+  height: 1px;
+}
 @media (pointer: fine) {
   .rail { cursor: grab; }
   .rail.grabbing, .rail.grabbing .chip { cursor: grabbing; }
@@ -472,13 +483,6 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   text-wrap: balance;
 }
 .say-rest { color: transparent; }          /* not typed yet, but laid out */
-.say.dots .say-text i {                  /* "..." while he thinks */
-  font-style: normal;
-  animation: say-dot 1s steps(1) infinite;
-}
-.say.dots .say-text i:nth-child(2) { animation-delay: .2s; }
-.say.dots .say-text i:nth-child(3) { animation-delay: .4s; }
-@keyframes say-dot { 0%, 60% { opacity: 1; } 61%, 100% { opacity: .2; } }
 
 .sr-only {
   position: absolute;
@@ -850,7 +854,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 /* keyboard focus: a pixel ring in the scene's light colour */
 .hold:focus-visible, .again:focus-visible, .review-back:focus-visible, .review-side:focus-visible,
 .back-toggle:focus-visible, .ask button:focus-visible, .region button:focus-visible,
-.scene-button:focus-visible, .sound-button:focus-visible, .summary:focus-visible, .ticket-actions button:focus-visible,
+.scene-button:focus-visible, .help-button:focus-visible, .sound-button:focus-visible, .summary:focus-visible, .ticket-actions button:focus-visible,
 .gift-buttons button:focus-visible, .code-form button:focus-visible, .code-toggle:focus-visible,
 .tour-skip:focus-visible {
   outline: 3px solid var(--k-on-hi);
@@ -869,7 +873,6 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   .hint-dot { animation: none; left: 50%; }
   #stage canvas, .tour, .loader, .rails, .rail, .rail-name, .tip,
   .sheet, .review-back, .review-side, .hold::before, .ask, .say { transition: none; }
-  .say.dots .say-text i { animation: none; }
   .details, .ticket, .gift-card, .film::after, .hold.holding, .hold.holding::before { animation: none; }
   .crt::before, .power { display: none; }
   .ticket, .ticket.fly { transition: none; }

@@ -51,21 +51,17 @@ export function addProps(character, scene) {
   const smoke = makeSmoke(scene);
   const tip = v();
   let t = 0;
-  let puff = 0;              // a deliberate drag (before he speaks), fading
   return {
-    puff() { puff = 1; },
     update(dt) {
       t += dt;
-      puff = Math.max(0, puff - dt / 1.8);
-      // The ember breathes, now and then a drag; a deliberate one glows
-      // hard and sends up thicker smoke.
-      const drag = Math.max(0, Math.sin(t * 0.9) - 0.75) * 4 + 1.6 * Math.sin(Math.PI * Math.min(1, puff * 1.25));
+      // The ember breathes, now and then a drag.
+      const drag = Math.max(0, Math.sin(t * 0.9) - 0.75) * 4;
       const glow = 0.75 + 0.15 * Math.sin(t * 7.3) * Math.sin(t * 3.1) + drag;
       cigarette.userData.ember.color.setRGB(2.4 * glow, 0.55 * glow, 0.12 * glow);
       cigarette.userData.halo.material.opacity = 0.35 + 0.25 * glow;
       cigarette.userData.halo.scale.setScalar(0.035 + 0.012 * glow);
       cigarette.userData.tip.getWorldPosition(tip);
-      smoke.update(dt, tip, 1 + 1.8 * puff);
+      smoke.update(dt, tip, 1);
     },
   };
 }

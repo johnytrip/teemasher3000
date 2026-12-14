@@ -71,12 +71,8 @@ const spin = new Spin(host, {
     tour.did('colour');
     showLabel(`T-shirt · ${c.name}`);
     review.refresh();
-    clearTimeout(colourTimer);                 // only the colour he ends up in
-    colourTimer = setTimeout(() => voice.react('colour', { colour: c.name }), 1200);
   },
 });
-
-let colourTimer = 0;
 
 // The CRT's power-on runs once at the start; then its layer goes.
 $('power').addEventListener('animationend', (e) => { if (e.target.id === 'power') e.target.remove(); });
@@ -84,6 +80,8 @@ $('power').addEventListener('animationend', (e) => { if (e.target.id === 'power'
 // The scene behind him (the Scene button).
 const look = createLook($('scene'), { store, onChange: (s) => stage.setLook(s) });
 $('scene').addEventListener('click', () => sound.play('scene'));
+// The Tutorial button: the tour again, from the first step.
+$('help').addEventListener('click', () => { sound.play('blip'); tour.restart(); });
 
 // Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -99,19 +97,8 @@ const decalOf = (s) => character?.decals?.[s];
 
 let character = null;
 
-// His voice (step 8): a line about what you just did, when a voice server
-// is set up (VITE_AI_URL). Without one he only says the tour's lines.
-const nameOf = (id) => designById(id)?.name ?? null;
-const worn = (pr) => Object.fromEntries(PARTS.map((p) => [p, nameOf(pr.slots[p])]));
+// His speech bubble: the tour's lines, typed out beside his head.
 const voice = createVoice($('say'), $('say-live'), {
-  url: import.meta.env.VITE_AI_URL,
-  store,
-  look: () => ({
-    colour: character?.tee?.colour.name ?? 'Black',
-    front: worn(prints.front),
-    back: hasBack ? worn(prints.back) : null,
-  }),
-  onLine: ({ puff }) => { if (puff) character?.props?.puff(); },
   onType: () => sound.play('type'),
   clearTop: () => buttonsBottom,
 });
@@ -207,7 +194,6 @@ const picker = createPartPicker(rails, {
     tour.did('lock');
     sound.play('coin');
     print().pop(part);
-    voice.react('piece', { design: it.name, part, side });
     if (!last) {
       showLabel(`✓ ${sideName()}${PART_NAMES[part]}`);
       setTimeout(() => picker.step(1), 320);
@@ -295,7 +281,6 @@ function addBack() {
   picker.restart();
   showLabel('Back · Upper');
   review.refresh();
-  voice.react('back');
 }
 function skipBack() {
   closeAsk();
@@ -356,7 +341,6 @@ function checkSet() {
     tick([10, 50, 10]);
     sound.play('jackpot');
     showLabel(`Full set · ${d.name}${d.artist ? ` by ${d.artist}` : ''}`, 'set');
-    voice.react('set', { design: d.name, side });
   }
   lastSet[side] = full;
 }
@@ -369,6 +353,14 @@ function artFocus(focus, pr) {
   const center = focus.center.clone();
   center.y -= (y + h / 2) * metres;                 // the box's y points down
   return { center, size: Math.max(w, h) * metres };
+}
+
+// Zoomed in (the review, the close look), the camera frames the whole
+// torso, collar to hem and shoulder to shoulder (decision 66); the art's
+// box if the shirt couldn't be measured.
+function zoomFocus(s) {
+  const f = decalOf(s)?.userData.focus;
+  return f ? (f.torso ?? artFocus(f, prints[s])) : null;
 }
 
 // ---------- tap on the print: a close look ----------
@@ -421,11 +413,11 @@ function peekBand() {
   return { top, bottom: Math.max(top + 0.25, (hintTop - 16) / H) };
 }
 function framePeek() {
-  const focus = peeking && decalOf(peekSide)?.userData.focus;
-  if (focus) stage.focusOn({ ...artFocus(focus, prints[peekSide]), ...peekBand() });
+  const focus = peeking && zoomFocus(peekSide);
+  if (focus) stage.focusOn({ ...focus, ...peekBand() });
 }
 function openPeek() {
-  if (peeking || !decalOf(spin.facing)?.userData.focus) return;
+  if (peeking || !zoomFocus(spin.facing)) return;
   peeking = true;
   peekSide = spin.facing;
   // How far the guided flow is (with a back, it is the back's flow).
@@ -491,9 +483,9 @@ const review = createReview($('review'), {
     if (hasBack) prints.back.setSharp(true);
     spin.locked = true;
     spin.face(reviewSide);
-    const focus = decalOf(reviewSide)?.userData.focus;
-    // The artwork worn fills the screen above the sheet.
-    if (focus) stage.focusOn({ ...artFocus(focus, prints[reviewSide]), ...band });
+    // His torso, the print on it, fills the screen above the sheet.
+    const focus = zoomFocus(reviewSide);
+    if (focus) stage.focusOn({ ...focus, ...band });
   },
   onClose: () => {
     spin.locked = false;
@@ -509,7 +501,6 @@ const review = createReview($('review'), {
     reviewSide = 'front';
     spin.twirl();
     popAll();
-    voice.react('order');
   },
   onAgain: () => {
     // A new design: front first, and the back is offered again.
@@ -519,7 +510,6 @@ const review = createReview($('review'), {
     showBack('off');
     setSide('front', { quiet: true });
     picker.restart();
-    voice.react('again');
   },
   onHold: (ms) => sound.charge(ms),
   onTicket: (kind) => {
@@ -609,7 +599,6 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     if (giftNews) setTimeout(showGiftNews, 700);
     // the first visit: he talks you through it (after any gift news)
     if (!tour.seen) setTimeout(() => tour.start(), giftNews ? 6000 : 1200);
-    else setTimeout(() => voice.react('hello'), 1600);
   })
   .catch((err) => {
     console.error(err);

@@ -1,22 +1,19 @@
 // The scene behind the character: the 3D room after the mood photo
-// (room.js), the casino (casino.js), tent city (tents.js), or a plain dark
-// green. The Scene button at the top right of the lobby is a round plate
-// with a pictogram of the scene that is up (a window, the casino's neon 7,
-// a tent under a red sun, a plain swatch: style.css, after the body's
-// data-scene); a tap moves on to the next, in a fixed order: Room → Casino
-// → Tent city → Plain → Room. Also
-// in the address: ?bg=room, ?bg=casino, ?bg=tents, ?bg=plain. The choice is
-// remembered on the device; the room is the default.
+// (room.js), the casino (casino.js) or tent city (tents.js). The Scene
+// button at the top right of the lobby is a round plate with a pictogram
+// of the scene that is up (a window, the casino's neon 7, a tent under a
+// red sun: style.css, after the body's data-scene); a tap moves on to the
+// next, in a fixed order: Room → Casino → Tent city → Room. Also in the
+// address: ?bg=room, ?bg=casino, ?bg=tents. The choice is remembered on
+// the device; the room is the default (also for the plain background that
+// was dropped in v0.9).
 //
-// Every scene keeps the room's colours for the controls. The body's
-// data-scene says which scene is up (the plain one sets the page's colour),
-// and scene-3d marks the three built scenes.
+// Every scene keeps the room's colours for the controls.
 const KEY = 'tm.look.bg';
 const SCENES = [
-  { id: 'room', name: 'Room', theme: '#07100b' },
-  { id: 'casino', name: 'Casino', theme: '#07100b' },
-  { id: 'tents', name: 'Tent city', theme: '#07100b' },
-  { id: 'plain', name: 'Plain', theme: '#0b1f17' },
+  { id: 'room', name: 'Room' },
+  { id: 'casino', name: 'Casino' },
+  { id: 'tents', name: 'Tent city' },
 ];
 const byId = (id) => SCENES.find((s) => s.id === id);
 
@@ -32,10 +29,8 @@ export function createLook(button, { store, onChange }) {
 
   function apply() {
     document.body.dataset.scene = scene.id;
-    document.body.classList.toggle('scene-3d', scene.id !== 'plain');
     button.title = `Scene: ${scene.name}`;
     button.setAttribute('aria-label', `Scene: ${scene.name}. Tap for the next scene.`);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene.theme);
     onChange?.({ bg: scene.id });
   }
   button.addEventListener('click', () => {

@@ -284,26 +284,34 @@ SCENE_ICONS = {
         ".HAAIIIKKK.",
         ".MMMMMMMMM.",
     ],
-    # plain: an empty swatch of its green
-    "plain": [
-        "...........",
-        ".CCCCCCCCC.",
-        ".CHHHHHHHC.",
-        ".CH......C.",
-        ".CH......C.",
-        ".CH......C.",
-        ".CH......C.",
-        ".CH......C.",
-        ".CH......C.",
-        ".CCCCCCCCC.",
-        "...........",
-    ],
 }
+# The Tutorial button beside it: the same plate with a question mark, on
+# a one-pixel shadow (down and to the right) in a lighter grey.
+def with_shadow(rows):
+    def at(x, y):
+        return 0 <= y < len(rows) and 0 <= x < len(rows[y]) and rows[y][x] == "C"
+    return ["".join("C" if at(x, y) else "L" if at(x - 1, y - 1) else "."
+                    for x in range(len(row))) for y, row in enumerate(rows)]
+
+
+HELP_ICON = with_shadow([
+    "...CCCCC...",
+    "..CCCCCCC..",
+    "..CC...CC..",
+    "......CCC..",
+    ".....CCC...",
+    ".....CC....",
+    ".....CC....",
+    "...........",
+    ".....CC....",
+    ".....CC....",
+    "...........",
+])
 ICON_COLOURS = {"C": "ivory", "L": "grey_lt", "H": "accent_hi", "A": "accent", "K": "accent_dk",
                 "M": "orange", "P": "orange_hi", "D": "orange_dk", "I": "ink"}
 
 
-def scene_button(icon):
+def round_button(rows):
     import numpy as np
     n, o = 19, 4             # the disc, and where the pictogram starts
     im, d = kit.canvas(n, n)
@@ -315,9 +323,7 @@ def scene_button(icon):
     band = (dist <= 8.5) & (dist > 7.5)
     im.alpha_composite(kit.mask_img(band & (ys < n / 2 - 3), "accent_hi"))
     im.alpha_composite(kit.mask_img(band & (ys > n / 2 + 2), "frame_dk"))
-    if icon == "plain":       # the swatch holds the plain scene's own green
-        d.rectangle((o + 2, o + 2, o + 8, o + 8), fill=kit.rgba("#0b1f17"))
-    for y, row in enumerate(SCENE_ICONS[icon]):
+    for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             if ch in ICON_COLOURS:
                 d.point((o + x, o + y), fill=kit.rgba(ICON_COLOURS[ch]))
@@ -356,8 +362,9 @@ def pieces():
         "track": track(32),
         "hazard": hazard_orange(),
     }
-    for name in SCENE_ICONS:
-        items[f"scene-{name}"] = scene_button(name)
+    for name, rows in SCENE_ICONS.items():
+        items[f"scene-{name}"] = round_button(rows)
+    items["help"] = round_button(HELP_ICON)
     for mood, ring in MOODS.items():
         items[f"bubble-{mood}"] = bubble(ring)
         items[f"tail-{mood}"] = bubble_tail(ring)

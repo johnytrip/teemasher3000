@@ -172,7 +172,9 @@ function posedBody(body, space) {
 // centred between collar and hem and across the shirt, PRINT.fill of the
 // shirt's height and at most PRINT.fillWidth of its width. Both sides take
 // the same size, the smaller fit. Returns { front, back }: each the print
-// square's centre (cx, cy) and side, in metres; null if it can't measure.
+// square's centre (cx, cy) and side, in metres, and the torso the camera
+// frames when it zooms in (collar to hem, shoulder to shoulder); null if
+// it can't measure.
 export function printLayout(body, space, shirt) {
   if (!shirt) return null;
   const pb = posedBody(body, space);
@@ -202,14 +204,15 @@ export function printLayout(body, space, shirt) {
     const xs = all.filter(([, y]) => Math.abs(y - mid) < height * 0.08).map(([x]) => x).sort((a, b) => a - b);
     if (xs.length < 20) return null;
     const x0 = xs[Math.floor(xs.length * 0.02)], x1 = xs[Math.floor(xs.length * 0.98)];
-    sides[name] = { dir, mid, x: (x0 + x1) / 2, side: Math.min(
+    const width = Math.max(x1 - x0, pb.shoulders);    // the shoulders are wider than the waist
+    sides[name] = { dir, mid, x: (x0 + x1) / 2, torso: { top, bottom, x: (x0 + x1) / 2, width }, side: Math.min(
       (PRINT.fill * height) / (artH * half),
       (PRINT.fillWidth * (x1 - x0)) / (artW * half),
     ) };
   }
   const side = Math.min(sides.front.side, sides.back.side);
   const unit = side * half;
-  const place = ({ dir, mid, x }) => ({ cx: x - dir * artX * unit, cy: mid + artY * unit, side });
+  const place = ({ dir, mid, x, torso }) => ({ cx: x - dir * artX * unit, cy: mid + artY * unit, side, torso });
   return { front: place(sides.front), back: place(sides.back) };
 }
 
@@ -300,10 +303,20 @@ export function createPrintDecal(body, texture, space, which = 'front', layout =
   // Where the print is, for the camera: its centre on the shirt, in world
   // space, and the side of its square, in metres, once this side is turned
   // to the camera (half a turn round the character's Y axis for the back).
+  // With a measured shirt, the torso too: its centre, height and width.
   const zMid = out.pos.length ? zSum / (out.pos.length / 3) : chest.z;
+  const scale = new THREE.Vector3().setFromMatrixScale(space.matrixWorld).x;
   decal.userData.focus = {
     center: space.localToWorld(new THREE.Vector3(dir * cx, cy, dir * zMid)),
-    size: side * new THREE.Vector3().setFromMatrixScale(space.matrixWorld).x,
+    size: side * scale,
   };
+  const torso = fit?.torso;
+  if (torso) {
+    decal.userData.focus.torso = {
+      center: space.localToWorld(new THREE.Vector3(dir * torso.x, (torso.top + torso.bottom) / 2, dir * zMid)),
+      size: (torso.top - torso.bottom) * scale,
+      width: torso.width * scale,
+    };
+  }
   return decal;
 }
