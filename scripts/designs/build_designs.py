@@ -1,6 +1,12 @@
 """Builds the shop's list of designs from the artwork as delivered.
 
-    python3 scripts/designs/build_designs.py
+    python3 scripts/designs/build_designs.py [--force]
+
+Since step 17b the owner adds and changes designs on the upload page
+(upload.html), which publishes to the same list, with picture files named
+after their content (upper-1a2b3c4d5e.webp). This script builds the whole
+list again from assets-src/designs only, so it would drop those: it stops
+when the list has any, unless run with --force.
 
 assets-src/designs/{upper,center,bottom}_graphic{n}.png
     -> public/designs/{n}-{part}.webp and public/designs/designs.json
@@ -38,6 +44,7 @@ visible difference at print size. Art with colour keeps 32 levels a channel.
 import json
 import os
 import re
+import sys
 
 import numpy as np
 from PIL import Image
@@ -76,7 +83,32 @@ def compact(im):
     return Image.fromarray(np.dstack([rgb, alpha]).astype(np.uint8)), mono
 
 
+def uploaded(old):
+    """What the upload page put in the list: designs without a number, and
+    pieces in files of their own. This script would drop them."""
+    numbered = {d["id"]: d["n"] for d in old.get("designs", []) if "n" in d}
+    found = [d.get("name") or d.get("id") for d in old.get("designs", []) if "n" not in d]
+    for p in PARTS:
+        for piece in old.get("slots", {}).get(p, {}).get("pieces", []):
+            n = numbered.get(piece.get("design"))
+            if n is None or piece.get("file") != f"{n}-{p}.webp":
+                found.append(piece.get("file"))
+    return found
+
+
 def main():
+    # What was written by hand (or on the upload page) in the list already there.
+    old = {}
+    if os.path.exists(LIST):
+        with open(LIST) as fh:
+            old = json.load(fh)
+    added = uploaded(old)
+    if added and "--force" not in sys.argv[1:]:
+        sys.exit("The list has designs from the upload page ("
+                 + ", ".join(str(a) for a in added[:4]) + (", …" if len(added) > 4 else "")
+                 + "). This script rebuilds it from assets-src/designs only and would drop them."
+                 " Change designs on the upload page, or run with --force to rebuild anyway.")
+
     pages = {}
     for f in sorted(os.listdir(SRC)):
         m = re.fullmatch(r"(upper|center|bottom)_graphic(\d+)\.png", f)
@@ -103,11 +135,6 @@ def main():
     half = side / 2
     scale = UNIT_PX * 2 / side
 
-    # What was written by hand in the list already there.
-    old = {}
-    if os.path.exists(LIST):
-        with open(LIST) as fh:
-            old = json.load(fh)
     known = {d["n"]: d for d in old.get("designs", []) if "n" in d}
     designs = []
     for n in numbers:

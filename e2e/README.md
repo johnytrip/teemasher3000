@@ -28,6 +28,7 @@ camera to stop before it taps the print.
 | snd3 | Sound switch |
 | cycle2 | Scene button order Room → Casino → Tent city |
 | wheel6 | strip: wheel notches, trackpad streams, drags, flicks (Chromium) |
+| upload | the upload page against a pretend GitHub (the script answers every call to api.github.com and refuses any other outside request; the key is made up): a refused key, signing in, today's list and pictures, the preview, a phone's width, reading pages (today's artwork page, a half-size page, another shape, no transparency, empty, not a picture), a design twice in a row, moving, the switch, the first look, publish as one commit (pictures, tree, commit, branch; the new picture lossless and alike to the script's), someone else saving first. Also runs in Playwright's WebKit: `node e2e/upload.js http://localhost:4173/ webkit` |
 
 WebKit (Safari's engine) through WebKitGTK's WebDriver (Linux, needs
 `apt-get install webkit2gtk-driver xvfb`):

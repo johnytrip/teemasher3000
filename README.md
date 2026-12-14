@@ -37,7 +37,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 15. Share my design | An image of the tee to save or share, and a link to the same design | |
 | 16. Real checkout | Sizes, address, payment, a printing partner | |
 | 17a. Designs from a list | The designs come from one list (`public/designs/designs.json`): each part offers one to three pieces, or isn't offered; a part the list allows may be left empty (an empty chip); the steps, prices, tour and full set follow the list. Today's 3 × 3 is the first list, so nothing changes on screen | ✅ v0.9.1 |
-| 17b. The upload page | An admin page to upload designs into the list: the kit's buttons and sliders, flat | next |
+| 17b. The upload page | The owner's page for the designs (`upload.html`, not linked from the game): sign in once with a GitHub key; in three rows of three places add, name, move, replace or remove graphics; let buyers leave a row empty; see the stack on the tee; publish it all in one save, live a few minutes later. Flat, in the game's colours | ✅ v0.9.2 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
@@ -110,7 +110,12 @@ src/tee.js              t-shirt colour: a shirt mask in texture space + a shader
 src/review.js           the review sheet: order lines, shipping, hold to order, tickets, gifts
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
-test/                   tests for the list of designs, the pricing rules and gift codes
+upload.html             the owner's upload page (not linked from the game; see "Adding a design")
+src/upload/             the upload page: main.js (the page), layout.js (where each graphic sits on the print,
+                        and the list it publishes; pure, tested), image.js (a page → its art, cropped, scaled,
+                        fewer levels), encode-worker.js (lossless WebP: libwebp as WebAssembly, in a worker),
+                        github.js (reads the list and publishes it through GitHub), upload.css
+test/                   tests for the list of designs, the upload page's arithmetic, the pricing rules and gift codes
 e2e/                    browser checks by hand (Playwright, WebKit), see e2e/README.md
 docs/HANDOFF.md         where the work stands, for a new session to pick up
 src/style.css           the look: pixel art from the UI kit in the room's colours, on pixel shadows
@@ -164,6 +169,33 @@ one, two or all three of them: a line of text at the top, a picture in the middl
 the bottom. Each piece comes as its own A4 page (300 dpi, transparent around the art), drawn
 in its place on the shared page, so pieces from different designs line up when stacked.
 
+### On the upload page
+
+Open <https://johnytrip.github.io/teemasher3000/upload.html> (it isn't linked from the game).
+
+1. The first time, sign in with a GitHub key. The page links to GitHub's form for a new key,
+   already filled in: its name, one year, and the one permission it needs (Contents: read
+   and write). There, under Repository access, choose Only select repositories and pick
+   teemasher3000, then Generate token, and paste the key into the page. It stays in that
+   browser on that device (Sign out forgets it) and goes to GitHub only.
+2. Each row (Upper, Center, Bottom) has three places. In a place, Add a graphic (the whole
+   page as delivered; dropping the file on the place works too), then name its design and
+   credit the artist. Graphics with the same design name are one design: worn together they
+   are its full set. ← and → move a graphic (the chips' order), Replace swaps its page,
+   Remove takes it out. A row with no graphics isn't offered.
+3. "Buyers may leave it empty" on a row gives that row an empty chip (decision 75).
+   "First look" picks the design the site opens with.
+4. The preview stacks one graphic of each row on the tee, in black, cream or olive. Click a
+   graphic to show it there, or click it again to leave its row out.
+5. Publish saves the pictures and the list to the repository in one change (a commit), and
+   the site shows it a few minutes later. Any change can be undone on GitHub.
+
+A page must have the same shape as the others (any resolution of the same layout) and a
+transparent background round the art; the page says what's wrong otherwise. It finds the art,
+crops it, scales it to print resolution and saves it losslessly, as the script below does.
+
+### From the artwork files (before step 17b)
+
 1. Put the pages in `assets-src/designs/` as `upper_graphicN.png`, `center_graphicN.png` and
    `bottom_graphicN.png`, where N is the design's number. Leave out the pages a design
    doesn't have. A slot takes at most three pieces.
@@ -177,13 +209,14 @@ in its place on the shared page, so pieces from different designs line up when s
      (decision 75). Off, they pick one of its pieces.
    - `"start"`: the design the first look shows.
 
-   The script keeps the names, the artists and these settings when it runs again.
+   The script keeps the names, the artists and these settings when it runs again. It
+   builds the whole list from `assets-src/designs/`, so once designs come from the upload
+   page it stops and says so, unless run with `--force` (which would drop them).
 
 The site checks the list as it loads (`src/catalog.js`); a broken one stops it with "The
 designs could not load". A slot with no pieces has no row, and a tee always keeps at least one
 piece. Art that is black only (no white) hardly shows on the black tee (its chip gets a cream
-disc behind it, so it shows in the strip). Step 17b brings an upload page in place of these
-steps.
+disc behind it, so it shows in the strip).
 
 ## The pixel UI kit
 

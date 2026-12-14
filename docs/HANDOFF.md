@@ -1,6 +1,6 @@
 # TeeMasher 3000: handoff for the next Claude Code session
 
-Written 14 December 2026, after v0.9; sections 3, 5 and 6 brought up to v0.9.1 (step 17a). A new session (another account) continues from
+Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.9.2 (step 17b). A new session (another account) continues from
 here. Read this file first, then `README.md` and `docs/PLAN.md` (the plan holds every
 decision, numbered, and the steps).
 
@@ -37,7 +37,16 @@ decision, numbered, and the steps).
 - Ideas the user asked to keep for later were folded into `docs/PLAN.md` long ago; the
   steps below are the current list.
 
-## 3. Where it stands: v0.9.1 is live
+## 3. Where it stands: v0.9.2 is live
+
+**v0.9.2, step 17b (the upload page):** `upload.html`, not linked from the game, is the
+owner's page for the designs. It signs in with a GitHub key the owner makes (fine-grained,
+this repository only, Contents: read and write) and keeps in their browser. Three rows of
+three places: add a page, name its design, credit the artist, move, replace, remove; a
+"buyers may leave it empty" switch per row; the first look; a preview on the tee. The page
+crops, scales and encodes each page in the browser (lossless WebP through libwebp as
+WebAssembly) and publishes the pictures and the list as one commit, which the deploy puts
+live. `build_designs.py` now refuses to run over uploaded designs. Details: PLAN step 17b.
 
 **v0.9.1, step 17a (designs from a list):** the designs come from one list,
 `public/designs/designs.json`, read and checked by `src/catalog.js`. Each slot offers none to
@@ -93,6 +102,10 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
    *14 December 2026: `AI_URL` is already gone. The repo and its `github-pages`
    environment have no variables or secrets. The user was reminded about the Worker
    and its key.*
+4. **The upload page's key.** The owner makes it on GitHub and pastes it into the page
+   (README, "Adding a design"). Never make it for them, ask for it, or type it in
+   anywhere. If they haven't published from the page yet, offer to walk them through
+   it, then check the commit it made and the deploy (`gh`).
 
 ## 5. What comes next (docs/PLAN.md, section 3, steps 13–17)
 
@@ -111,12 +124,9 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
     to save or share, and a link that opens the same design.
 16. **Real checkout** (69): sizes, address, payment, a printing partner. Start with an
     interview (partner, prices, country, legal).
-17. **Design upload** (70, 71, 75). *17a, designs from a list: done in v0.9.1.* Next,
-    *17b*: an admin page, not linked from the game, to upload graphics into the list
-    (three rows of three places, a per-slot "may be left empty" switch, a preview, publish).
-    Storage recommended: the GitHub repository (PLAN step 17). Look: the kit's buttons and
-    sliders, but flat (no bevel, no pixel shadow), so it reads apart from the game. Proposed
-    order, still to confirm with the user: 17b, then 16, then 13.
+17. **Design upload** (70, 71, 75). *Done: 17a (designs from a list) in v0.9.1, 17b (the
+    upload page, storage in the GitHub repository) in v0.9.2.* Proposed order from here,
+    still to confirm with the user: 16, then 13.
 
 Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote battles).
 
@@ -127,6 +137,11 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
   review, keyboard. `window.tee` exposes internals for tests.
 - `src/spin.js`: swipe/spin, double-tap (320 ms window, `onTap` fires after it), `locked`.
 - `src/catalog.js`: the list of designs, read and checked; the full-set rule (pure, tested).
+- `upload.html` + `src/upload/`: the upload page. `layout.js` (pure, tested): the list ↔
+  places, each graphic's box on the page ↔ its place on the print, problems, the commit
+  message. `image.js`: a page → its art, cropped and scaled; `encode-worker.js`: lossless
+  WebP (jSquash). `github.js`: the GitHub calls (read at a commit; publish as blobs, tree,
+  commit, branch). `main.js`: the page. `window.upload` exposes its state for tests.
 - `src/parts.js` + `src/carousel.js`: a strip row per slot on offer, the empty chip. STEP 76 (chip 60 + gap 16).
   Native snap scrolling on touch; JS-driven wheel/trackpad (snap off, running total,
   settles 130 ms after the last event); mouse drag with fling.
@@ -140,11 +155,12 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
 
 ## 7. Checking changes
 
-- `npm test` for the pricing and gift rules.
+- `npm test` for the list of designs, the upload page's arithmetic, the pricing and gift rules.
 - Browser checks are in `e2e/` (see `e2e/README.md`): Playwright Chromium scripts
   against `vite preview --port 4173`, and a WebKit (Safari engine) strip check through
   WebKitGTK WebDriver under `xvfb-run`. Software GL is slow: wait for animations to
-  settle rather than fixed short sleeps.
+  settle rather than fixed short sleeps. `e2e/upload.js` checks the upload page against a
+  pretend GitHub (no real calls) and also runs in Playwright's WebKit.
 - In a Claude Code cloud session, Playwright's Chromium is preinstalled. That session's
   proxy may block `johnytrip.github.io`; check the deploy with
   `gh api "repos/johnytrip/teemasher3000/actions/runs?head_sha=<sha>"`.

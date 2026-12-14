@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>TeeMasher 3000 · Upload</title>
+  <meta name="claude:search" content="The owner's upload page for the TeeMasher 3000 t-shirt shop, not linked from the game: sign in with a GitHub key, then three rows (Upper, Center, Bottom) of three places each. A place takes a graphic (a whole page, transparent round the art, drawn in its place), with its design's name and artist, and can move it left or right, replace it or remove it. Each row has a switch to let buyers leave it empty. A square preview shows the chosen graphics stacked on a black, cream or olive tee. Publish saves the pictures and the list to the site's GitHub repository in one change; the site shows it a few minutes later. Flat pixel style in the game's colours: dark green panels, mint buttons, pixel fonts.">
+  <link rel="stylesheet" href="./src/upload/upload.css">
+</head>
+<body>
+  <header class="top">
+    <h1>TeeMasher 3000 <span>Upload</span></h1>
+    <p class="who" hidden><span class="who-name"></span> <button type="button" class="link sign-out">Sign out</button></p>
+  </header>
+
+  <main>
+    <section class="sign-in panel" hidden aria-labelledby="sign-in-title">
+      <h2 id="sign-in-title">Sign in with your GitHub key</h2>
+      <p>Publishing saves the designs in the site's repository on GitHub (teemasher3000), and the site shows them a few minutes later. This page needs a key for that repository. You make it once:</p>
+      <ol class="steps">
+        <li><a class="key-link" target="_blank" rel="noopener">Open GitHub's new-key page</a>. Its name, one year and the permission it needs (Contents: read and write) are filled in.</li>
+        <li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick <b>teemasher3000</b>.</li>
+        <li>Click <b>Generate token</b> at the bottom and copy the key. It starts with <code>github_pat_</code>.</li>
+        <li>Paste it here:</li>
+      </ol>
+      <form class="key-form">
+        <label for="key">Your key</label>
+        <div class="key-row">
+          <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+          <button type="submit" class="btn">Sign in</button>
+        </div>
+        <p class="key-msg msg" role="status"></p>
+      </form>
+      <p class="fine">The key stays in this browser, on this device, and goes to GitHub only. Sign out forgets it.</p>
+    </section>
+
+    <p class="loading" hidden role="status">Loading the designs…</p>
+
+    <section class="editor" hidden>
+      <aside class="preview panel" aria-label="Preview">
+        <h2>Preview</h2>
+        <canvas width="640" height="640" aria-label="The chosen graphics stacked on the tee"></canvas>
+        <div class="tee-colours" role="group" aria-label="Tee colour">
+          <button type="button" class="btn small" data-tee="black" aria-pressed="true">Black</button>
+          <button type="button" class="btn small" data-tee="cream" aria-pressed="false">Cream</button>
+          <button type="button" class="btn small" data-tee="olive" aria-pressed="false">Olive</button>
+        </div>
+        <p class="fine">Click a graphic to show it here, or click it again to leave its row out.</p>
+      </aside>
+
+      <div class="work">
+        <p class="intro">Each graphic is a whole page, laid out like the others (<span class="page-size"></span>, transparent round the art). Graphics with the same design name are one design: worn together they're its full set. A row with no graphics isn't offered.</p>
+        <div class="rows"></div>
+        <div class="publish panel">
+          <label class="start-label">First look <select class="start"></select></label>
+          <button type="button" class="btn publish-btn">Publish</button>
+          <p class="publish-msg msg" role="status"></p>
+        </div>
+      </div>
+      <datalist id="design-names"></datalist>
+    </section>
+  </main>
+
+  <noscript><p class="panel">This page needs JavaScript.</p></noscript>
+  <script type="module" src="./src/upload/main.js"></script>
+</body>
+</html>
