@@ -30,6 +30,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 8f. Lighter and faster | Tent city rebuilt as an LA sidewalk encampment after the end of the world; the review's light film grain everywhere; the character a third smaller to download, with a sixth of the texture memory; big screens and Firefox on a Mac load and run faster | ✅ v0.8.6 |
 | 8g. A closer look | A tap on the print zooms in on the design; one still being made says so and offers the way back to editing. The Scene button is one round button with a pictogram of the scene | ✅ v0.8.7 |
 | 8h. Mac strip | The chip strip scrolls in Safari on a Mac (trackpad, mouse wheel, drag); the Scene button goes through the scenes in order | ✅ v0.8.8 |
+| Review | A questionnaire through the whole project; what it decided and what comes next (steps 12 to 16) is in docs/PLAN.md, sections 0c and 3b | 📋 planned |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
