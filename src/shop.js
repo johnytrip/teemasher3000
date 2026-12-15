@@ -1,5 +1,5 @@
 // What a buyer picks besides the pieces, and where the real shop is
-// (step 16). Pure, so the order sheet's script (sheet/) shares it.
+// (step 16). Pure, so the shop's server (server/) shares it.
 
 // The tee's colours (decision 40). tee.js tints the model with them.
 export const COLOURS = [
@@ -19,15 +19,16 @@ export const SIZES = [
 ];
 export const inches = (cm) => (cm / 2.54).toFixed(1);
 
-// The order sheet's web app (sheet/, README "The order sheet"): Stripe's
-// payment page and the orders. Empty: no real checkout, the prototype's
-// pretend order. A build can name another (VITE_ORDER_SCRIPT, for tests).
-export const ORDER_SCRIPT = import.meta.env?.VITE_ORDER_SCRIPT || '';
+// The shop's server on Cloudflare (server/, README "The shop's server"):
+// Stripe's payment page and the orders. Empty: no real checkout, the
+// prototype's pretend order. A build can name another (VITE_SHOP_SERVER,
+// for tests).
+export const SHOP_SERVER = import.meta.env?.VITE_SHOP_SERVER || '';
 
 // Open to everyone (step 16d, going live). Until then only a device that
 // opened the site with ?shop=test pays, in Stripe's test mode; ?shop=off
 // ends that.
 export const SHOP_OPEN = false;
 
-// Where the game lives, for the script: a payment returns here.
+// Where the game lives, for the server: a payment returns here.
 export const SITE = 'https://johnytrip.github.io/teemasher3000/';

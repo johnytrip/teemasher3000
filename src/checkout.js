@@ -1,25 +1,25 @@
-// The real checkout (step 16): the order goes to the order sheet's script
-// (sheet/), which makes Stripe's payment page for it; the buyer pays there
-// and comes back here (?paid=… or ?unpaid=1), and the script confirms it.
+// The real checkout (step 16): the order goes to the shop's server
+// (server/), which makes Stripe's payment page for it; the buyer pays there
+// and comes back here (?paid=… or ?unpaid=1), and the server confirms it.
 //
-// Off unless the site names the script (shop.js ORDER_SCRIPT) and the shop
+// Off unless the site names the server (shop.js SHOP_SERVER) and the shop
 // is open, or this device opened the site with ?shop=test (until
 // ?shop=off): until then everyone else gets the prototype's pretend order.
 //
 // The design waits on this device while the buyer is at Stripe (tm.pending),
 // so it can be put back as it was when they return.
-import { ORDER_SCRIPT, SHOP_OPEN } from './shop.js';
+import { SHOP_SERVER, SHOP_OPEN } from './shop.js';
 
 const PENDING = 'tm.pending';
 const FRESH_MS = 60 * 60 * 1000;    // a payment page left unpaid: an hour to come back
 const SESSION = /^cs_(test|live)_\w+$/;
 
-export function createCheckout({ store, script = ORDER_SCRIPT, open = SHOP_OPEN }) {
+export function createCheckout({ store, server = SHOP_SERVER, open = SHOP_OPEN }) {
   const url = new URL(location.href);
   const sw = url.searchParams.get('shop');
   if (sw === 'test') store.set('tm.shop', 'test');
   else if (sw === 'off') store.set('tm.shop', '');
-  const on = !!script && (open || store.get('tm.shop') === 'test');
+  const on = !!server && (open || store.get('tm.shop') === 'test');
 
   // What came back from Stripe, then out of the address bar (a reload must
   // not bring it back).
@@ -37,8 +37,8 @@ export function createCheckout({ store, script = ORDER_SCRIPT, open = SHOP_OPEN 
     let r;
     try {
       // As text: a "simple" request, which the browser sends without asking
-      // Google first.
-      r = await fetch(script, { method: 'POST', body: JSON.stringify(body) });
+      // the server first.
+      r = await fetch(server, { method: 'POST', body: JSON.stringify(body) });
     } catch {
       throw new Error('The shop couldn\'t be reached. Nothing was charged. Check the connection and try again.');
     }

@@ -1,18 +1,20 @@
-// The real checkout (steps 16a and 16b), against a pretend Stripe and order
-// sheet: the order sheet's own script (sheet/main.js) answers the page, with
-// test/fake-shop.mjs standing in for Stripe and the sheet. Nothing reaches
-// Stripe or Google: every call to script.google.com and checkout.stripe.com
-// is answered here, and any other outside request is refused.
+// The real checkout (steps 16a and 16b), against a pretend Stripe: the
+// shop's own server answers the page, the very bundle a deploy uploads,
+// running in Cloudflare's runtime on this computer with a database of its own
+// (server/test/local.mjs), and test/fake-shop.mjs stands in for Stripe.
+// Nothing reaches Stripe or Cloudflare: every call to the server's address
+// and to checkout.stripe.com is answered here, and any other outside request
+// is refused. It needs the server's tools: npm install in server/.
 //
-// It needs a build that names the pretend script, served on its own port:
-//   VITE_ORDER_SCRIPT=https://script.google.com/macros/s/e2e-test/exec npx vite build --outDir /tmp/dist-shop
+// It needs a build that names a pretend server, served on its own port:
+//   VITE_SHOP_SERVER=https://teemasher-shop.e2e-test.workers.dev/ npx vite build --outDir /tmp/dist-shop
 //   npx vite preview --outDir /tmp/dist-shop --port 4174 --strictPort --bypass-lock
 //   node e2e/checkout.js [http://localhost:4174/] [chromium|webkit]
 const { chromium, webkit } = require('playwright');
 
 const BASE = process.argv[2] || 'http://localhost:4174/';
 const ENGINE = process.argv[3] === 'webkit' ? webkit : chromium;
-const SCRIPT = 'https://script.google.com/macros/s/e2e-test/exec';
+const SERVER = 'https://teemasher-shop.e2e-test.workers.dev/';
 const STRIPE = 'https://checkout.stripe.com/';
 
 let fails = 0;
@@ -24,11 +26,18 @@ function check(label, got, want) {
 }
 
 (async () => {
-  const { handle } = await import('../sheet/main.js');
-  const { fakeEnv } = await import('../test/fake-shop.mjs');
-  const shop = fakeEnv({ sites: [BASE] });
-  let scriptMode = 'ok';               // 'ok' | 'error' | 'down'
-  const calls = [];                     // what the page asked the script
+  const { startShop } = await import('../server/test/local.mjs');
+  const { fakeStripe } = await import('../test/fake-shop.mjs');
+  const stripe = fakeStripe();
+  // The server reads the designs list from the game's own build, as it does
+  // from the site.
+  const shop = await startShop({
+    stripe,
+    sites: [BASE],
+    outside: (req) => (req.url.startsWith(BASE) ? fetch(req.url) : new Response('not found', { status: 404 })),
+  });
+  let serverMode = 'ok';               // 'ok' | 'error' (Stripe fails) | 'down' (no connection)
+  const calls = [];                     // what the page asked the server
   const odd = [];                       // requests that should not happen
 
   const browser = await ENGINE.launch(ENGINE === chromium ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {});
@@ -41,27 +50,30 @@ function check(label, got, want) {
       const req = route.request();
       const url = req.url();
       if (url.startsWith(BASE)) return route.continue();
-      if (url.startsWith(SCRIPT)) {
+      if (url.startsWith(SERVER)) {
+        // Only the page's own simple request: a POST as text, no preflight.
         if (req.method() !== 'POST') { odd.push(`${req.method()} ${url}`); return route.abort(); }
-        const type = req.headers()['content-type'] || '';
-        if (!type.startsWith('text/plain')) odd.push(`script called as ${type}`);
+        const headers = await req.allHeaders();
+        const type = headers['content-type'] || '';
+        if (!type.startsWith('text/plain')) odd.push(`server called as ${type}`);
         const body = req.postData();
         calls.push(JSON.parse(body));
-        if (scriptMode === 'down') return route.abort('internetdisconnected');
-        const out = scriptMode === 'error'
-          ? { error: 'The shop had a problem. Nothing was charged. Try again in a minute.' }
-          : handle(body, shop.env);
-        return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(out) });
+        if (serverMode === 'down') return route.abort('internetdisconnected');
+        stripe.refuse = serverMode === 'error' ? () => true : null;
+        const res = await shop.fetch('/', { method: 'POST', headers: { Origin: headers.origin ?? '', 'Content-Type': type }, body });
+        const back = Object.fromEntries(res.headers);
+        if (back['access-control-allow-origin'] !== headers.origin) odd.push(`the server's answer isn't for ${headers.origin}`);
+        return route.fulfill({ status: res.status, headers: back, body: Buffer.from(await res.arrayBuffer()) });
       }
       if (url.startsWith(STRIPE)) {
         // The pretend payment page: Pay, or back without paying.
         const pay = url.match(/\/pretend-pay\/(\w+)$/);
         if (pay) {
-          const s = shop.stripe.pay(pay[1]);
+          const s = stripe.pay(pay[1]);
           return route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(s.success_url)})</script>` });
         }
         const id = url.match(/\/c\/pay\/(\w+)$/)?.[1];
-        const s = shop.stripe.sessions.get(id);
+        const s = stripe.sessions.get(id);
         if (!s) { odd.push(`unknown payment page ${url}`); return route.fulfill({ status: 404, body: 'no such page' }); }
         return route.fulfill({
           contentType: 'text/html',
@@ -143,7 +155,7 @@ function check(label, got, want) {
   // To the payment page, and back without paying.
   await holdIt(p);
   await p.waitForURL(`${STRIPE}**`, { timeout: 20000 });
-  check('the order the script got', calls.at(-1), {
+  check('the order the server got', calls.at(-1), {
     do: 'checkout',
     order: { front: start, back: null, colour: 'black', size: 'M', region: 'eu', credits: 0, gift: false },
     back: BASE,
@@ -157,19 +169,19 @@ function check(label, got, want) {
   check('…the address clean, nothing waiting', await p.evaluate(() => [location.search, localStorage.getItem('tm.pending')]), ['', '']);
 
   // The shop says no: a word, and the hold is back.
-  scriptMode = 'error';
+  serverMode = 'error';
   await holdIt(p);
   await p.waitForFunction(() => document.querySelector('.pay-msg').textContent.includes('problem'), null, { timeout: 20000 });
   check('a shop problem: said, and ready again', [await text(p, '.pay-msg'), await p.$eval('.hold', (b) => b.disabled), p.url().startsWith(BASE)],
     ['The shop had a problem. Nothing was charged. Try again in a minute.', false, true]);
-  scriptMode = 'down';
+  serverMode = 'down';
   await holdIt(p);
   await p.waitForFunction(() => document.querySelector('.pay-msg').textContent.includes('reached'), null, { timeout: 20000 });
   check('no connection: said', await text(p, '.pay-msg'), (t) => t.startsWith('The shop couldn\'t be reached'));
   check('…nothing waiting', await p.evaluate(() => localStorage.getItem('tm.pending')), '');
-  scriptMode = 'ok';
+  serverMode = 'ok';
 
-  // Now paid: the order, numbered, in the sheet and the owner's email.
+  // Now paid: the order, numbered, in the server's database and on Stripe's payment.
   const orders = await p.evaluate(() => Number(localStorage.getItem('tm.orders')) || 0);
   await holdIt(p);
   await p.waitForURL(`${STRIPE}**`, { timeout: 20000 });
@@ -177,8 +189,10 @@ function check(label, got, want) {
   await p.waitForFunction(() => window.tee && tee.review && !document.querySelector('.sheet-done').hidden, null, { timeout: 90000 });
   check('paid: the order number', await text(p, '.sheet-done h2'), 'Order TM-0001');
   check('…in test mode', await text(p, '.done-fine'), 'Paid in Stripe\'s test mode: nothing was charged and nothing ships.');
-  check('the sheet has it, once', shop.rows.map((r) => [r.order, r.size, r.colour, r.total, r.status, r.mode]), [['TM-0001', 'M', 'Black', '€40', 'To print', 'test']]);
-  check('the owner\'s slip', shop.mails.map((m) => m.subject), ['[TEST] Order TM-0001: M · Black · 3 pieces']);
+  const rows = (await shop.db.prepare('SELECT number, size, colour, total, status, mode, marked FROM orders').all()).results;
+  check('the server has it, once', rows.map((r) => [r.number, r.size, r.colour, r.total, r.status, r.mode, r.marked]), [[1, 'M', 'Black', '€40', 'To print', 'test', 1]]);
+  const paidOne = [...stripe.sessions.values()].find((s) => s.payment_status === 'paid');
+  check('…and Stripe\'s payment says what to print', stripe.intentOf(paidOne.id)?.description, (d) => /^TM-0001 · M · Black · Front: .+ \/ .+ \/ .+ · Back: none$/.test(d || ''));
   check('the device counts it, nothing waits', await p.evaluate(() => [Number(localStorage.getItem('tm.orders')), localStorage.getItem('tm.pending'), location.search]), [orders + 1, '', '']);
   check('the done view is live (not waiting for a finger)', await p.$$eval('.sheet-done button:not([hidden])', (bs) => bs.every((b) => !b.disabled)), true);
   const asked = calls.length;
@@ -194,10 +208,13 @@ function check(label, got, want) {
     await p2.goto(`${BASE}?shop=test`);
     await ready(p2);
     // Another payment made elsewhere, paid; this device has nothing waiting.
-    const s = shop.env.stripe('post', '/v1/checkout/sessions', (await import('../sheet/main.js')).sessionParams(
-      (await import('../sheet/main.js')).checkOrder({ front: start, back: null, colour: 'olive', size: 'S', region: 'eu' }, shop.env.list()), BASE));
-    shop.stripe.pay(s.id);
-    await p2.goto(`${BASE}?paid=${s.id}`);
+    const made = await (await shop.fetch('/', {
+      method: 'POST',
+      headers: { Origin: new URL(BASE).origin },
+      body: JSON.stringify({ do: 'checkout', order: { front: start, back: null, colour: 'olive', size: 'S', region: 'eu' }, back: BASE }),
+    })).json();
+    stripe.pay(made.id);
+    await p2.goto(`${BASE}?paid=${made.id}`);
     await ready(p2);
     await p2.waitForFunction(() => document.getElementById('tip').classList.contains('on'), null, { timeout: 20000 });
     check('paid, nothing to show: a word', await text(p2, '#tip'), 'Order TM-0002 is paid. Thank you!');
@@ -242,5 +259,6 @@ function check(label, got, want) {
   console.log('errors', errs);
   console.log(fails ? `${fails} FAILED` : 'all ok');
   await browser.close();
+  await shop.dispose();
   process.exit(fails || errs.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

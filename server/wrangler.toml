@@ -1,0 +1,23 @@
+# The shop's server on Cloudflare (README, "The shop's server").
+# After a change here or in the code: npx wrangler deploy (in this folder).
+name = "teemasher-shop"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# The game's addresses, comma-separated: orders come only from these pages,
+# and a payment returns there.
+[vars]
+SITES = "https://johnytrip.github.io/teemasher3000/"
+
+# The orders and their numbers. The first deploy makes this database.
+[[d1_databases]]
+binding = "DB"
+database_name = "teemasher-shop"
+
+# Every 10 minutes: paid orders the page never reported.
+[triggers]
+crons = ["*/10 * * * *"]
+
+# What the server did, under Workers & Pages → teemasher-shop → Logs.
+[observability]
+enabled = true

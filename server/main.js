@@ -1,15 +1,16 @@
-// The order sheet's script (step 16): the shop's back end, in a Google Sheet
-// the owner keeps. It makes Stripe's payment page for exactly the tee in the
-// review, and writes each paid order into the sheet and the owner's email as
-// a print slip (decisions 72, 73, 76). The prices are the game's own
-// (src/pricing.js), worked out again here from the shop's live list of
-// designs, so a changed page can't lower them. Stripe's secret key lives in
-// the script's settings, never in the site.
+// The shop's server (step 16, decision 82): a small program on the owner's
+// Cloudflare account, deployed from this folder (README, "The shop's
+// server"). It makes Stripe's payment page for exactly the tee in the review.
+// Once the buyer has paid, it gives the order its number (TM-0001), keeps it
+// in its database and writes it on the payment in Stripe, where the owner
+// reads what to print and where to send it (decisions 72, 73, 76). The prices
+// are the game's own (src/pricing.js), worked out again here from the shop's
+// live list of designs, so a changed page can't lower them. Stripe's secret
+// key lives in Cloudflare's settings, never in the site.
 //
-// This file is the logic, with no Google service in it: they come in as
-// `env` (sheet/apps-script.js passes Google's; the tests a pretend Stripe
-// and sheet). `npm run sheet` builds both into sheet/Code.gs, which the
-// owner pastes into the sheet (README, "The order sheet").
+// This file is the logic, with no Cloudflare service in it: they come in as
+// `env` (worker.js passes Cloudflare's; the tests a pretend Stripe and
+// database, test/fake-shop.mjs).
 import { readList, SLOTS, SLOT_NAMES } from '../src/catalog.js';
 import { quote, REGIONS, euro } from '../src/pricing.js';
 import { COLOURS, SIZES } from '../src/shop.js';
@@ -18,11 +19,19 @@ import { EU, WORLD } from './countries.js';
 export const STRIPE_VERSION = '2026-11-18.endive';
 export const SHOP = 'teemasher';          // marks this shop's payments in Stripe
 export const STATUSES = ['To print', 'Printed', 'Sent', 'Refunded'];
-export const HEADERS = [
-  'Order', 'Paid', 'Status', 'Size', 'Colour',
-  'Front upper', 'Front center', 'Front bottom', 'Back upper', 'Back center', 'Back bottom',
-  'Name', 'Address', 'Country', 'Email', 'Total', 'Shipping', 'Credits', 'Stripe', 'Mode',
+// An order in the server's database (worker.js), besides its number. No
+// name, address or email: Stripe keeps those, with the payment.
+export const COLUMNS = [
+  'session', 'paid', 'status', 'size', 'colour',
+  'front_upper', 'front_center', 'front_bottom', 'back_upper', 'back_center', 'back_bottom',
+  'shipping', 'total', 'credits', 'mode',
 ];
+// Orders the 10-minute check takes on in one run. Cloudflare's free plan
+// allows a run 50 calls out (to Stripe and to the database); the rest wait
+// for the next run.
+export const PER_RUN = 10;
+
+export const orderName = (n) => `TM-${String(n).padStart(4, '0')}`;
 
 // Said to the buyer as it is. Anything else is logged, and the buyer told
 // that the shop had a problem.
@@ -103,6 +112,25 @@ export function checkOrder(o, list) {
 const idsOf = (side) => (side ? SLOTS.map((s) => side[s]?.id ?? '').join('|') : '');
 const namesOf = (side) => (side ? SLOTS.map((s) => (side[s]?.name ?? '').replace(/\|/g, '/').slice(0, 100)).join('|') : '');
 
+// …and read back: the names, upper to bottom ('' for an empty row).
+const sideNames = (m, k) => {
+  const ids = (m[k] ?? '').split('|');
+  const names = (m[`${k}_names`] ?? '').split('|');
+  return SLOTS.map((s, i) => (ids[i] ? names[i] || ids[i] : ''));
+};
+
+/**
+ * What to print, in one line, from a payment's notes: "M · Black · Front:
+ * Keep Trashin' / – / Play Stupid · Back: none" (each side upper / center /
+ * bottom). It is the payment's description in Stripe, where the owner reads
+ * the order.
+ */
+export function printLine(m) {
+  const colour = COLOURS.find((c) => c.id === m.colour)?.name ?? m.colour ?? '';
+  const side = (k) => sideNames(m, k).map((n) => n || '–').join(' / ');
+  return [m.size ?? '', colour, `Front: ${side('front')}`, `Back: ${m.back ? side('back') : 'none'}`].join(' · ');
+}
+
 /**
  * Stripe's payment page for a checked order (Checkout Session parameters).
  * `back`: the game's address, where the buyer returns. Free pieces (credits,
@@ -157,7 +185,7 @@ export function sessionParams(c, back) {
     }],
     metadata: meta,
     payment_intent_data: {
-      description: `TeeMasher 3000 · ${c.colour.name} · ${c.size.id} · ${items.length - 1} ${items.length === 2 ? 'piece' : 'pieces'}`,
+      description: `TeeMasher 3000 · ${printLine(meta)}`,
       metadata: meta,
     },
   };
@@ -171,129 +199,95 @@ const siteOf = (back, env) => env.sites.find((s) => typeof back === 'string' && 
  * `back` (the page's address) must be one of the shop's sites; the buyer
  * returns to that site's own address, whatever else `back` says.
  */
-export function checkout(req, env) {
+export async function checkout(req, env) {
   const site = siteOf(req.back, env);
   if (!site) throw new OrderError('This page can\'t order from this shop.');
-  const c = checkOrder(req.order, env.list(site));
+  const c = checkOrder(req.order, await env.list(site));
   // Credits and gifts are still kept on the buyer's device (until step 16c),
   // so only a test payment may use them.
   if (isLive(env.key) && (c.q.creditsUsed || c.q.giftUsed)) {
     throw new OrderError('Credits and gifts can\'t be used in the shop yet.');
   }
-  const s = env.stripe('post', '/v1/checkout/sessions', sessionParams(c, site));
+  const s = await env.stripe('post', '/v1/checkout/sessions', sessionParams(c, site));
   return { url: s.url, id: s.id };
 }
 
 /** { do: 'paid', session } → { paid, order } once Stripe has the money. */
-export function paid(req, env) {
+export async function paid(req, env) {
   const id = typeof req.session === 'string' ? req.session : '';
   if (!/^cs_(test|live)_\w+$/.test(id)) throw new OrderError('No such payment.');
-  const s = env.stripe('get', `/v1/checkout/sessions/${id}`);
+  const s = await env.stripe('get', `/v1/checkout/sessions/${id}`);
   if (s.metadata?.shop !== SHOP) throw new OrderError('No such payment.');
   if (s.payment_status !== 'paid') return { paid: false, status: s.status };
-  return { paid: true, order: record(s, env).order };
+  return { paid: true, order: (await record(s, env)).order };
 }
 
-const sideNames = (m, k) => {
-  const ids = (m[k] ?? '').split('|');
-  const names = (m[`${k}_names`] ?? '').split('|');
-  return SLOTS.map((s, i) => (ids[i] ? names[i] || ids[i] : ''));
-};
-
-// A paid payment as a row of the order sheet.
-export function rowOf(s, number, env) {
+// A paid payment as the server keeps it (COLUMNS).
+export function rowOf(s, env) {
   const m = s.metadata ?? {};
-  const ship = s.collected_information?.shipping_details ?? s.shipping_details ?? null;
-  const a = ship?.address ?? s.customer_details?.address ?? {};
+  const front = sideNames(m, 'front');
+  const back = m.back ? sideNames(m, 'back') : ['', '', ''];
   const credits = Number(m.credits) || 0;
   return {
-    order: `TM-${String(number).padStart(4, '0')}`,
-    paid: env.format(env.now()),
+    session: s.id,
+    paid: new Date(env.now()).toISOString().replace(/\.\d+Z$/, 'Z'),
     status: STATUSES[0],
     size: m.size ?? '',
     colour: COLOURS.find((c) => c.id === m.colour)?.name ?? m.colour ?? '',
-    front: sideNames(m, 'front'),
-    back: m.back ? sideNames(m, 'back') : ['', '', ''],
-    name: ship?.name ?? s.customer_details?.name ?? '',
-    address: [a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.state].filter(Boolean).join('\n'),
-    country: a.country ?? '',
-    email: s.customer_details?.email ?? '',
-    total: euro(s.amount_total ?? 0),
+    front_upper: front[0], front_center: front[1], front_bottom: front[2],
+    back_upper: back[0], back_center: back[1], back_bottom: back[2],
     shipping: has(REGIONS, m.region || '') ? REGIONS[m.region].name : m.region ?? '',
+    total: euro(s.amount_total ?? 0),
     credits: [credits ? (credits === 1 ? '1 credit' : `${credits} credits`) : '', m.gift === '1' ? 'a gift' : ''].filter(Boolean).join(', '),
-    stripe: s.id,
     mode: s.livemode ? 'live' : 'test',
   };
 }
-export const valuesOf = (r) => [
-  r.order, r.paid, r.status, r.size, r.colour, ...r.front, ...r.back,
-  r.name, r.address, r.country, r.email, r.total, r.shipping, r.credits, r.stripe, r.mode,
-];
-
-// The owner's email for an order: what to print, for whom, where to send it.
-export function slipOf(r, sheetUrl = '') {
-  const hasBack = r.back.some(Boolean);
-  const pieces = [...r.front, ...r.back].filter(Boolean).length;
-  const side = (names) => SLOTS.map((s, i) => `  ${SLOT_NAMES[s]}: ${names[i] || '(empty)'}`).join('\n');
-  const lines = [
-    `New paid order ${r.order}, ${r.paid}.${r.mode === 'test' ? ' A TEST payment: don\'t print it.' : ''}`,
-    '',
-    'PRINT',
-    `T-shirt: ${r.colour}, size ${r.size}`,
-    hasBack ? 'Front' : 'Front (no back)',
-    side(r.front),
-    ...(hasBack ? ['Back', side(r.back)] : []),
-    '',
-    'SEND TO',
-    r.name,
-    r.address,
-    r.country,
-    '',
-    `Buyer's email: ${r.email}`,
-    `Paid: ${r.total}, shipping ${r.shipping}${r.credits ? `, used ${r.credits}` : ''}`,
-    `Stripe: ${r.stripe}`,
-    ...(sheetUrl ? ['', `The order sheet: ${sheetUrl}`] : []),
-  ];
-  return {
-    subject: `${r.mode === 'test' ? '[TEST] ' : ''}Order ${r.order}: ${r.size} · ${r.colour} · ${pieces} ${pieces === 1 ? 'piece' : 'pieces'}${hasBack ? ', front and back' : ''}`,
-    text: `${lines.join('\n')}\n`,
-  };
-}
 
 /**
- * Writes a paid payment into the sheet and emails the slip, once: a second
- * call for the same payment gives back its order number. Returns { order,
- * fresh }.
+ * A paid payment, recorded once: it gets the next order number (a second
+ * call for the same payment gives back its number), and the number goes on
+ * the payment in Stripe, with what to print. `had`: what the database
+ * already holds for it ({ number, marked }), if that was looked up. Returns
+ * { order, fresh }.
  */
-export function record(s, env) {
-  return env.withLock(() => {
-    const had = env.orders.find(s.id);
-    if (had) return { order: had, fresh: false };
-    const r = rowOf(s, env.nextNumber(), env);
-    env.orders.add(r);
+export async function record(s, env, had = null) {
+  const saved = had ? { ...had, fresh: false } : await env.orders.save(rowOf(s, env));
+  const order = orderName(saved.number);
+  if (!saved.marked) {
     try {
-      const slip = slipOf(r, env.sheetUrl);
-      env.mail(slip.subject, slip.text);
+      const pi = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id;
+      if (/^pi_\w+$/.test(pi || '')) {
+        await env.stripe('post', `/v1/payment_intents/${pi}`, { description: `${order} · ${printLine(s.metadata ?? {})}`, metadata: { order } });
+      }
+      await env.orders.mark(s.id);
     } catch (err) {
-      env.log?.(err);            // the row is there; the email is the extra
+      env.log?.(err);            // the order is kept; the 10-minute check tries again
     }
-    return { order: r.order, fresh: true };
-  });
+  }
+  return { order, fresh: saved.fresh };
 }
 
 /**
- * Every few minutes: payments of the last few days that went through but
- * aren't in the sheet (the buyer closed the page before coming back, or the
- * payment took time). Returns how many it wrote.
+ * Every 10 minutes: payments of the last few days that went through but
+ * aren't recorded (the buyer closed the page before coming back, or the
+ * payment took time), or whose number isn't on Stripe's payment yet. At most
+ * PER_RUN of them in a run. Returns how many it recorded.
  */
-export function checkRecent(env, { days = 3 } = {}) {
+export async function checkRecent(env, { days = 3 } = {}) {
   const since = Math.floor(env.now() / 1000) - days * 86400;
   let after = null;
   let fresh = 0;
-  for (let page = 0; page < 20; page++) {
-    const res = env.stripe('get', '/v1/checkout/sessions', { status: 'complete', created: { gte: since }, limit: 100, starting_after: after });
-    for (const s of res.data) {
-      if (s.metadata?.shop === SHOP && s.payment_status === 'paid' && record(s, env).fresh) fresh++;
+  let left = PER_RUN;
+  for (let page = 0; page < 5 && left > 0; page++) {
+    const res = await env.stripe('get', '/v1/checkout/sessions', { status: 'complete', created: { gte: since }, limit: 100, starting_after: after });
+    const ours = res.data.filter((s) => s.metadata?.shop === SHOP && s.payment_status === 'paid');
+    const known = await env.orders.known(ours.map((s) => s.id));
+    for (const s of ours) {
+      const had = known.get(s.id);
+      if (had?.marked) continue;
+      if (left <= 0) break;
+      left--;
+      if ((await record(s, env, had ?? null)).fresh) fresh++;
     }
     if (!res.has_more || !res.data.length) break;
     after = res.data[res.data.length - 1].id;
@@ -302,12 +296,12 @@ export function checkRecent(env, { days = 3 } = {}) {
 }
 
 /** A request from the page (its body as text) → the answer. */
-export function handle(body, env) {
+export async function handle(body, env) {
   let req = null;
   try {
     req = JSON.parse(body);
-    if (req?.do === 'checkout') return checkout(req, env);
-    if (req?.do === 'paid') return paid(req, env);
+    if (req?.do === 'checkout') return await checkout(req, env);
+    if (req?.do === 'paid') return await paid(req, env);
     return { error: 'The shop didn\'t understand that.' };
   } catch (err) {
     if (err instanceof OrderError) return { error: err.message };
@@ -317,5 +311,19 @@ export function handle(body, env) {
         ? 'The shop couldn\'t check the payment just now. Reload the page in a minute.'
         : 'The shop had a problem. Nothing was charged. Try again in a minute.',
     };
+  }
+}
+
+/** Opened in a browser: is the shop set up, and does Stripe take its key? */
+export async function status(env) {
+  const shop = 'TeeMasher 3000';
+  if (!env.key) return { shop, stripe: 'no key yet' };
+  const mode = isLive(env.key) ? 'live' : 'test';
+  try {
+    await env.stripe('get', '/v1/checkout/sessions', { limit: 1 });
+    return { shop, stripe: `${mode} mode, the key works` };
+  } catch (err) {
+    env.log?.(err);
+    return { shop, stripe: `${mode} key, but Stripe ${err instanceof StripeError ? `refused it (${err.status})` : 'didn\'t answer'}` };
   }
 }

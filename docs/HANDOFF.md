@@ -1,6 +1,6 @@
 # TeeMasher 3000: handoff for the next Claude Code session
 
-Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.9.3 (steps 16a and 16b, 15 December 2026). A new session (another account) continues from
+Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.9.4 (the shop's server on Cloudflare, 15 December 2026). A new session (another account) continues from
 here. Read this file first, then `README.md` and `docs/PLAN.md` (the plan holds every
 decision, numbered, and the steps).
 
@@ -18,8 +18,9 @@ decision, numbered, and the steps).
   pixel UI kit drawn by `scripts/pixel-ui/build_ui.py` (PIL/numpy, SCALE 3). The kit
   writes `src/ui/*.png` and `src/ui/kit.css` (vars `--ui-*` and `--k-*`). PNGs under 4 KB
   are inlined by Vite. After changing the kit: `cd scripts/pixel-ui && python3 build_ui.py`.
-- Commands: `npm install`, `npm run dev`, `npm run build`, `npm test` (21 unit tests:
-  pricing, gift codes), `npm run model` (source model → optimized model).
+- Commands: `npm install`, `npm run dev`, `npm run build`, `npm test` (61 unit tests),
+  `npm run test:server` (the shop's server in Cloudflare's runtime; `npm install` in
+  `server/` first), `npm run model` (source model → optimized model).
 
 ## 2. How the user works (standing rules)
 
@@ -34,20 +35,30 @@ decision, numbered, and the steps).
 - Keep the user's personal details (email etc.) out of the repo and out of requests to
   outside services.
 - No API keys in the page. (The AI server that needed one was removed in v0.9.)
+- The owner doesn't use Google. Build on what they already have: GitHub, Cloudflare (the
+  shop's server, decision 82) and Stripe.
 - Ideas the user asked to keep for later were folded into `docs/PLAN.md` long ago; the
   steps below are the current list.
 
-## 3. Where it stands: v0.9.3 is live
+## 3. Where it stands: v0.9.4 is live
+
+**v0.9.4, the shop's server moves to Cloudflare (decision 82):** the owner doesn't use
+Google, so the order sheet's script became a small Cloudflare Worker (`server/`) on the
+owner's free account, deployed with `npx wrangler deploy` as in step 8. It does the same
+work: checks and prices the order, makes Stripe's payment page, and numbers each paid order
+in its D1 database (no names or addresses there). The number and what to print go on the
+payment in Stripe, where the owner reads the orders (dashboard, iPhone app; Stripe emails
+them at each payment). It was checked in Cloudflare's own runtime on this Mac (Miniflare)
+against a pretend Stripe, and the game against it. **Still off on the live site**:
+`SHOP_SERVER` in `src/shop.js` is empty until the owner has deployed it (README, "The
+shop's server").
 
 **v0.9.3, steps 16a and 16b (payment, orders to the owner):** the review has sizes (S to XL,
 from the owner's blank, with a size chart) and the hold waits for one. The real checkout
-is built: the game sends the order to the order sheet's script (a Google Sheet with an
-Apps Script, `sheet/`, pasted in as `sheet/Code.gs`), which checks and prices it, makes
-Stripe's payment page, and once paid writes a row and emails the owner a print slip.
-It was built and checked against a pretend Stripe only. **It is off on the live site**:
-`ORDER_SCRIPT` in `src/shop.js` is empty until the owner has set up Stripe and the sheet
-(README, "The order sheet"), and even then only a device opened with `?shop=test` pays,
-in test mode, until 16d opens the shop. Details: PLAN step 16.
+is built: the game sends the order to the shop's server (in v0.9.3 a Google Sheet's
+Apps Script; since v0.9.4 the Cloudflare Worker above), which checks and prices it, makes
+Stripe's payment page, and records each paid order once. Only a device opened with
+`?shop=test` pays, in test mode, until 16d opens the shop. Details: PLAN step 16.
 
 **v0.9.2, step 17b (the upload page):** `upload.html`, not linked from the game, is the
 owner's page for the designs. It signs in with a GitHub key the owner makes (fine-grained,
@@ -116,12 +127,16 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
    (README, "Adding a design"). Never make it for them, ask for it, or type it in
    anywhere. If they haven't published from the page yet, offer to walk them through
    it, then check the commit it made and the deploy (`gh`).
-5. **The order sheet's set-up** (README, "The order sheet"). The owner makes the Stripe
-   account, the sheet and its web app. Stripe's secret key goes into the script's
-   settings only: never ask for it, see it, or type it in anywhere. The web app's URL is
-   not secret: when they give it, put it in `ORDER_SCRIPT` (`src/shop.js`), release, and
-   ask them to try a test payment with `?shop=test` (card 4242 4242 4242 4242). Then
-   check the row and the slip with them.
+5. **The shop's server set-up** (README, "The shop's server"). The owner makes the
+   Stripe account and turns on its emails, then in `server/` runs `npm install`,
+   `npx wrangler login` and `npx wrangler deploy` on their Cloudflare account (the one
+   from step 8). Stripe's secret key goes into Cloudflare only, with
+   `npx wrangler secret put STRIPE_SECRET_KEY`, typed by the owner: never ask for it,
+   see it, or type it in anywhere. The server's address is not secret: when they give it,
+   put it in `SHOP_SERVER` (`src/shop.js`), release, and ask them to try a test payment
+   with `?shop=test` (card 4242 4242 4242 4242). Then check with them that the payment in
+   Stripe shows the order number and what to print. The user said "Later" to the
+   walkthrough on 15 December 2026.
 6. **Returns.** Does the buyer pay the postage for a return (proposed: yes)? Needed for
    the terms (16d).
 
@@ -140,10 +155,11 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
     (`src/props.js`), and check the print layout on the new shirt.
 15. **Share my design** (69): an image of the tee (front, and the back if there is one)
     to save or share, and a link that opens the same design.
-16. **Real checkout** (69, 72 to 81). Interview done (PLAN section 0d): the owner prints
+16. **Real checkout** (69, 72 to 82). Interview done (PLAN section 0d): the owner prints
     and posts; the EU and the rest of the world (€5 / €10 shipping); Stripe; sizes S to XL,
-    unisex; a VAT-exempt business; 14-day returns. *Done: 16a payment and 16b orders to the
-    owner in v0.9.3, against a pretend Stripe.* Next: the owner's set-up and a test payment
+    unisex; a VAT-exempt business; 14-day returns; the server on Cloudflare, not Google
+    (82). *Done: 16a payment and 16b orders to the owner in v0.9.3, their server moved to
+    Cloudflare in v0.9.4, against a pretend Stripe.* Next: the owner's set-up and a test payment
     (section 4, item 5), then 16c codes without an account, then 16d the terms and going
     live. Still to get from the owner: whether the buyer pays the postage for a return
     (proposed: yes).
@@ -171,12 +187,14 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
   settles 130 ms after the last event); mouse drag with fling.
 - `src/review.js`: the review sheet, sizes and the size chart, hold to order (or to pay:
   `shop`, `setPay`, `paid`), tickets and gifts (history `#review`).
-- `src/shop.js` (colours, sizes, `ORDER_SCRIPT`, `SHOP_OPEN`) and `src/checkout.js`
-  (`?shop=test`, the call to the script, `tm.pending` while the buyer is at Stripe,
+- `src/shop.js` (colours, sizes, `SHOP_SERVER`, `SHOP_OPEN`) and `src/checkout.js`
+  (`?shop=test`, the call to the server, `tm.pending` while the buyer is at Stripe,
   `arrival()` on the way back). `src/main.js`: `restore()` and `welcomeBack()`.
-- `sheet/`: the order sheet's script. `main.js` (pure: `checkout`, `paid`, `record`,
-  `checkRecent`, `handle`), `apps-script.js` (Google's services; `doPost`, `doGet`,
-  `setup`, `checkRecent`), `countries.js`; `npm run sheet` → `sheet/Code.gs`.
+- `server/`: the shop's server, a Cloudflare Worker. `main.js` (pure: `checkout`, `paid`,
+  `record`, `checkRecent`, `handle`, `status`), `worker.js` (Cloudflare's side: `fetch`
+  with the origin check, `scheduled`, the D1 table `orders`), `countries.js`,
+  `wrangler.toml` (name, D1 binding `DB`, the 10-minute cron, `SITES`), `test/local.mjs`
+  (it in Miniflare, from the `wrangler deploy --dry-run` bundle).
 - `src/print.js`, `src/tee.js`, `src/graphics.js`: the print, the shirt colour, the designs (loads the list).
 - `src/stage.js`, `src/lens.js`: renderer, camera framing (`focusOn`), scenes, the
   frame-rate guard (steps down on slow phones; body class `lite`).
@@ -187,11 +205,15 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
 ## 7. Checking changes
 
 - `npm test` for the list of designs, the upload page's arithmetic, the pricing and gift
-  rules, and the order sheet's script (against `test/fake-shop.mjs`, a pretend Stripe and
-  sheet; also `sheet/Code.gs` up to date and run in a pretend Google Apps Script). After
-  changing `sheet/` or what it uses in `src/`, run `npm run sheet`.
-- `e2e/checkout.js` runs the game against the script with the pretend Stripe. It needs a
-  build that names a pretend script, on its own port (see `e2e/README.md`). Vite allows
+  rules, and the shop's server's logic (against `test/fake-shop.mjs`, a pretend Stripe and
+  database).
+- `npm run test:server` runs the server as Cloudflare would: the bundle from
+  `wrangler deploy --dry-run`, in workerd through Miniflare 5 (its options take one
+  `config` per worker: `manifest`, `env` bindings typed `text` and `d1`, `triggers`; the
+  outbound fetch goes in `dev.outboundService`), with a real D1 and the pretend Stripe.
+  It needs `npm install` in `server/` (wrangler is the folder's only dependency).
+- `e2e/checkout.js` runs the game against that server with the pretend Stripe. It needs a
+  build that names a pretend server, on its own port (see `e2e/README.md`). Vite allows
   one preview server per project: start a second with `--bypass-lock`.
 - Browser checks are in `e2e/` (see `e2e/README.md`): Playwright Chromium scripts
   against `vite preview --port 4173`, and a WebKit (Safari engine) strip check through

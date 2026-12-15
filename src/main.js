@@ -491,7 +491,7 @@ if (location.hash === '#look') history.replaceState(null, '', location.pathname 
 peek.querySelector('button').addEventListener('click', closePeek);
 
 // ---------- the order review ----------
-// The design as the shop's script takes it: design ids, null for empty.
+// The design as the shop's server takes it: design ids, null for empty.
 const design = () => ({
   front: { ...prints.front.slots },
   back: hasBack ? { ...prints.back.slots } : null,
