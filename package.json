@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "model": "node scripts/optimize-model.mjs",
+    "sheet": "node scripts/sheet/build.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {

@@ -134,6 +134,11 @@ export function createPartPicker(host, { initial, startPart = PARTS[0], onPiece,
     get part() { return active; },
     rows,
     get locked() { return new Set(locked); },
+    // Every part locked in: an order back from the payment page.
+    lockAll() {
+      for (const part of PARTS) locked.add(part);
+      for (const d of dots.children) d.classList.add('done');
+    },
     // Start the guided order again (after an order).
     restart() {
       locked.clear();

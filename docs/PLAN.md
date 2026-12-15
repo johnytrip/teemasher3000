@@ -329,13 +329,41 @@ The top area is for viewing only.
 14. **The new Dr Gonzo** (v0.10; decision 63). Made by the user with free tools, with my help at each step; see section 3b for the tools, the route and what the app needs from the model. Then `npm run model` and the props (`src/props.js`) are fitted to the new hands, and the print layout is checked on the new shirt.
 15. **Share my design** (decision 69). An image of the tee (front, and back if there is one) to save or share, and a link that opens the same design.
 16. **Real checkout** (decisions 69, 72 to 74 and 76 to 81). Today hold-to-order charges nothing, and credits and gift codes live in one browser only. The aim is the simplest set-up that takes real money and tells the owner what to print, with no server of our own and no accounts for buyers. Proposed: **Stripe** takes the payment, and **one Google Sheet with a small Apps Script** (Google's free scripts that live in a spreadsheet) does the rest. Its interview (decisions 76 to 81) settled it: the owner prints; the EU and the rest of the world; Stripe; sizes S to XL, unisex; a VAT-exempt business; 14-day returns. The step comes in four parts, each one version. 16a and 16b share the order sheet's script and are tried together in Stripe's test mode, once the owner has the Stripe account and the sheet:
-    - *16a. Payment (Stripe Checkout).* The flow:
+    - ✅ *16a. Payment (Stripe Checkout)* (v0.9.3, built against a pretend Stripe; the owner's test run waits for their set-up). The flow:
       1. Hold to order: the script makes a Stripe payment page for exactly this tee (pieces, colour, size, front and back, shipping, any codes as a discount).
       2. The buyer pays on Stripe's page (cards, Apple Pay, Google Pay), which also asks for their email and delivery address.
       3. They come back to the game, where their tickets show.
 
       Prices stay in `src/pricing.js`. The script works out the total again itself, so a changed page can't lower it. Stripe's secret key lives only in the script's settings, never in the page. Sizes (S to XL) are picked in the review, and the region picked there limits the addresses Stripe's page takes (decision 77). Everything is built and tried in Stripe's test mode first: the page and the script are built against a pretend Stripe (as the upload page was against a pretend GitHub), then tried with the owner's test account.
-    - *16b. Orders to the owner.* Each paid order becomes a row in the Sheet and an email to the owner, written as a print slip: what to print, for whom, and where to send it. It holds the date, the order number, the buyer's name, email and delivery address, the size, the colour, the front's and back's pieces by slot and design name, the codes used, and the total. The script asks Stripe whether the payment really went through before it writes. A check every few minutes also catches an order whose buyer closed the page before coming back. A Status column (to print, printed, sent) is the owner's to-do list.
+    - ✅ *16b. Orders to the owner* (v0.9.3, with 16a). Each paid order becomes a row in the Sheet and an email to the owner, written as a print slip: what to print, for whom, and where to send it. It holds the date, the order number, the buyer's name, email and delivery address, the size, the colour, the front's and back's pieces by slot and design name, the codes used, and the total. The script asks Stripe whether the payment really went through before it writes. A check every few minutes also catches an order whose buyer closed the page before coming back. A Status column (to print, printed, sent) is the owner's to-do list.
+
+      How 16a and 16b were built:
+      - *The switch*: `src/shop.js` holds the colours, the sizes (the owner's blank, laid flat, in cm), `ORDER_SCRIPT` (the web app's address: empty until the owner publishes it; a build can name another with `VITE_ORDER_SCRIPT`) and `SHOP_OPEN` (false until 16d). The real checkout runs when `ORDER_SCRIPT` is set and the shop is open, or on a device that opened the site with `?shop=test` (remembered; `?shop=off` ends it). Everyone else keeps the pretend order.
+      - *Sizes*: S, M, L and XL under the total, so they show in the small sheet too. The hold says "Pick a size" until one is picked, and the size is remembered on the device. "Chart" opens the size chart (width, length and sleeve, in cm or inches), with the picked size lit.
+      - *The order sheet's script* (`sheet/`): `main.js` is the logic, with no Google service in it, so it is tested in Node; `apps-script.js` hands it Google's (the sheet, web requests, email, a lock, the settings). `npm run sheet` bundles both, with `src/pricing.js`, `src/catalog.js` and `src/shop.js`, into one plain script, `sheet/Code.gs`, which the owner pastes into the sheet.
+      - *To Stripe*: the hold sends the design (each slot's design id, front and back), the colour, size and shipping, and the device's credits and gift, as text (a request browsers send without asking Google first). The script takes it only from the shop's sites (a setting; the live site by default), and the buyer returns to that site's own address. It reads the live `designs.json`, checks every piece is on offer in its row (an empty row only where the list allows it), and prices the order with `quote`, as the page does. Then it makes a Checkout Session with Stripe's API version pinned (2026-11-18):
+        - the tee (colour and size), then each piece at €5, a free one at €0 marked "(free)";
+        - shipping as a fixed rate (EU €5, outside the EU €10);
+        - the countries for the region (`sheet/countries.js`: the EU's 27, and for the rest every other country Stripe ships to, from its API description);
+        - cards (Apple Pay and Google Pay are cards there) and Link only, since a payment that takes days to clear would hold up a print;
+        - the order in the payment's notes.
+
+        The lines add up to the page's total in all 96 cases the tests try.
+      - *Credits and gifts* stay on the device until 16c. A test key takes the device's word for them; a live key refuses an order that uses them.
+      - *Back from Stripe*: the design waits on the device while the buyer pays (`tm.pending`: pieces, back, colour, size, shipping). Then:
+        - `?unpaid=1` (Stripe's back arrow, or a payment page left within the hour) puts the design back in the review, all locked in: "Not paid: nothing was charged."
+        - `?paid=…` puts it back and asks the script. Once Stripe has the money, the review shows "Order TM-0001" and the tickets, and the device counts its credits as before.
+        - The address is cleaned at once, so a reload asks nothing twice.
+        - A paid order whose design this device no longer has gets a short "paid" note instead.
+      - *Writing it down*: on the page's word or at the 10-minute check, the script fetches the payment from Stripe and writes only a paid one, once (under a lock, looked up by its Stripe id).
+        - The row: the number (TM-0001 on), the date, the status "To print", size, colour, each slot front and back, name, address, country, email, total, shipping, credits used, the Stripe id, and test or live.
+        - The email: a print slip; "[TEST]" in test mode.
+        - The 10-minute check reads the last three days' finished payments, page by page.
+      - *Set-up*: `setup()` makes the Orders tab (the headings, the Status choices) and the 10-minute timer, tests Stripe's key, and says what is next. The owner's steps are in README, "The order sheet".
+      - Checked:
+        - `npm test` (61 tests). New: the order checks, the payment page's lines and notes, unpaid and paid, once only, the slip, and the 10-minute check over many pages; also `sheet/Code.gs` up to date, and run in a pretend Google Apps Script with a pretend Stripe.
+        - `e2e/checkout.js` runs the game against the script itself, with a pretend Stripe and sheet (`test/fake-shop.mjs`): the switch, sizes and chart, to the payment page and back unpaid, a refusal, no connection, paid (the number, the row, the slip, once), a reload, the narrowest phone, and the pretend order without the switch. In Chromium and Playwright's WebKit.
+        - The earlier checks pass; `again6b` now picks a size.
     - *16c. Codes and credits without logging in.* Every credit earned and every gift is a code (random, long enough that it can't be guessed). The Sheet's Codes tab records each one: its value, the order it came from, and whether it has been used.
       - Save: the buyer's order email lists their codes. The game also keeps them on the device, with Copy and Share.
       - Move or share: a link with the code puts it on another phone, or in a friend's hands.
@@ -395,7 +423,7 @@ The top area is for viewing only.
       - *The build*: `upload.html` is the build's second page; the encoder and its WebAssembly (about 0.3 MB, two builds of which a browser loads one) load only on the upload page. The game shares one small file with it (the list's reader).
       - `build_designs.py` now stops when the list has designs from the upload page (designs without a number, or pictures not named `N-part.webp`), since it would drop them; `--force` runs it anyway.
       - Checked: `npm test` (50 tests; new: today's list read and written back byte for byte, the square, a new graphic, renames, the spelling rule, problems, the switch, one row only, the commit message). `e2e/upload.js` runs the page against a pretend GitHub, in Chromium and in Playwright's WebKit (the list above). The game's checks pass on the new build (lists, flow6).
-    - *Proposed order* (to confirm with the user): 17a and 17b are done; next step 16, then step 13, so the clearer strip is designed for rows of none to three chips. Step 16's interview can come early, so the Stripe and Google set-up can start soon.
+    - *Proposed order* (to confirm with the user): 17a and 17b are done; next step 16, then step 13, so the clearer strip is designed for rows of none to three chips. Step 16's interview can come early, so the Stripe and Google set-up can start soon. *Since then:* 16a and 16b are built (v0.9.3). Next: the owner's set-up and a test payment, then 16c and 16d, then step 13.
 
 ## 3b. Free tools for the new Dr Gonzo (step 14)
 

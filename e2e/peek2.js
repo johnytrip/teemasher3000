@@ -17,7 +17,7 @@ const { chromium, devices } = require('playwright');
   await tap(c); await p.waitForTimeout(1200);
   await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(1500);
   console.log('landscape peek', await p.evaluate(() => [tee.peeking, innerWidth, innerHeight, document.getElementById('peek').getBoundingClientRect().top]));
-  await p.screenshot({ path: 'shots/p3_land.png' });
+  await p.screenshot({ path: `${__dirname}/p3_land.png` });
   console.log('errors', errs);
   await b.close();
 })();

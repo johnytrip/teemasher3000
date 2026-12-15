@@ -28,7 +28,17 @@ camera to stop before it taps the print.
 | snd3 | Sound switch |
 | cycle2 | Scene button order Room → Casino → Tent city |
 | wheel6 | strip: wheel notches, trackpad streams, drags, flicks (Chromium) |
+| checkout | the real checkout (steps 16a, 16b) against the order sheet's own script (`sheet/main.js`) with a pretend Stripe and sheet (`test/fake-shop.mjs`); every call to script.google.com and checkout.stripe.com is answered by the check, any other outside request refused: `?shop=test`, sizes and the size chart (cm, inches), the order sent, Stripe's page and back unpaid (the design restored), the shop refusing, no connection, paid (the order number, one row, one slip), a reload, the pretend order without the switch, the sizes and chart on a 320 px phone. It needs its own build, which names the pretend script, on port 4174 (see below). Also in WebKit: `node e2e/checkout.js http://localhost:4174/ webkit`. (In Playwright's WebKit on the Mac, mouse clicks on the game page land far from where they are aimed, about 1,100 px off, though the page's own hit testing is right; there the check presses buttons with the keyboard.) |
 | upload | the upload page against a pretend GitHub (the script answers every call to api.github.com and refuses any other outside request; the key is made up): a refused key, signing in, today's list and pictures, the preview, a phone's width, reading pages (today's artwork page, a half-size page, another shape, no transparency, empty, not a picture), a design twice in a row, moving, the switch, the first look, publish as one commit (pictures, tree, commit, branch; the new picture lossless and alike to the script's), someone else saving first. Also runs in Playwright's WebKit: `node e2e/upload.js http://localhost:4173/ webkit` |
+
+The checkout check's build (Vite allows one preview server per project, hence
+`--bypass-lock` when the other one runs):
+
+```bash
+VITE_ORDER_SCRIPT=https://script.google.com/macros/s/e2e-test/exec npx vite build --outDir /tmp/dist-shop
+npx vite preview --outDir /tmp/dist-shop --port 4174 --strictPort --bypass-lock
+node e2e/checkout.js
+```
 
 WebKit (Safari's engine) through WebKitGTK's WebDriver (Linux, needs
 `apt-get install webkit2gtk-driver xvfb`):

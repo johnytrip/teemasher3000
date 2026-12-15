@@ -1,7 +1,7 @@
 // Tap on the print: a close look while the design is unfinished (with the
 // hint back to editing), the review once it is finished.
 const { chromium, devices } = require('playwright');
-const S = process.argv[2] || '.';
+const S = process.argv[2] || __dirname;   // where screenshots go (e2e/ by default)
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2 });

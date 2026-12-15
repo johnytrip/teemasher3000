@@ -9,6 +9,7 @@ const { chromium } = require('playwright');
   await lockAll(); await p.waitForFunction(() => document.getElementById('ask').classList.contains('on')); await p.keyboard.press('Enter');
   await p.waitForFunction(() => tee.side === "back" && tee.spin.mode === "rest"); await p.waitForTimeout(1500); await lockAll(); await p.waitForFunction(() => tee.review.isOpen); await p.waitForTimeout(800);
   console.log('quote', await p.evaluate(() => { const q = tee.review.quote; return document.querySelector('.total strong').textContent; }));
+  await p.click('.size [data-size="M"]');     // the hold waits for a size (step 16)
   await p.focus('.hold'); await p.keyboard.down('Space'); await p.waitForTimeout(3500); await p.keyboard.up('Space');
   await p.waitForFunction(() => !document.querySelector('.sheet-done').hidden);
   console.log('credits', await p.evaluate(() => localStorage.getItem('tm.credits')), 'tickets', await p.evaluate(() => document.querySelectorAll('.ticket').length));

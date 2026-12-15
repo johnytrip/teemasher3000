@@ -9,12 +9,12 @@
 // Masked pixels take the new colour, scaled by how light the original pixel
 // was relative to the shirt's average, so folds and shading survive.
 import * as THREE from 'three';
+import { COLOURS as SHOP_COLOURS } from './shop.js';
 
-const COLOURS = [
-  { id: 'black', name: 'Black', hex: null },        // the original texture
-  { id: 'cream', name: 'Cream', hex: '#ece3cf' },
-  { id: 'olive', name: 'Olive', hex: '#4b5532' },
-];
+// The shop's colours (shop.js), and the tint for each: black is the
+// original texture.
+const TINTS = { black: null, cream: '#ece3cf', olive: '#4b5532' };
+const COLOURS = SHOP_COLOURS.map((c) => ({ ...c, hex: TINTS[c.id] ?? null }));
 
 // The hem hangs over the hips, so pelvis and thighs count too, but only above
 // the shorts: the model is one welded mesh, so the shirt can't be told apart
@@ -196,6 +196,8 @@ uniform float uTeeRef;`)
     get index() { return index_; },
     get colour() { return COLOURS[index_]; },
     set,
+    // A colour by its id (an order coming back from the payment page).
+    setId(id) { const i = COLOURS.findIndex((c) => c.id === id); if (i >= 0) set(i, false); },
     step(dir) { set(index_ + dir); return COLOURS[index_]; },
     update(now) {
       if (!anim) return;

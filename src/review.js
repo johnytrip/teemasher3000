@@ -8,17 +8,25 @@
 // back gesture (the review is a history entry, #review). Ordering: hold the
 // button until it fills, so a stray tap never orders.
 //
+// The tee's size is picked here too (S to XL, with a size chart); the hold
+// waits for one.
+//
+// With the real shop (step 16, `shop`: see checkout.js) the hold opens
+// Stripe's payment page; the order is placed once Stripe has the money and
+// the buyer is back (paid()). Without it, the hold places a pretend order.
+//
 // After the order, each credit earned is a ticket: swipe it up to keep it,
 // or right to gift it to a friend as a link with a code (see gift.js).
 import { quote, euro, PRICES, REGIONS } from './pricing.js';
 import { PART_NAMES } from './graphics.js';
 import { makeCode, giftLink, redeem, REDEEM_MESSAGES, markSent, markUsed } from './gift.js';
+import { SIZES, inches } from './shop.js';
 
 const HOLD_MS = 1200;
 const CLOSE_DRAG = 70;          // px down that closes the sheet
 const TICKET_FLING = 60;        // px a ticket must travel to be kept or gifted
 
-export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack, onHold }) {
+export function createReview(el, { getOrder, store, shop = null, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack, onHold }) {
   const $ = (s) => el.querySelector(s);
   const sheet = $('.sheet'), lines = $('.lines'), note = $('.note');
   const worldNote = note.textContent;
@@ -27,17 +35,75 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   const back = $('.review-back');
   const summary = $('.summary'), details = $('.details');
   const sideBtn = $('.review-side'), backBtn = $('.back-toggle');
+  const sizeRow = $('.size'), chartBtn = $('.chart-toggle'), chart = $('.size-chart');
+  const payMsg = $('.pay-msg'), doneTitle = $('.sheet-done h2'), doneFine = $('.done-fine');
+  const pretendDone = { title: doneTitle.textContent, fine: doneFine.textContent };
   let expanded = false;
 
-  let region = store.get('tm.region') === 'world' ? 'world' : 'eu';
+  const regionOf = () => (store.get('tm.region') === 'world' ? 'world' : 'eu');
+  const sizeOf = () => SIZES.find((x) => x.id === store.get('tm.size'))?.id ?? null;
+  let region = regionOf();
+  let size = sizeOf();           // no size until the buyer picks one
+  let unit = store.get('tm.unit') === 'in' ? 'in' : 'cm';
   let isOpen = false;
   let current = null;            // the last quote shown
+  // The real shop: 'idle', 'opening' (on the way to the payment page) or
+  // 'checking' (back from it, asking whether it was paid). `message` says
+  // how the last try went.
+  let pay = 'idle';
+  let message = '';
+
+  if (shop) $('.fine').textContent = shop.test
+    ? 'Test shop: Stripe\'s test card 4242 4242 4242 4242 pays, nothing is charged.'
+    : 'Payment by Stripe.';
 
   for (const b of el.querySelectorAll('[data-region]')) {
     const r = b.dataset.region;
     b.textContent = `${REGIONS[r].name} · +${euro(PRICES.shipping[r] * 100)}`;
     b.addEventListener('click', () => { region = r; store.set('tm.region', r); render(); });
   }
+
+  // ---- the size, and the size chart ----
+  for (const x of SIZES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.size = x.id;
+    b.textContent = x.id;
+    b.setAttribute('aria-label', `Size ${x.id}`);
+    b.addEventListener('click', () => { size = x.id; store.set('tm.size', x.id); render(); });
+    sizeRow.insertBefore(b, chartBtn);
+  }
+  function drawChart() {
+    const t = chart.querySelector('table');
+    const cell = (tr, tag, text, on) => {
+      const c = document.createElement(tag);
+      c.textContent = text;
+      if (tag === 'th') c.scope = tr.parentNode.tagName === 'THEAD' ? 'col' : 'row';
+      if (on) c.className = 'on';
+      tr.append(c);
+    };
+    t.replaceChildren();
+    const head = t.createTHead().insertRow();
+    cell(head, 'th', '');
+    for (const x of SIZES) cell(head, 'th', x.id, x.id === size);
+    const body = t.createTBody();
+    for (const [key, name] of [['width', 'Width'], ['length', 'Length'], ['sleeve', 'Sleeve']]) {
+      const tr = body.insertRow();
+      cell(tr, 'th', name);
+      for (const x of SIZES) cell(tr, 'td', unit === 'cm' ? String(x[key]) : inches(x[key]), x.id === size);
+    }
+    for (const b of chart.querySelectorAll('[data-unit]')) b.setAttribute('aria-pressed', String(b.dataset.unit === unit));
+  }
+  for (const b of chart.querySelectorAll('[data-unit]')) {
+    b.addEventListener('click', () => { unit = b.dataset.unit; store.set('tm.unit', unit); drawChart(); });
+  }
+  function showChart(on) {
+    chart.hidden = !on;
+    chartBtn.setAttribute('aria-expanded', String(on));
+    if (on) drawChart();
+  }
+  // The sheet grows or shrinks: the camera follows.
+  chartBtn.addEventListener('click', () => { showChart(chart.hidden); onOpen?.(render()); });
 
   function credits() { return Math.max(0, parseInt(store.get('tm.credits'), 10) || 0); }
 
@@ -70,14 +136,23 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     note.textContent = current.problems[0] ?? worldNote;
     note.hidden = !current.problems.length && region !== 'world';
     totalEl.textContent = euro(current.total);
-    holdLabel.innerHTML = `Hold to order<span class="sep"> · </span><span class="sum"></span>`;
-    holdLabel.querySelector('.sum').textContent = euro(current.total);
-    hold.disabled = !current.ok;
+    for (const b of sizeRow.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', String(b.dataset.size === size));
+    if (!chart.hidden) drawChart();
+    if (pay !== 'idle') holdLabel.textContent = pay === 'opening' ? 'Opening payment…' : 'Checking payment…';
+    else if (current.ok && !size) holdLabel.textContent = 'Pick a size';
+    else {
+      holdLabel.innerHTML = `${shop ? 'Hold to pay' : 'Hold to order'}<span class="sep"> · </span><span class="sum"></span>`;
+      holdLabel.querySelector('.sum').textContent = euro(current.total);
+    }
+    hold.disabled = !current.ok || !size || pay !== 'idle';
+    payMsg.textContent = message;
+    payMsg.hidden = !message;
     $('.code-entry').hidden = !!store.get('tm.gift');
     const pieces = current.lines.filter((l) => l.kind === 'part').length;
+    const tee = size ? `${order.colour} · ${size}` : order.colour;
     $('.summary-sub').textContent = current.hasBack
-      ? `${order.colour} · front + back · ${pieces} pieces · ${REGIONS[region].name}`
-      : `${order.colour} · ${pieces === 1 ? '1 piece' : `${pieces} pieces`} · ${REGIONS[region].name} shipping`;
+      ? `${tee} · front + back · ${pieces} pieces · ${REGIONS[region].name}`
+      : `${tee} · ${pieces === 1 ? '1 piece' : `${pieces} pieces`} · ${REGIONS[region].name} shipping`;
     // Front and back: a button turns the character round.
     sideBtn.hidden = !current.hasBack;
     sideBtn.textContent = order.viewing === 'back' ? 'Front' : 'Back';      // the turn mark comes from CSS
@@ -118,6 +193,11 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     doneView.hidden = true;
     el.hidden = false;
     sheet.style.translate = '';
+    // As the device has them (an order back from Stripe sets them there);
+    // where nothing can be stored, as picked here.
+    if (store.get('tm.region')) region = regionOf();
+    size = sizeOf() ?? size;
+    showChart(false);
     expanded = false;
     details.hidden = true;
     sheet.classList.remove('expanded');
@@ -135,6 +215,7 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     if (!isOpen) return;
     isOpen = false;
     cancelHold();
+    if (pay !== 'checking') message = '';
     el.classList.remove('on');
     document.body.classList.remove('reviewing');
     setTimeout(() => { if (!isOpen) el.hidden = true; }, 400);
@@ -248,8 +329,37 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
   const ticketsEl = $('.tickets'), giftsEl = $('.gifts'), wallet = $('.wallet');
   let queue = [];               // credits earned and not yet kept or gifted
 
+  // The hold is done: Stripe's payment page, or (no shop) a pretend order.
   function place() {
-    const q = current;
+    if (shop) startPay();
+    else finish(current, { ...pretendDone, arm: true });
+  }
+  async function startPay() {
+    pay = 'opening';
+    message = '';
+    render();
+    try {
+      await shop.pay({ size, region, credits: credits(), gift: !!store.get('tm.gift') });
+      // On the way to Stripe: the button stays as it is.
+    } catch (err) {
+      pay = 'idle';
+      message = err.message;
+      if (isOpen) onOpen?.(render());     // the message takes room
+    }
+  }
+  // Back from Stripe's page without paying, the browser's back button
+  // brings this page back as it was: ready to try again.
+  addEventListener('pageshow', (e) => {
+    if (e.persisted && pay === 'opening') { pay = 'idle'; if (isOpen) render(); }
+  });
+
+  // The order is placed: credits, the gift, the done view and its tickets.
+  // `arm`: the finger that held is still down (see below).
+  function finish(q, { title, fine, arm }) {
+    pay = 'idle';
+    message = '';
+    doneTitle.textContent = title;
+    doneFine.textContent = fine;
     // Earned credits count as kept unless gifted, so leaving early loses nothing.
     store.set('tm.credits', String(credits() - q.creditsUsed + q.creditsEarned));
     store.set('tm.orders', String((parseInt(store.get('tm.orders'), 10) || 0) + 1));
@@ -264,18 +374,20 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
     showTicket();
     // The finger is still down, and a button or the ticket may now sit
     // under it: arm the done view only once the hold has been let go.
-    doneView.classList.add('arming');
-    for (const b of doneView.querySelectorAll('button')) b.disabled = true;
-    const arm = () => {
-      removeEventListener('pointerup', arm);
-      removeEventListener('keyup', arm);
+    doneView.classList.toggle('arming', arm);
+    for (const b of doneView.querySelectorAll('button')) b.disabled = arm;
+    const armIt = () => {
+      removeEventListener('pointerup', armIt);
+      removeEventListener('keyup', armIt);
       setTimeout(() => {
         doneView.classList.remove('arming');
         for (const b of doneView.querySelectorAll('button')) b.disabled = false;
       }, 350);
     };
-    addEventListener('pointerup', arm);
-    addEventListener('keyup', arm);
+    if (arm) {
+      addEventListener('pointerup', armIt);
+      addEventListener('keyup', armIt);
+    }
     onOrdered?.(q);
     onOpen?.(band());
   }
@@ -390,6 +502,24 @@ export function createReview(el, { getOrder, store, onOpen, onClose, onOrdered, 
 
   return {
     open, close,
+    // Back from the payment page: checking it ('checking'), or ready to try
+    // again ('idle'), with a word on how it went.
+    setPay(state, text = '') {
+      pay = state;
+      message = text;
+      if (isOpen && !orderView.hidden) onOpen?.(render());
+    },
+    // Stripe has the money: the order, as the shop numbered it.
+    paid(number) {
+      finish(current, {
+        title: `Order ${number}`,
+        fine: shop?.test
+          ? 'Paid in Stripe\'s test mode: nothing was charged and nothing ships.'
+          : 'Paid, thank you. We print your tee and post it to the address you gave.',
+        arm: false,
+      });
+    },
+    get size() { return size; },
     refresh() { if (isOpen && !orderView.hidden) render(); },
     // The order changed in a way that moves the camera (a side, the back).
     reframe() { if (isOpen) onOpen?.(orderView.hidden ? band() : render()); },

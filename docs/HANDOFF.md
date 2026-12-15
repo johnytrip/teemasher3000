@@ -1,6 +1,6 @@
 # TeeMasher 3000: handoff for the next Claude Code session
 
-Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.9.2 (step 17b). A new session (another account) continues from
+Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.9.3 (steps 16a and 16b, 15 December 2026). A new session (another account) continues from
 here. Read this file first, then `README.md` and `docs/PLAN.md` (the plan holds every
 decision, numbered, and the steps).
 
@@ -37,7 +37,17 @@ decision, numbered, and the steps).
 - Ideas the user asked to keep for later were folded into `docs/PLAN.md` long ago; the
   steps below are the current list.
 
-## 3. Where it stands: v0.9.2 is live
+## 3. Where it stands: v0.9.3 is live
+
+**v0.9.3, steps 16a and 16b (payment, orders to the owner):** the review has sizes (S to XL,
+from the owner's blank, with a size chart) and the hold waits for one. The real checkout
+is built: the game sends the order to the order sheet's script (a Google Sheet with an
+Apps Script, `sheet/`, pasted in as `sheet/Code.gs`), which checks and prices it, makes
+Stripe's payment page, and once paid writes a row and emails the owner a print slip.
+It was built and checked against a pretend Stripe only. **It is off on the live site**:
+`ORDER_SCRIPT` in `src/shop.js` is empty until the owner has set up Stripe and the sheet
+(README, "The order sheet"), and even then only a device opened with `?shop=test` pays,
+in test mode, until 16d opens the shop. Details: PLAN step 16.
 
 **v0.9.2, step 17b (the upload page):** `upload.html`, not linked from the game, is the
 owner's page for the designs. It signs in with a GitHub key the owner makes (fine-grained,
@@ -106,6 +116,14 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
    (README, "Adding a design"). Never make it for them, ask for it, or type it in
    anywhere. If they haven't published from the page yet, offer to walk them through
    it, then check the commit it made and the deploy (`gh`).
+5. **The order sheet's set-up** (README, "The order sheet"). The owner makes the Stripe
+   account, the sheet and its web app. Stripe's secret key goes into the script's
+   settings only: never ask for it, see it, or type it in anywhere. The web app's URL is
+   not secret: when they give it, put it in `ORDER_SCRIPT` (`src/shop.js`), release, and
+   ask them to try a test payment with `?shop=test` (card 4242 4242 4242 4242). Then
+   check the row and the slip with them.
+6. **Returns.** Does the buyer pay the postage for a return (proposed: yes)? Needed for
+   the terms (16d).
 
 ## 5. What comes next (docs/PLAN.md, section 3, steps 13–17)
 
@@ -124,14 +142,15 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
     to save or share, and a link that opens the same design.
 16. **Real checkout** (69, 72 to 81). Interview done (PLAN section 0d): the owner prints
     and posts; the EU and the rest of the world (€5 / €10 shipping); Stripe; sizes S to XL,
-    unisex; a VAT-exempt business; 14-day returns. Four versions: 16a payment and 16b orders
-    to the owner (one Google Sheet with an Apps Script, built against a pretend Stripe, then
-    tried in the owner's Stripe test mode), 16c codes without an account, 16d the terms and
-    going live. Still to get from the owner: the blank's size chart, and whether the buyer
-    pays the postage for a return (proposed: yes).
+    unisex; a VAT-exempt business; 14-day returns. *Done: 16a payment and 16b orders to the
+    owner in v0.9.3, against a pretend Stripe.* Next: the owner's set-up and a test payment
+    (section 4, item 5), then 16c codes without an account, then 16d the terms and going
+    live. Still to get from the owner: whether the buyer pays the postage for a return
+    (proposed: yes).
 17. **Design upload** (70, 71, 75). *Done: 17a (designs from a list) in v0.9.1, 17b (the
     upload page, storage in the GitHub repository) in v0.9.2.* The user chose step 16 next
-    (14 December 2026); then 13.
+    (14 December 2026); then 13. On 15 December 2026 the user said to carry on with 16a
+    and 16b (sizes, the trip to Stripe and back, checks, docs, release).
 
 Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote battles).
 
@@ -150,7 +169,14 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
 - `src/parts.js` + `src/carousel.js`: a strip row per slot on offer, the empty chip. STEP 76 (chip 60 + gap 16).
   Native snap scrolling on touch; JS-driven wheel/trackpad (snap off, running total,
   settles 130 ms after the last event); mouse drag with fling.
-- `src/review.js`: the review sheet, hold to order, tickets and gifts (history `#review`).
+- `src/review.js`: the review sheet, sizes and the size chart, hold to order (or to pay:
+  `shop`, `setPay`, `paid`), tickets and gifts (history `#review`).
+- `src/shop.js` (colours, sizes, `ORDER_SCRIPT`, `SHOP_OPEN`) and `src/checkout.js`
+  (`?shop=test`, the call to the script, `tm.pending` while the buyer is at Stripe,
+  `arrival()` on the way back). `src/main.js`: `restore()` and `welcomeBack()`.
+- `sheet/`: the order sheet's script. `main.js` (pure: `checkout`, `paid`, `record`,
+  `checkRecent`, `handle`), `apps-script.js` (Google's services; `doPost`, `doGet`,
+  `setup`, `checkRecent`), `countries.js`; `npm run sheet` → `sheet/Code.gs`.
 - `src/print.js`, `src/tee.js`, `src/graphics.js`: the print, the shirt colour, the designs (loads the list).
 - `src/stage.js`, `src/lens.js`: renderer, camera framing (`focusOn`), scenes, the
   frame-rate guard (steps down on slow phones; body class `lite`).
@@ -160,7 +186,13 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
 
 ## 7. Checking changes
 
-- `npm test` for the list of designs, the upload page's arithmetic, the pricing and gift rules.
+- `npm test` for the list of designs, the upload page's arithmetic, the pricing and gift
+  rules, and the order sheet's script (against `test/fake-shop.mjs`, a pretend Stripe and
+  sheet; also `sheet/Code.gs` up to date and run in a pretend Google Apps Script). After
+  changing `sheet/` or what it uses in `src/`, run `npm run sheet`.
+- `e2e/checkout.js` runs the game against the script with the pretend Stripe. It needs a
+  build that names a pretend script, on its own port (see `e2e/README.md`). Vite allows
+  one preview server per project: start a second with `--bypass-lock`.
 - Browser checks are in `e2e/` (see `e2e/README.md`): Playwright Chromium scripts
   against `vite preview --port 4173`, and a WebKit (Safari engine) strip check through
   WebKitGTK WebDriver under `xvfb-run`. Software GL is slow: wait for animations to

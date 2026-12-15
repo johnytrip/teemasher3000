@@ -19,6 +19,7 @@
 // are left alone here.
 
 export const SLOTS = ['upper', 'center', 'bottom'];
+export const SLOT_NAMES = { upper: 'Upper', center: 'Center', bottom: 'Bottom' };
 export const MAX_PER_SLOT = 3;
 
 const fail = (why) => { throw new Error(`designs.json: ${why}`); };

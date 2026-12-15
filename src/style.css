@@ -54,7 +54,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Everything drawn from the kit stays pixel-sharp. */
 .chip, .chip-price, .part-dot::before, .rail-name, .tip, .hint-track, .hint-dot, .tour-count, .tour-skip, .loader-bar,
-.loader-bar span, .sheet, .grip, .details::before, .summary-more, .region button, .back-toggle,
+.loader-bar span, .sheet, .grip, .details::before, .summary-more, .region button, .size button, .units button, .back-toggle,
 .code-form input, .code-form button, .hold, .hold::before, .again, .ask, .ask button, .review-back,
 .review-side, .review-back::before, .review-side::before, .ticket, .ticket-actions button,
 .gift-buttons button, .scene-button, .help-button, .sound-button, .sound-button::after, .say, .say::after {
@@ -70,14 +70,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 1.5;
   text-transform: uppercase;
 }
-.chip-price, .tip, .tour-count, .tour-skip, .summary-more, .region button, .back-toggle, .review-back, .review-side,
-.sound-button, .ticket-actions button, .gift-buttons button, .code-form button {
+.chip-price, .tip, .tour-count, .tour-skip, .summary-more, .region button, .size button, .units button, .back-toggle,
+.review-back, .review-side, .sound-button, .ticket-actions button, .gift-buttons button, .code-form button,
+.size-chart thead th {
   font-family: var(--k-display);
   font-size: 8px;
   text-transform: uppercase;
 }
-.line small, .about, .note, .code-msg, .ticket-hint, .fine { font-size: 18px; }
-.summary-sub, .line small, .fine, .note, .about, .ticket-hint, .code-msg { color: var(--k-grey); }
+.line small, .about, .note, .code-msg, .ticket-hint, .fine, .chart-note, .pay-msg { font-size: 18px; }
+.summary-sub, .line small, .fine, .note, .about, .ticket-hint, .code-msg, .chart-note { color: var(--k-grey); }
 
 /* ---------- the stage ---------- */
 #stage {
@@ -673,7 +674,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 .region button { flex: 1; }
 .back-toggle { width: 100%; margin: 2px 0 10px; color: var(--k-on-hi); }   /* add a back, or take it off */
 .back-toggle.remove { color: var(--k-grey); }
-.region button, .back-toggle, .ticket-actions button, .gift-buttons button, .code-form button {
+.region button, .size button, .back-toggle, .ticket-actions button, .gift-buttons button, .code-form button {
   padding: 0 3px;
   border-style: solid;
   border-color: transparent;
@@ -682,10 +683,45 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   background: none;
   line-height: 18px;
 }
-.region button[aria-pressed="true"], .code-form button {
+.region button[aria-pressed="true"], .size button[aria-pressed="true"], .code-form button {
   border-image-source: var(--ui-choice-on);
   color: var(--k-ink);
 }
+
+/* The size: S to XL, and the chart's switch. Under the total, over the
+   hold, so it shows in the small sheet too. */
+.size { display: flex; gap: 6px; margin: 0 0 9px; }
+.size button { flex: 1; min-width: 0; }
+.size .chart-toggle { flex: 0 0 auto; color: var(--k-on-hi); }
+.size .chart-toggle[aria-expanded="true"] { border-image-source: var(--ui-choice-on); color: var(--k-ink); }
+.size-chart {
+  margin: -3px 0 9px;
+  padding: 6px 10px 8px;
+  border: 3px solid var(--k-ink);
+  background: var(--k-panel-lo);
+}
+.size-chart[hidden] { display: none; }
+.chart-head { display: flex; justify-content: space-between; align-items: center; color: var(--k-grey); }
+.units { display: flex; gap: 4px; }
+.units button {
+  padding: 0 3px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px 9px 3px;
+  border-image: var(--ui-seg-off) 6 9 3 fill / 6px 9px 3px;
+  background: none;
+  line-height: 18px;
+}
+.units button[aria-pressed="true"] { border-image-source: var(--ui-seg-on); color: var(--k-ink); }
+.size-chart table { width: 100%; margin: 4px 0 0; border-collapse: collapse; font-size: 20px; text-align: right; }
+.size-chart th, .size-chart td { padding: 1px 0 1px 6px; font-weight: 400; }
+.size-chart thead th { padding-bottom: 4px; color: var(--k-grey); }
+.size-chart tbody th { padding-left: 0; text-align: left; color: var(--k-grey); }
+.size-chart .on { color: var(--k-hot-hi); }
+.chart-note { margin: 4px 0 0; }
+/* How the last try at paying went. */
+.pay-msg { margin: 0 0 9px; color: var(--k-hot-hi); text-align: center; }
+.pay-msg[hidden] { display: none; }
 
 /* The order button: the kit's magenta button. Holding fills it with
    hazard stripes, in steps, and it shakes a pixel at a time. */
@@ -854,7 +890,8 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 
 /* keyboard focus: a pixel ring in the scene's light colour */
 .hold:focus-visible, .again:focus-visible, .review-back:focus-visible, .review-side:focus-visible,
-.back-toggle:focus-visible, .ask button:focus-visible, .region button:focus-visible,
+.back-toggle:focus-visible, .ask button:focus-visible, .region button:focus-visible, .size button:focus-visible,
+.units button:focus-visible,
 .scene-button:focus-visible, .help-button:focus-visible, .sound-button:focus-visible, .summary:focus-visible, .ticket-actions button:focus-visible,
 .gift-buttons button:focus-visible, .code-form button:focus-visible, .code-toggle:focus-visible,
 .tour-skip:focus-visible {

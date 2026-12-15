@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const S = process.argv[2];
+const S = process.argv[2] || __dirname;   // where screenshots go (e2e/ by default)
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } });

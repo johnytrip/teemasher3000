@@ -6,9 +6,10 @@ import { createPrint, createPrintDecal, printLayout, PRINT_SPAN } from './print.
 import { createPartPicker } from './parts.js';
 import { createTeeColour } from './tee.js';
 import { createReview } from './review.js';
+import { createCheckout } from './checkout.js';
 import { redeem, REDEEM_MESSAGES } from './gift.js';
 import { PARTS, PART_NAMES, ROWS, START, designsOf, artBox } from './graphics.js';
-import { fullSetOf, hasPiece } from './catalog.js';
+import { fullSetOf, hasPiece, SLOTS } from './catalog.js';
 import { PRICES, euro } from './pricing.js';
 import { createLook } from './look.js';
 import { addProps } from './props.js';
@@ -43,6 +44,10 @@ const store = {
 };
 
 const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
+
+// The real shop (step 16), on for this device or not; and what came back
+// from Stripe's payment page in the address (checkout.js).
+const checkout = createCheckout({ store });
 
 // The casino's sounds (the Sound switch, top left).
 const sound = createSound($('sound'), { store });
@@ -486,8 +491,15 @@ if (location.hash === '#look') history.replaceState(null, '', location.pathname 
 peek.querySelector('button').addEventListener('click', closePeek);
 
 // ---------- the order review ----------
+// The design as the shop's script takes it: design ids, null for empty.
+const design = () => ({
+  front: { ...prints.front.slots },
+  back: hasBack ? { ...prints.back.slots } : null,
+  colour: character?.tee?.colour.id ?? 'black',
+});
 const review = createReview($('review'), {
   store,
+  shop: checkout.on ? { test: checkout.test, pay: (choice) => checkout.pay({ ...design(), ...choice }) } : null,
   getOrder: () => ({
     parts: designsOf(prints.front.slots),
     back: hasBack ? designsOf(prints.back.slots) : null,
@@ -574,13 +586,79 @@ if (giftParam != null) {
   url.searchParams.delete('gift');
   history.replaceState(history.state, '', url);
 }
+function showTip(text, gift = false) {
+  tip.textContent = text;
+  tip.classList.toggle('gift', gift);
+  tip.classList.add('on');
+  setTimeout(() => tip.classList.remove('on'), 5200);
+}
 function showGiftNews() {
   if (!giftNews) return;
-  tip.textContent = giftNews.text;
-  tip.classList.toggle('gift', giftNews.ok);
-  tip.classList.add('on');
+  showTip(giftNews.text, giftNews.ok);
   giftNews = null;
-  setTimeout(() => tip.classList.remove('on'), 5200);
+}
+
+// ---------- back from Stripe's payment page ----------
+// The design as it went to the payment page, if the shop still has every
+// piece of it: pieces, back, colour, size and shipping, all locked in.
+const fits = (ids) => !!ids && typeof ids === 'object' && SLOTS.every((s) => {
+  const id = ids[s] ?? null;
+  if (!PARTS.includes(s)) return id === null;
+  return id === null ? ROWS[s].blank : ROWS[s].ids.includes(id);
+});
+function restore(o) {
+  if (!o || !fits(o.front) || (o.back && !fits(o.back))) return false;
+  for (const p of PARTS) prints.front.setPiece(p, o.front[p] ?? null);
+  lastSet.front = fullSetOf(designsOf(prints.front.slots))?.id ?? null;
+  hasBack = !!o.back;
+  backAsked = true;
+  if (o.back) {
+    for (const p of PARTS) prints.back.setPiece(p, o.back[p] ?? null);
+    lastSet.back = fullSetOf(designsOf(prints.back.slots))?.id ?? null;
+  }
+  showBack(hasBack ? 'on' : 'off');
+  side = 'front';
+  syncing = performance.now() + 400;
+  picker.setSelection(prints.front.slots);
+  picker.lockAll();
+  flowDone = true;
+  if (o.colour) character?.tee?.setId(o.colour);
+  if (o.size) store.set('tm.size', o.size);
+  if (o.region) store.set('tm.region', o.region);
+  return true;
+}
+// Paid: the shop confirms it and numbers the order, and the review shows
+// it placed. Not paid: the review, to try again.
+async function welcomeBack(a) {
+  const restored = restore(a.order);
+  if (a.kind === 'unpaid') {
+    checkout.done();
+    if (restored) {
+      openReview();
+      review.setPay('idle', 'Not paid: nothing was charged.');
+    }
+    return;
+  }
+  if (restored) {
+    openReview();
+    review.setPay('checking');
+  }
+  try {
+    const r = await checkout.confirm(a.session);
+    checkout.done();
+    if (!r.paid) {
+      if (restored) review.setPay('idle', 'The payment didn\'t go through: nothing was charged.');
+    } else if (restored) {
+      if (!review.isOpen) openReview();
+      review.paid(r.order);
+    } else {
+      showTip(`Order ${r.order} is paid. Thank you!`, true);
+    }
+  } catch (err) {
+    // The order keeps waiting on this device: a reload asks again.
+    if (restored) review.setPay('checking', err.message);
+    else showTip(err.message);
+  }
 }
 
 // ---------- loading ----------
@@ -614,8 +692,10 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
       loader.classList.add('done');
     });
     if (giftNews) setTimeout(showGiftNews, 700);
+    const back = checkout.arrival();
+    if (back) setTimeout(() => welcomeBack(back), 400);
     // the first visit: he talks you through it (after any gift news)
-    if (!tour.seen) setTimeout(() => tour.start(), giftNews ? 6000 : 1200);
+    else if (!tour.seen) setTimeout(() => tour.start(), giftNews ? 6000 : 1200);
   })
   .catch((err) => {
     console.error(err);
@@ -625,7 +705,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
 window.tee = {
-  spin, stage, prints, picker, review, hitsPrint, look, voice, sound, tour, askBack, addBack, skipBack, setSide,
+  spin, stage, prints, picker, review, checkout, hitsPrint, look, voice, sound, tour, askBack, addBack, skipBack, setSide,
   openPeek, closePeek, get peeking() { return peeking; },
   get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
   get character() { return character; },
