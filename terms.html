@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TeeMasher 3000 · Terms and privacy</title>
+  <meta name="description" content="TeeMasher 3000's terms of sale and privacy notice: who sells, prices, credits and gifts, delivery, 14-day returns, faulty tees, and what the shop keeps about you.">
+  <meta name="claude:search" content="The TeeMasher 3000 t-shirt shop's terms of sale and privacy notice, one plain page linked from the game's review sheet: who sells (the seller's name, address, business ID, email and phone, loaded from the shop's server), buying a tee (made to order, prices in euros, no VAT charged, paid on Stripe's page), credits and gifts as codes, delivery (posted within 3 weeks, EU and the rest of the world), 14-day returns with the buyer paying the postage back, faulty tees, and privacy (what the phone, the shop's server, Stripe and the hosts keep; no cookies or analytics). Dark green page in the game's colours, pixel fonts.">
+  <link rel="stylesheet" href="./src/terms.css">
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="./">‹ Back to the shop</a>
+    <h1>TeeMasher 3000 <span>Terms</span></h1>
+  </header>
+
+  <main>
+    <p class="lead">The terms for buying a tee here, and what the shop keeps about you. In plain words: please read them before you pay.</p>
+    <nav class="toc" aria-label="On this page">
+      <a href="#seller">Who sells</a> · <a href="#buying">Buying</a> · <a href="#credits">Credits</a> ·
+      <a href="#delivery">Delivery</a> · <a href="#returns">Returns</a> · <a href="#faults">Faults</a> ·
+      <a href="#privacy">Privacy</a>
+    </nav>
+
+    <section id="seller">
+      <h2>Who sells</h2>
+      <p>The shop is run by:</p>
+      <dl class="seller">
+        <dt>Business</dt><dd data-seller="name">…</dd>
+        <dt>Address</dt><dd data-seller="address">…</dd>
+        <dt>Business ID</dt><dd data-seller="id">…</dd>
+        <dt>Email</dt><dd data-seller="email">…</dd>
+        <dt>Phone</dt><dd data-seller="phone">…</dd>
+      </dl>
+      <p class="seller-msg" role="status" hidden></p>
+      <p>"We" below means this business.</p>
+    </section>
+
+    <section id="buying">
+      <h2>Buying a tee</h2>
+      <p>You design your tee in the game: its colour, the pieces on the front and, if you like, the back, and its size (S, M, L or XL, one unisex fit; the size chart is in the game, next to the sizes).</p>
+      <p>Each tee is printed for you: 100% organic cotton, made in the EU, printed with a mix of screen printing and heat transfers. Colours on a screen can look a little different from the print.</p>
+      <p>Prices are in euros: <b>€20</b> for the tee and <b>€5</b> for each printed piece, plus shipping: <b>€5</b> in the EU, <b>€10</b> to the rest of the world. The game shows the total before you pay.</p>
+      <p>No VAT is charged, as we are below our country's VAT threshold. <span data-seller="note"></span></p>
+      <p>You pay on Stripe's payment page, by card (Apple Pay and Google Pay included) or with Link. The order is made once the payment goes through: the game shows its number, and Stripe emails you a receipt.</p>
+    </section>
+
+    <section id="credits">
+      <h2>Credits and gifts</h2>
+      <p>Each order earns a credit, and a full set (every piece of one design on one side) earns one more. A credit makes one piece of a later tee free (€5 off), and an order can use up to two.</p>
+      <p>Each credit is a code that works once, on any phone. The game keeps your codes on your phone and offers a link to save them: send it to yourself. If you lose your codes, write to us with your order number.</p>
+      <p>You can give a credit to a friend as a gift. It takes one piece off their next tee if they order within 30 days. Your credit comes back to you when they use it, or after the 30 days if they don't.</p>
+      <p>Credits and gifts have no cash value and can't be exchanged for money.</p>
+    </section>
+
+    <section id="delivery">
+      <h2>Delivery</h2>
+      <p>We print your tee and post it <b>within 3 weeks</b> of your order, to the address you give on Stripe's payment page: please check it there before you pay. Once posted, a tee usually arrives within a few days in the EU, and within a few weeks elsewhere.</p>
+      <p>We post to the EU and to the rest of the world. Outside the EU an order is one tee, and your country may charge import duties or taxes on delivery: those are yours to pay.</p>
+    </section>
+
+    <section id="returns">
+      <h2>Returns: 14 days</h2>
+      <p>Each tee is made for you, but you can still send it back <b>within 14 days</b> of delivery and get your money back:</p>
+      <ul>
+        <li>Write to us at the email above with your order number, then post the tee back within 14 days, unworn and unwashed. <b>You pay the postage back.</b></li>
+        <li>We refund everything you paid for the order, the tee and its shipping to you, within 14 days of getting it back, the same way you paid.</li>
+        <li>The credits the order earned are cancelled. If it used credits or a gift, we send you those codes again.</li>
+      </ul>
+    </section>
+
+    <section id="faults">
+      <h2>A faulty tee</h2>
+      <p>If your tee arrives damaged or misprinted, or isn't the size or colour you ordered, write to us with your order number and a photo. We replace it or refund you, and we pay the postage. Your legal rights for faulty goods apply: in the EU, for at least two years from delivery.</p>
+      <p>For anything else, write to us at the email above: we answer as soon as we can, within a few working days. If we can't settle a complaint together, you can turn to a consumer advice service or the courts in your country.</p>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy</h2>
+      <p>The business above is responsible for your personal data in this shop. It keeps as little as it can, and the site has no cookies, analytics or ads.</p>
+      <ul>
+        <li><b>On your phone</b>, in your browser's storage: your design while you pay, your size and shipping choice, your credit and gift codes, and the game's settings (sound, scene, the tour). They stay on your phone. The game sends the shop's server only your order and your codes, when you pay or when it checks what your codes are worth.</li>
+        <li><b>The shop's server</b>, on Cloudflare, keeps each paid order without your name, address or email: its number, when it was paid, the size, colour, pieces, shipping region and total, and Stripe's payment number. It also keeps the credit and gift codes, with the orders that earned and used them.</li>
+        <li><b>Stripe</b> (stripe.com) takes your payment on its own page. Your name, email, address and card details go to Stripe, which uses them to take the payment, prevent fraud and send your receipt, as <a href="https://stripe.com/privacy" target="_blank" rel="noopener">its privacy policy</a> says. We see your name, email and address in our Stripe account, to post your tee and answer you.</li>
+        <li><b>Hosting:</b> the site is served by GitHub Pages and the shop's server runs on Cloudflare. Like any web host, they see your device's internet address when you load a page, to keep their services safe.</li>
+      </ul>
+      <p>Why: to sell you a tee and post it (our contract with you), to keep the shop's accounts (the law: orders are kept as long as accounting rules ask), and to keep the shop safe (a legitimate interest).</p>
+      <p>Your rights: you can ask what we keep about you, and have it corrected or deleted where the law allows. Write to us at the email above. You can also complain to the data protection authority where you live.</p>
+    </section>
+
+    <p class="updated">Last updated 15 December 2026.</p>
+  </main>
+  <script type="module" src="./src/terms.js"></script>
+</body>
+</html>

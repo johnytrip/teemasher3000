@@ -7,9 +7,11 @@ export default defineConfig({
     target: 'es2022',
     chunkSizeWarningLimit: 700,          // three.js alone is ~670 kB (169 kB gzipped)
     rollupOptions: {
-      // The game, and the owner's upload page (step 17b; not linked from the game).
+      // The game, the shop's terms (step 16d), and the owner's upload page
+      // (step 17b; not linked from the game).
       input: {
         main: new URL('./index.html', import.meta.url).pathname,
+        terms: new URL('./terms.html', import.meta.url).pathname,
         upload: new URL('./upload.html', import.meta.url).pathname,
       },
       output: {

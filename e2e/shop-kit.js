@@ -16,13 +16,14 @@ const STRIPE = 'https://checkout.stripe.com/';
 
 /**
  * Starts the server and a browser. `base`: the game's address; `engine`:
- * 'chromium' or 'webkit'. Returns the kit: { stripe, shop (the server: its
+ * 'chromium' or 'webkit'; `settings`: more of the server's settings (the
+ * seller's details). Returns the kit: { stripe, shop (the server: its
  * fetch and db), calls (what pages asked the server), check, context (a new
  * phone: { ctx, p }), mode ('ok' | 'error': Stripe fails | 'down': no
  * connection), and the page helpers ready, toReview, holdIt, tap, text,
  * shown; end() reports and exits }.
  */
-async function shopKit({ base, engine = 'chromium' }) {
+async function shopKit({ base, engine = 'chromium', settings = {} }) {
   const ENGINE = engine === 'webkit' ? webkit : chromium;
   const { startShop } = await import('../server/test/local.mjs');
   const { fakeStripe } = await import('../test/fake-shop.mjs');
@@ -32,6 +33,7 @@ async function shopKit({ base, engine = 'chromium' }) {
   // from the site.
   const shop = await startShop({
     stripe,
+    settings,
     sites: [base],
     outside: (req) => (req.url.startsWith(base) ? fetch(req.url) : new Response('not found', { status: 404 })),
   });

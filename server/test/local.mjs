@@ -62,13 +62,13 @@ const asResponse = async (r) => (r instanceof Response ? r : new Response(await 
 
 /**
  * Starts the server. `stripe`: a fakeStripe(). `key`: Stripe's key in the
- * server's settings ('' for none yet). `sites`: SITES (default:
- * wrangler.toml's). `outside(request)`: answers its other calls out
+ * server's settings ('' for none yet). `settings`: more of them, as text
+ * (the seller's details). `sites`: SITES (default: wrangler.toml's). `outside(request)`: answers its other calls out
  * (default: today's designs list for any site's designs.json). Returns {
  * fetch(path, init): a request to the server; scheduled(): the 10-minute
  * check; db: its database; out: its calls out, as "METHOD url"; dispose }.
  */
-export async function startShop({ stripe, key = 'sk_test_fake', sites, outside } = {}) {
+export async function startShop({ stripe, key = 'sk_test_fake', settings = {}, sites, outside } = {}) {
   const b = bundle();
   const out = [];
   const text = (value) => ({ type: 'text', value });
@@ -81,6 +81,7 @@ export async function startShop({ stripe, key = 'sk_test_fake', sites, outside }
         env: {
           SITES: text(sites ? sites.join(',') : b.sites),
           ...(key ? { STRIPE_SECRET_KEY: text(key) } : {}),
+          ...Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, text(v)])),
           [b.binding]: { type: 'd1', name: 'teemasher-shop' },
         },
         triggers: b.crons.map((schedule) => ({ type: 'scheduled', schedule })),

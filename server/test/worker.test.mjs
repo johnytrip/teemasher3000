@@ -48,10 +48,25 @@ test('no key yet: it says so, and an order gets a plain no', async () => {
   const { shop } = await start({ key: '' });
   const res = await shop.fetch('/');
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { shop: 'TeeMasher 3000', stripe: 'no key yet' });
+  assert.deepEqual(await res.json(), { shop: 'TeeMasher 3000', stripe: 'no key yet', seller: 'not set yet: name, address, business ID, email, phone, VAT note' });
+  assert.deepEqual(await ask(shop, { do: 'seller' }), { seller: {} });
   assert.deepEqual(await ask(shop, checkoutReq()), { error: 'The shop had a problem. Nothing was charged. Try again in a minute.' });
   assert.equal((await shop.scheduled()).outcome, 'ok');
   assert.deepEqual(shop.out.filter((u) => u.includes('stripe.com')), []);
+});
+
+test('the seller\'s details: set like the key, read by the terms page', async () => {
+  const settings = {
+    SELLER_NAME: 'Example Prints', SELLER_ADDRESS: '1 Example Street, Example Town', SELLER_ID: 'Reg. no. 1',
+    SELLER_EMAIL: 'shop@example.test', SELLER_PHONE: '+00 1', SELLER_VAT_NOTE: 'Not a VAT payer.',
+  };
+  const { shop } = await start({ settings });
+  assert.deepEqual(await (await shop.fetch('/')).json(), { shop: 'TeeMasher 3000', stripe: 'test mode, the key works', seller: 'all set' });
+  assert.deepEqual(await ask(shop, { do: 'seller' }), {
+    seller: { name: 'Example Prints', address: '1 Example Street, Example Town', id: 'Reg. no. 1', email: 'shop@example.test', phone: '+00 1', note: 'Not a VAT payer.' },
+  });
+  // Another site's page gets no readable answer, as for an order.
+  assert.equal((await post(shop, { do: 'seller' }, 'https://elsewhere.example.test')).status, 403);
 });
 
 test('a key Stripe refuses: it says so', async () => {

@@ -69,6 +69,29 @@ export class StripeError extends Error {
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const isLive = (key) => /^(sk|rk)_live_/.test(key || '');
+
+// The seller's details for the shop's terms page (decisions 80 and 88):
+// settings the owner types into Cloudflare, like Stripe's key (README, "The
+// shop's server"), so they stay out of the repository. Each detail, its
+// setting's name, and what the status page calls it.
+export const SELLER = {
+  name: ['SELLER_NAME', 'name'],
+  address: ['SELLER_ADDRESS', 'address'],
+  id: ['SELLER_ID', 'business ID'],
+  email: ['SELLER_EMAIL', 'email'],
+  phone: ['SELLER_PHONE', 'phone'],
+  note: ['SELLER_VAT_NOTE', 'VAT note'],
+};
+
+/** The seller's details from the server's settings: the ones set, trimmed. */
+export function sellerOf(settings) {
+  const out = {};
+  for (const [k, [name]] of Object.entries(SELLER)) {
+    const v = typeof settings?.[name] === 'string' ? settings[name].trim().slice(0, 300) : '';
+    if (v) out[k] = v;
+  }
+  return out;
+}
 const modeOf = (env) => (isLive(env.key) ? 'live' : 'test');
 
 // Form encoding, Stripe's way: line_items[0][price_data][currency]=eur.
@@ -492,6 +515,7 @@ export async function handle(body, env) {
     if (req?.do === 'paid') return await paid(req, env);
     if (req?.do === 'codes') return await codesNow(req, env);
     if (req?.do === 'gift') return await giveGift(req, env);
+    if (req?.do === 'seller') return { seller: env.seller ?? {} };
     return { error: 'The shop didn\'t understand that.' };
   } catch (err) {
     if (err instanceof CodeError) return { error: err.message, codes: err.codes };
@@ -503,16 +527,21 @@ export async function handle(body, env) {
   }
 }
 
-/** Opened in a browser: is the shop set up, and does Stripe take its key? */
+/**
+ * Opened in a browser: is the shop set up? Does Stripe take its key, and
+ * are the seller's details for the terms page all there?
+ */
 export async function status(env) {
   const shop = 'TeeMasher 3000';
-  if (!env.key) return { shop, stripe: 'no key yet' };
+  const missing = Object.entries(SELLER).filter(([k]) => !env.seller?.[k]).map(([, [, words]]) => words);
+  const seller = missing.length ? `not set yet: ${missing.join(', ')}` : 'all set';
+  if (!env.key) return { shop, stripe: 'no key yet', seller };
   const mode = isLive(env.key) ? 'live' : 'test';
   try {
     await env.stripe('get', '/v1/checkout/sessions', { limit: 1 });
-    return { shop, stripe: `${mode} mode, the key works` };
+    return { shop, stripe: `${mode} mode, the key works`, seller };
   } catch (err) {
     env.log?.(err);
-    return { shop, stripe: `${mode} key, but Stripe ${err instanceof StripeError ? `refused it (${err.status})` : 'didn\'t answer'}` };
+    return { shop, stripe: `${mode} key, but Stripe ${err instanceof StripeError ? `refused it (${err.status})` : 'didn\'t answer'}`, seller };
   }
 }

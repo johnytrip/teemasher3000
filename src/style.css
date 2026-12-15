@@ -763,6 +763,9 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 .again { transition: opacity .2s ease; }
 .again:disabled { opacity: .5; cursor: default; }
 .fine { margin: 8px 0 0; text-align: center; }
+.terms-line { margin-top: 4px; }
+.terms-line[hidden] { display: none; }
+.terms-line a { color: var(--k-on-hi); }
 
 /* ---------- after the order: tickets, gifts ---------- */
 .sheet-done h2 { color: var(--k-hot-hi); }

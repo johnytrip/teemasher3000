@@ -22,7 +22,7 @@
 import { quote, euro, PRICES, REGIONS } from './pricing.js';
 import { PART_NAMES } from './graphics.js';
 import { dayOf } from './wallet.js';
-import { SIZES, inches } from './shop.js';
+import { SIZES, inches, POSTED_WITHIN, RETURN_DAYS } from './shop.js';
 
 const HOLD_MS = 1200;
 const CLOSE_DRAG = 70;          // px down that closes the sheet
@@ -55,9 +55,18 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
   let pay = 'idle';
   let message = '';
 
-  if (shop) $('.fine').textContent = shop.test
-    ? 'Test shop: Stripe\'s test card 4242 4242 4242 4242 pays, nothing is charged.'
-    : 'Payment by Stripe.';
+  if (shop) {
+    $('.fine').textContent = shop.test
+      ? 'Test shop: Stripe\'s test card 4242 4242 4242 4242 pays, nothing is charged.'
+      : 'Payment by Stripe.';
+    // What the terms promise, said before payment (decisions 81 and 87), and
+    // the terms themselves, in a tab of their own so the design stays here.
+    const terms = Object.assign(document.createElement('a'), {
+      href: './terms.html', target: '_blank', rel: 'noopener', textContent: 'Terms and privacy',
+    });
+    $('.terms-line').replaceChildren(`Posted within ${POSTED_WITHIN}. Returns within ${RETURN_DAYS} days of delivery; you pay the postage back. `, terms);
+    $('.terms-line').hidden = false;
+  }
 
   for (const b of el.querySelectorAll('[data-region]')) {
     const r = b.dataset.region;
@@ -242,7 +251,8 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
     sheet.classList.add('dragging');
   }
   sheet.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, input, form, .gift-card')) return;
+    // (Not on what takes a tap of its own: buttons, the code form, links.)
+    if (e.target.closest('a, button, input, form, .gift-card')) return;
     startDrag(e.pointerId, e.clientY);
   });
   sheet.addEventListener('pointermove', (e) => {

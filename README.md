@@ -38,7 +38,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 16a. Payment | Pick a size (S to XL, with a size chart); hold to pay opens Stripe's payment page for exactly that tee (the address and card go there) and comes back to the order, numbered. For now only on a device that opened the site with `?shop=test`, in Stripe's test mode; everyone else keeps the pretend order. Set up once: "The shop's server" below | ✅ v0.9.3 |
 | 16b. Orders to the owner | Each paid order gets its number (TM-0001 on) from the shop's server, a small program on the owner's Cloudflare account, which writes it on the payment in Stripe with what to print: the owner reads the orders in Stripe's dashboard and iPhone app, and Stripe emails them at each payment. One the page never reported (the buyer closed it) is found within 10 minutes. (In v0.9.3 the server was a Google Sheet's script) | ✅ v0.9.4 |
 | 16c. Codes and credits | Each credit earned and each gift is a code the shop's server keeps (`TEE-XXXXX-XXXXX`), good once on any phone, with no account. The phone keeps them, and a link the buyer sends themselves puts them on another phone. A gift takes a piece off a friend's next tee if they order within 30 days; the giver's credit comes back when it's used, or after the 30 days if it isn't (decisions 74, 84 to 86). For now in the test shop (`?shop=test`), like 16a | ✅ v0.10.1 |
-| 16d. Terms and going live | The shop's terms, returns and privacy notice; then Stripe's live mode, open to everyone (decisions 80, 81) | |
+| 16d. Terms and going live | The shop's terms and privacy notice, one plain page (`terms.html`): who sells (the owner's details, kept in the shop server's settings, not in GitHub), prices without VAT, credits and gifts, posting within 3 weeks, returns within 14 days with the buyer paying the postage back, faulty tees, and what the shop keeps. Before payment the review says when the tee is posted and how returns work, with a link to the page (in the test shop for now). Then Stripe's live mode, open to everyone, once the owner's set-up is done (decisions 80, 81, 87 to 89) | terms ✅ v0.10.2; going live waits for the set-up |
 | 17a. Designs from a list | The designs come from one list (`public/designs/designs.json`): each part offers one to three pieces, or isn't offered; a part the list allows may be left empty (an empty chip); the steps, prices, tour and full set follow the list. Today's 3 × 3 is the first list, so nothing changes on screen | ✅ v0.9.1 |
 | 17b. The upload page | The owner's page for the designs (`upload.html`, not linked from the game): sign in once with a GitHub key; in three rows of three places add, name, move, replace or remove graphics; let buyers leave a row empty; see the stack on the tee; publish it all in one save, live a few minutes later. Flat, in the game's colours | ✅ v0.9.2 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
@@ -79,7 +79,7 @@ Open the `Network:` address it prints on your phone.
 | Tap a chip | Bring it to the centre and wear it |
 | Tap the middle chip | Lock that piece in and move on to the next part. Locked parts get a pink mark at the left edge. Locking the front's last part turns the character round and asks **"Add a back? +€15"** (€5 a piece: the back starts as a copy of the front): Add runs the same steps on the back, Skip opens the review. With nothing on that side, the last part doesn't lock: **"Pick at least one piece"**. |
 | With a back | The strip edits the side that faces you: spin or double-tap to switch (the label says "Editing the back"). |
-| In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. With a back, **⟲ Back / ⟲ Front** (top right) turns the character, and Details can add or remove the back. Swipe up/down on the shirt to change its colour. Pick a size (**S M L XL**, under the total); **Chart** opens the size chart (cm or inches). **Hold** the order button until it fills to order: until a size is picked it says "Pick a size". A prototype: nothing is charged, except on a device opened with `?shop=test`, where the hold opens Stripe's test payment page and the order comes back numbered (see "The shop's server"). ‹ Edit, tapping the print, swiping the small sheet down, or the phone's back gesture returns to designing; back in the lobby, tapping the print opens the review again. The details also say what the tee is: 100 % organic cotton, made in the EU, printed with a mix of screen printing and heat transfers. |
+| In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. With a back, **⟲ Back / ⟲ Front** (top right) turns the character, and Details can add or remove the back. Swipe up/down on the shirt to change its colour. Pick a size (**S M L XL**, under the total); **Chart** opens the size chart (cm or inches). **Hold** the order button until it fills to order: until a size is picked it says "Pick a size". A prototype: nothing is charged, except on a device opened with `?shop=test`, where the hold opens Stripe's test payment page and the order comes back numbered (see "The shop's server"); there, a line under the order button says when the tee is posted and how returns work, and **Terms and privacy** opens the shop's terms in a new tab. ‹ Edit, tapping the print, swiping the small sheet down, or the phone's back gesture returns to designing; back in the lobby, tapping the print opens the review again. The details also say what the tee is: 100 % organic cotton, made in the EU, printed with a mix of screen printing and heat transfers. |
 | After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy (in the test shop, with the last day to use it). In the test shop, a card then offers a link with all your credits: send it to yourself, to keep them safe or to move them to another phone. |
 | Gift link or code | Opening a gift's link (or typing its code under Details → "Have a gift code?") makes one piece of your next tee free. In the test shop the codes look like `TEE-XXXXX-XXXXX` and the links like `…/?code=TEE-…&shop=test`; the box there says "Have a code?" and takes credits too. The pretend order's gifts are `TEE-XXXXX`, as `…/?gift=TEE-XXXXX`. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel and a trackpad (two fingers, sideways or up/down) scroll the strip, and it settles on the next chip the way it went (one notch of the wheel, one chip). Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
@@ -115,6 +115,8 @@ src/review.js           the review sheet: order lines, shipping, the size and si
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/shop.js             the tee's colours and sizes, the shop's server's address, whether the shop is open (pure)
 src/checkout.js         the real checkout: ?shop=test, the order to the shop's server and Stripe's page, the way back
+terms.html              the shop's terms and privacy notice (step 16d), linked from the review; src/terms.js fills in the
+                        seller's details from the shop's server, src/terms.css is its look
 src/codes.js            credit and gift codes (TEE-XXXXX-XXXXX with a check character): made, read, links (pure, tested)
 src/wallet.js           the buyer's credits and a friend's gift on the phone: codes the shop's server checks, or the
                         pretend order's count and gift
@@ -334,11 +336,54 @@ test shop off on that device.
    ```
 
    Paste the secret key when it asks. Cloudflare keeps it; it isn't in any file.
-5. **Check it:** open the server's address in a browser. It should say
-   `"stripe": "test mode, the key works"`.
-6. **Hand over the address.** It isn't secret (the game has to call it). It goes into
+5. **Your details for the terms page** (decision 88). EU rules ask a shop to say who
+   sells. The terms page (`…/terms.html`) shows these six, from the server's settings:
+   public there, but not in GitHub. Run each command and type the answer when it asks:
+
+   ```bash
+   npx wrangler secret put SELLER_NAME
+   ```
+
+   (your business's name)
+
+   ```bash
+   npx wrangler secret put SELLER_ADDRESS
+   ```
+
+   (its address, on one line, with the country)
+
+   ```bash
+   npx wrangler secret put SELLER_ID
+   ```
+
+   (its registration number, as your country writes it)
+
+   ```bash
+   npx wrangler secret put SELLER_EMAIL
+   ```
+
+   (the email buyers write to)
+
+   ```bash
+   npx wrangler secret put SELLER_PHONE
+   ```
+
+   (a phone number for buyers)
+
+   ```bash
+   npx wrangler secret put SELLER_VAT_NOTE
+   ```
+
+   (the note your country asks for when no VAT is charged, in its own words)
+
+   To change one later, run its command again. Stripe also asks for public details
+   (in its settings, Public details): put the terms page's address there as both the
+   terms of service and the privacy policy, so Stripe's page and receipts link to it.
+6. **Check it:** open the server's address in a browser. It should say
+   `"stripe": "test mode, the key works"` and `"seller": "all set"`.
+7. **Hand over the address.** It isn't secret (the game has to call it). It goes into
    `SHOP_SERVER` in `src/shop.js`, and the site is published again.
-7. **Try it:** on your phone, open the site with `?shop=test` at the end of the
+8. **Try it:** on your phone, open the site with `?shop=test` at the end of the
    address. Design a tee, pick a size and hold to pay. On Stripe's page, pay with the test
    card `4242 4242 4242 4242`, any future date, any CVC and any address. Back in the game
    you see the order number. In Stripe's Dashboard (test mode), Payments shows the payment
@@ -360,11 +405,20 @@ test shop off on that device.
   still good: send them to the buyer, and they type them under Details → "Have a code?".
 - **What the server did:** the Worker `teemasher-shop` in Cloudflare's dashboard, under
   Logs.
-- Refunds are made in Stripe's Dashboard.
+- Refunds are made in Stripe's Dashboard (the payment → Refund).
+- **A return** (decision 87: within 14 days of delivery, the buyer pays the postage
+  back): once the tee is back, refund the whole payment in Stripe. Then its codes, in the
+  database's Console (12 being the order's number): `SELECT code FROM codes WHERE
+  used_by = 12` lists the codes it used; `UPDATE codes SET used_by = NULL WHERE
+  used_by = 12` makes them good again, and you send them to the buyer.
+  `UPDATE codes SET used_by = 0 WHERE earned_by = 12 AND used_by IS NULL` cancels the
+  credits it earned that are still unused.
 - Buyers pay by card (Apple Pay and Google Pay included) or Stripe's Link. Ways to pay
   that take days to clear are left out, because a tee is printed only once it is paid.
-- Going live (step 16d): the terms first, then the live secret key (`sk_live_…`) in place
-  of the test one (step 4 again), and the shop opened in `src/shop.js`. Codes made in
+- Going live (step 16d): the terms page checked (your details all set, and the words
+  read through: they are a plain draft, not legal advice), then the live secret key
+  (`sk_live_…`) in place of the test one (step 4 again), and the shop opened in
+  `src/shop.js`. Codes made in
   test mode don't work with the live key, nor live ones in test mode.
 - Another address for the game (a copy of the site, say): add it to `SITES` in
   `server/wrangler.toml`, comma-separated, and deploy again.

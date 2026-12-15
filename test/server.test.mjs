@@ -7,7 +7,7 @@ import { quote } from '../src/pricing.js';
 import { readList } from '../src/catalog.js';
 import { makeCode, readCode } from '../src/codes.js';
 import {
-  formOf, checkOrder, sessionParams, handle, checkRecent, printLine, rowOf, status, OrderError, COLUMNS, PER_RUN,
+  formOf, checkOrder, sessionParams, handle, checkRecent, printLine, rowOf, status, sellerOf, OrderError, COLUMNS, PER_RUN,
 } from '../server/main.js';
 import { EU, WORLD } from '../server/countries.js';
 import { fakeStripe, fakeEnv, parseForm, order, TODAY, SITE } from './fake-shop.mjs';
@@ -276,8 +276,11 @@ test('every few minutes: paid orders the page never reported', async () => {
 
 test('opened in a browser: is the shop set up?', async () => {
   const shop = 'TeeMasher 3000';
-  assert.deepEqual(await status(fakeEnv({ key: '' }).env), { shop, stripe: 'no key yet' });
-  assert.deepEqual(await status(fakeEnv().env), { shop, stripe: 'test mode, the key works' });
+  const seller = 'not set yet: name, address, business ID, email, phone, VAT note';
+  assert.deepEqual(await status(fakeEnv({ key: '' }).env), { shop, stripe: 'no key yet', seller });
+  assert.deepEqual(await status(fakeEnv().env), { shop, stripe: 'test mode, the key works', seller });
+  assert.equal((await status(fakeEnv({ seller: { name: 'A', email: 'b@example.test' } }).env)).seller, 'not set yet: address, business ID, phone, VAT note');
+  assert.equal((await status(fakeEnv({ seller: sellerOf(SELLER_SETTINGS) }).env)).seller, 'all set');
   assert.equal((await status(fakeEnv({ key: 'sk_live_fake', stripe: fakeStripe({ live: true }) }).env)).stripe, 'live mode, the key works');
   const refused = fakeEnv();
   refused.stripe.refuse = () => true;
@@ -285,6 +288,36 @@ test('opened in a browser: is the shop set up?', async () => {
   const lost = fakeEnv();
   lost.env.stripe = async () => { throw new TypeError('fetch failed'); };
   assert.equal((await status(lost.env)).stripe, 'test key, but Stripe didn\'t answer');
+});
+
+// The seller's details as the owner would set them in Cloudflare (made up).
+const SELLER_SETTINGS = {
+  SELLER_NAME: '  Example Prints  ',
+  SELLER_ADDRESS: '1 Example Street, 10115 Example Town, Exampleland',
+  SELLER_ID: 'Reg. no. 12 345 678',
+  SELLER_EMAIL: 'shop@example.test',
+  SELLER_PHONE: '+00 123 456 789',
+  SELLER_VAT_NOTE: 'Not a VAT payer.',
+};
+
+test('the seller\'s details, from the server\'s settings, for the terms page', async () => {
+  const seller = sellerOf(SELLER_SETTINGS);
+  assert.deepEqual(seller, {
+    name: 'Example Prints',
+    address: '1 Example Street, 10115 Example Town, Exampleland',
+    id: 'Reg. no. 12 345 678',
+    email: 'shop@example.test',
+    phone: '+00 123 456 789',
+    note: 'Not a VAT payer.',
+  });
+  // Only what is set; nothing else from the settings (the key above all).
+  assert.deepEqual(sellerOf({ SELLER_NAME: ' ', SELLER_EMAIL: 'x'.repeat(400), STRIPE_SECRET_KEY: 'sk_test_fake', SELLER_PHONE: 7 }), { email: 'x'.repeat(300) });
+  assert.deepEqual(sellerOf(undefined), {});
+  assert.deepEqual(await ask(fakeEnv({ seller }).env, { do: 'seller' }), { seller });
+  // Not set yet: an empty answer, and no Stripe call either way.
+  const f = fakeEnv({ key: '' });
+  assert.deepEqual(await ask(f.env, { do: 'seller' }), { seller: {} });
+  assert.equal(f.use.stripe, 0);
 });
 
 test('credits: earned with a paid order, used once', async () => {

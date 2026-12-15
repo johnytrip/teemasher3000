@@ -119,7 +119,7 @@ export function fakeStripe({ live = false, clock: start = 1_800_000_000 } = {}) 
 // SQLite database of its own (test/d1.mjs), through the server's own store
 // (server/store.js). `rows` and `codes`: the database's two tables, now
 // (`marked` as true or false); `use`: calls out, as Cloudflare counts them.
-export function fakeEnv({ stripe = fakeStripe(), key = 'sk_test_fake', list = TODAY, sites = [SITE] } = {}) {
+export function fakeEnv({ stripe = fakeStripe(), key = 'sk_test_fake', list = TODAY, sites = [SITE], seller = {} } = {}) {
   const db = d1();
   const logs = [];
   const use = {
@@ -136,6 +136,7 @@ export function fakeEnv({ stripe = fakeStripe(), key = 'sk_test_fake', list = TO
   const env = {
     key,
     sites,
+    seller,
     stripe: async (method, path, params) => { use.stripe++; return stripe.call(method, path, params); },
     list: async () => structuredClone(typeof list === 'function' ? list() : list),
     ...storeOf(db),

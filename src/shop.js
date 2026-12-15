@@ -30,5 +30,11 @@ export const SHOP_SERVER = import.meta.env?.VITE_SHOP_SERVER || '';
 // ends that.
 export const SHOP_OPEN = false;
 
+// What the terms promise (terms.html; decisions 81, 87 and 89): each tee is
+// posted within this long of its order, and can be sent back within this
+// many days of delivery, the buyer paying the postage back.
+export const POSTED_WITHIN = '3 weeks';
+export const RETURN_DAYS = 14;
+
 // Where the game lives, for the server: a payment returns here.
 export const SITE = 'https://johnytrip.github.io/teemasher3000/';

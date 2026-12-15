@@ -8,7 +8,10 @@
 //                      Stripe's secret key (sk_test_… first, sk_live_… to go live)
 //   SITES              the game's addresses, comma-separated (wrangler.toml)
 //   DB                 the orders and codes: a D1 database, made by the first deploy
-import { handle, checkRecent, status, formOf, STRIPE_VERSION, StripeError } from './main.js';
+//   SELLER_NAME, SELLER_ADDRESS, SELLER_ID, SELLER_EMAIL, SELLER_PHONE, SELLER_VAT_NOTE
+//                      the seller's details for the terms page, set like the key
+//                      (decision 88; main.js SELLER)
+import { handle, checkRecent, status, formOf, sellerOf, STRIPE_VERSION, StripeError } from './main.js';
 import { storeOf } from './store.js';
 import { SITE } from '../src/shop.js';
 
@@ -23,6 +26,7 @@ function shopOf(env) {
   return {
     key,
     sites: (env.SITES || SITE).split(',').map((s) => s.trim()).filter(Boolean),
+    seller: sellerOf(env),
     async stripe(method, path, params) {
       if (!key) throw new Error('No Stripe key yet: npx wrangler secret put STRIPE_SECRET_KEY');
       const q = params ? formOf(params) : '';
@@ -60,7 +64,7 @@ const json = (body, headers, status = 200) => new Response(`${JSON.stringify(bod
 });
 
 export default {
-  // The game's requests: { do: 'checkout' | 'paid' | 'codes' | 'gift', … } as text, a "simple"
+  // The game's requests: { do: 'checkout' | 'paid' | 'codes' | 'gift' | 'seller', … } as text, a "simple"
   // request that browsers send without asking first. Only the game's own
   // pages get an answer they can read.
   async fetch(request, env) {

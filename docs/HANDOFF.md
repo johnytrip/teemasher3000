@@ -1,6 +1,6 @@
 # TeeMasher 3000: handoff for the next Claude Code session
 
-Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.10.1 (codes and credits on the shop's server, 15 December 2026). A new session (another account) continues from
+Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.10.2 (the shop's terms, 15 December 2026). A new session (another account) continues from
 here. Read this file first, then `README.md` and `docs/PLAN.md` (the plan holds every
 decision, numbered, and the steps).
 
@@ -40,7 +40,18 @@ decision, numbered, and the steps).
 - Ideas the user asked to keep for later were folded into `docs/PLAN.md` long ago; the
   steps below are the current list.
 
-## 3. Where it stands: v0.10.1 is live
+## 3. Where it stands: v0.10.2 is live
+
+**v0.10.2, step 16d's terms (decisions 80, 81 and 87 to 89):** the shop's terms and
+privacy notice are one plain page, `terms.html`: who sells, buying a tee, credits and
+gifts, delivery (posted within 3 weeks), returns (14 days; the buyer pays the postage
+back, and gets everything paid refunded), faulty tees, and privacy. The seller's details
+(name, address, business ID, email, phone, VAT note) come from the shop server's
+settings (`SELLER_*`, set like Stripe's key), so they stay out of GitHub; the page says
+"not given yet" until the owner sets them. In the real shop the review says the posting
+time and the returns under the order button, with a link to the page. The text is a
+plain draft for the owner to check, not legal advice. Going live (the live key and
+`SHOP_OPEN`) waits for the owner's set-up (section 4, item 5).
 
 **v0.10.1, step 16c (codes and credits without logging in, decisions 74 and 84 to 86):**
 every credit earned and every gift is a code the shop's server makes and keeps
@@ -167,9 +178,17 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
    put it in `SHOP_SERVER` (`src/shop.js`), release, and ask them to try a test payment
    with `?shop=test` (card 4242 4242 4242 4242). Then check with them that the payment in
    Stripe shows the order number and what to print. The user said "Later" to the
-   walkthrough on 15 December 2026.
+   walkthrough on 15 December 2026. Since v0.10.2 the set-up also has their details for
+   the terms page: six `npx wrangler secret put SELLER_…` commands they type themselves
+   (README, step 5), and the terms page's address in Stripe's public details. Never ask
+   for these details in the chat or put them in the repository (decision 88).
 6. **Returns.** Does the buyer pay the postage for a return (proposed: yes)? Needed for
-   the terms (16d).
+   the terms (16d). *Answered 15 December 2026: yes, and they get everything they paid
+   back (decision 87).*
+7. **Before going live,** ask the owner to read the terms page through (with an
+   accountant or lawyer if they like): the VAT note's wording, and whether their country
+   asks a shop to name a consumer dispute body. The text is a plain draft, not legal
+   advice.
 
 ## 5. What comes next (docs/PLAN.md, section 3, steps 13–17)
 
@@ -184,13 +203,13 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
     the graphics chip, and a running game page made a 25-second stage take 15 minutes.
 15. **Share my design** (69): an image of the tee (front, and the back if there is one)
     to save or share, and a link that opens the same design.
-16. **Real checkout** (69, 72 to 82, 84 to 86). Interview done (PLAN section 0d): the owner prints
+16. **Real checkout** (69, 72 to 82, 84 to 89). Interview done (PLAN section 0d): the owner prints
     and posts; the EU and the rest of the world (€5 / €10 shipping); Stripe; sizes S to XL,
     unisex; a VAT-exempt business; 14-day returns; the server on Cloudflare, not Google
     (82). *Done: 16a payment and 16b orders to the owner in v0.9.3, their server moved to
     Cloudflare in v0.9.4, against a pretend Stripe; 16c codes without an account in
-    v0.10.1.* Next: the owner's set-up and a test payment (section 4, item 5), then 16d the
-    terms and going live. Still to get from the owner: whether the buyer pays the postage for a return
+    v0.10.1; 16d's terms page in v0.10.2.* Next: the owner's set-up and a test payment
+    (section 4, item 5), then going live: the live key, and `SHOP_OPEN = true`. Still to get from the owner: whether the buyer pays the postage for a return
     (proposed: yes).
 17. **Design upload** (70, 71, 75). *Done: 17a (designs from a list) in v0.9.1, 17b (the
     upload page, storage in the GitHub repository) in v0.9.2.* The user chose step 16 next
@@ -216,6 +235,9 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
   settles 130 ms after the last event); mouse drag with fling.
 - `src/review.js`: the review sheet, sizes and the size chart, hold to order (or to pay:
   `shop`, `setPay`, `paid`), tickets and gifts, the save card (history `#review`).
+- `terms.html` + `src/terms.js` (the seller's details from the server, `{ do: 'seller' }`)
+  + `src/terms.css`: the shop's terms and privacy page. `POSTED_WITHIN` and `RETURN_DAYS`
+  in `src/shop.js`; `test/terms.test.mjs` keeps the page's numbers in step with the game.
 - `src/wallet.js` (`createWallet`: the real shop's codes, or the pretend order's count;
   `take`, `give`, `forOrder`, `placed`, `refresh`) and `src/codes.js` (`makeCode`,
   `readCode`, `readCodes`, `codeLink`). `src/gift.js` is the pretend order's gifts only.
@@ -225,7 +247,8 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
   `welcomeBack()` (paid, unpaid, and `check`: a payment page left another way), the
   `?code=` / `?gift=` link, and `tell()` (news, one at a time, once he's in).
 - `server/`: the shop's server, a Cloudflare Worker. `main.js` (pure: `checkout`, `paid`,
-  `record`, `checkRecent`, `codesNow`, `giveGift`, `stateOf`, `handle`, `status`),
+  `record`, `checkRecent`, `codesNow`, `giveGift`, `stateOf`, `sellerOf`, `handle`,
+  `status`),
   `store.js` (the D1 tables `orders` and `codes`: every write one statement or one batch),
   `worker.js` (Cloudflare's side: `fetch` with the origin check, `scheduled`), `countries.js`,
   `wrangler.toml` (name, D1 binding `DB`, the 10-minute cron, `SITES`), `test/local.mjs`
@@ -252,8 +275,8 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
   `config` per worker: `manifest`, `env` bindings typed `text` and `d1`, `triggers`; the
   outbound fetch goes in `dev.outboundService`), with a real D1 and the pretend Stripe.
   It needs `npm install` in `server/` (wrangler is the folder's only dependency).
-- `e2e/checkout.js` and `e2e/codes.js` run the game against that server with the pretend
-  Stripe (both through `e2e/shop-kit.js`). They need a build that names a pretend server,
+- `e2e/checkout.js`, `e2e/codes.js` and `e2e/terms.js` run the game against that server
+  with the pretend Stripe (all through `e2e/shop-kit.js`). They need a build that names a pretend server,
   on its own port (see `e2e/README.md`). Vite allows one preview server per project:
   start a second with `--bypass-lock`.
 - Browser checks are in `e2e/` (see `e2e/README.md`): Playwright Chromium scripts

@@ -1,0 +1,62 @@
+/* The shop's terms page (step 16d): the game's colours and pixel fonts,
+   flat and easy to read, like the upload page. */
+@import './ui/kit.css';
+@import '@fontsource/press-start-2p/latin-400.css';   /* the game's pixel fonts (SIL OFL) */
+@import '@fontsource/vt323/latin-400.css';
+
+:root {
+  --k-display: "Press Start 2P", ui-monospace, monospace;
+  --k-text: "VT323", ui-monospace, monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--k-bg);
+  color: var(--k-cream);
+  font: 400 22px/1.2 var(--k-text);
+}
+a { color: var(--k-on-hi); }
+b { font-weight: 400; color: var(--k-on-hi); }
+
+h1, h2 { font-family: var(--k-display); font-weight: 400; margin: 0; line-height: 1.4; }
+h1 { font-size: 15px; color: var(--k-on-hi); }
+h1 span { color: var(--k-hot-hi); margin-left: 8px; }
+h2 { font-size: 11px; color: var(--k-on-hi); margin: 0 0 10px; }
+
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 16px 20px; border-bottom: 2px solid var(--k-frame-dk);
+}
+.back { text-decoration: none; }
+.back:hover, .back:focus-visible { text-decoration: underline; }
+
+main { padding: 8px 20px 40px; max-width: 760px; margin: 0 auto; }
+.lead { color: var(--k-grey); }
+.toc { color: var(--k-grey); line-height: 1.5; }
+section {
+  margin: 20px 0 0; padding: 16px;
+  background: var(--k-panel-lo); border: 2px solid var(--k-frame-dk);
+  scroll-margin-top: 12px;
+}
+section p { margin: 0 0 10px; }
+section p:last-child, section ul:last-child { margin-bottom: 0; }
+ul { margin: 0 0 10px; padding-left: 22px; }
+li { margin: 0 0 8px; }
+
+.seller { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 10px; }
+.seller dt { color: var(--k-grey); }
+.seller dd { margin: 0; overflow-wrap: anywhere; }
+.unset { color: var(--k-grey); }
+.seller-msg { color: var(--k-hot-hi); }
+.updated { color: var(--k-grey); margin: 20px 0 0; }
+
+@media (max-width: 420px) {
+  main { padding: 4px 12px 32px; }
+  section { padding: 12px; }
+  .seller { grid-template-columns: 1fr; gap: 0; }
+  .seller dd { margin-bottom: 8px; }
+}
