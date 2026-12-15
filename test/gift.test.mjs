@@ -37,7 +37,7 @@ test('the link carries the code and drops the rest of the address', () => {
   assert.equal(giftLink('TEE-ABCDE', 'https://x.test/app/?a=1#review'), 'https://x.test/app/?gift=TEE-ABCDE');
 });
 
-test('redeeming: first order only, not your own, once', () => {
+test('redeeming: any order, not your own, once', () => {
   const s = memory();
   const mine = makeCode();
   markSent(s, mine);
@@ -55,5 +55,5 @@ test('redeeming: first order only, not your own, once', () => {
 
   const regular = memory();
   regular.set('tm.orders', '2');
-  assert.equal(redeem(makeCode(), regular), 'not-first');
+  assert.equal(redeem(makeCode(), regular), 'ok');           // decision 83
 });

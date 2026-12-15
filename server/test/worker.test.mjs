@@ -8,12 +8,14 @@ import { after, test } from 'node:test';
 import { startShop, bundle } from './local.mjs';
 import { fakeStripe, order, SITE, TODAY } from '../../test/fake-shop.mjs';
 import { sessionParams, checkOrder, COLUMNS, PER_RUN } from '../main.js';
+import { readCode } from '../../src/codes.js';
 
 const ORIGIN = new URL(SITE).origin;
 const shops = [];
 after(() => Promise.all(shops.map((s) => s.dispose())));
+// The server goes by the computer's clock here, and so does this Stripe.
 async function start(o = {}) {
-  const stripe = o.stripe ?? fakeStripe();
+  const stripe = o.stripe ?? fakeStripe({ clock: Math.floor(Date.now() / 1000) });
   const shop = await startShop({ ...o, stripe });
   shops.push(shop);
   return { shop, stripe };
@@ -27,6 +29,14 @@ const post = (shop, req, origin = ORIGIN) => shop.fetch('/', {
 const ask = async (shop, req) => (await post(shop, req)).json();
 const checkoutReq = (over) => ({ do: 'checkout', order: order(over), back: SITE });
 const rows = async (shop) => (await shop.db.prepare('SELECT * FROM orders ORDER BY number').all()).results;
+const codeRows = async (shop) => (await shop.db.prepare('SELECT * FROM codes ORDER BY rowid').all()).results;
+// An order, paid: its payment, number and the credits it earned.
+async function buy(shop, stripe, over = {}) {
+  const r = await ask(shop, checkoutReq(over));
+  assert.ok(r.id, r.error);
+  stripe.pay(r.id);
+  return { id: r.id, ...(await ask(shop, { do: 'paid', session: r.id })) };
+}
 
 test('what a deploy uploads, and its settings', () => {
   const b = bundle();
@@ -71,27 +81,30 @@ test('only the game\'s own pages get an answer', async () => {
 
 test('an order, paid: numbered once, in the database and on Stripe\'s payment', async () => {
   const { shop, stripe } = await start();
-  const res = await post(shop, checkoutReq({ credits: 2, gift: true }));
+  const res = await post(shop, checkoutReq());
   assert.equal(res.headers.get('access-control-allow-origin'), ORIGIN);
   const { url, id } = await res.json();
   assert.match(url, /^https:\/\/checkout\.stripe\.com\//);
   // The form Stripe got reads back as what sessionParams made.
-  const want = JSON.parse(JSON.stringify(sessionParams(checkOrder(order({ credits: 2, gift: true }), TODAY), SITE),
+  const want = JSON.parse(JSON.stringify(sessionParams(checkOrder(order(), TODAY), SITE),
     (k, v) => (v === null ? undefined : typeof v === 'number' ? String(v) : v)));
   assert.deepEqual(stripe.calls.at(-1).params, want);
-  assert.equal(stripe.sessions.get(id).amount_total, 3000);
+  assert.equal(stripe.sessions.get(id).amount_total, 4000);
 
   assert.deepEqual(await ask(shop, { do: 'paid', session: id }), { paid: false, status: 'open' });
   stripe.pay(id);
-  assert.deepEqual(await ask(shop, { do: 'paid', session: id }), { paid: true, order: 'TM-0001' });
-  assert.deepEqual(await ask(shop, { do: 'paid', session: id }), { paid: true, order: 'TM-0001' });
+  const first = await ask(shop, { do: 'paid', session: id });
+  assert.deepEqual([first.paid, first.order, first.codes.length], [true, 'TM-0001', 1]);
+  assert.equal(readCode(first.codes[0]), first.codes[0]);
+  assert.deepEqual(await ask(shop, { do: 'paid', session: id }), first);
   const [r, ...others] = await rows(shop);
   assert.equal(others.length, 0);
   assert.deepEqual(Object.keys(r), ['number', ...COLUMNS, 'marked']);
   assert.deepEqual(
     [r.number, r.session, r.status, r.size, r.colour, r.front_upper, r.front_bottom, r.back_upper, r.shipping, r.total, r.credits, r.mode, r.marked],
-    [1, id, 'To print', 'M', 'Black', "Keep Trashin'", 'Play Stupid', '', 'EU', '€30', '1 credit, a gift', 'test', 1],
+    [1, id, 'To print', 'M', 'Black', "Keep Trashin'", 'Play Stupid', '', 'EU', '€40', '', 'test', 1],
   );
+  assert.deepEqual((await codeRows(shop)).map((c) => [c.code, c.kind, c.mode, c.earned_by, c.nth, c.used_by]), [[first.codes[0], 'credit', 'test', 1, 1, null]]);
   assert.match(r.paid, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   const pi = stripe.intentOf(id);
   assert.equal(pi.description, "TM-0001 · M · Black · Front: Keep Trashin' / Fuck Around / Play Stupid · Back: none");
@@ -106,11 +119,15 @@ test('many at once: one number for each payment', async () => {
   ids.forEach((id) => stripe.pay(id));
   const asks = ids.flatMap((id) => [0, 1, 2].map(() => ask(shop, { do: 'paid', session: id }).then((a) => [id, a])));
   const numbers = new Map();
+  const codes = new Map();
   for (const [id, a] of await Promise.all(asks)) {
     assert.equal(a.paid, true);
     numbers.set(id, new Set([...(numbers.get(id) ?? []), a.order]));
+    codes.set(id, new Set([...(codes.get(id) ?? []), a.codes.join()]));
   }
   assert.ok([...numbers.values()].every((s) => s.size === 1));
+  assert.ok([...codes.values()].every((s) => s.size === 1));       // and the same credit each time
+  assert.equal((await codeRows(shop)).length, 6);
   assert.deepEqual([...numbers.values()].map((s) => [...s][0]).sort(), ['TM-0001', 'TM-0002', 'TM-0003', 'TM-0004', 'TM-0005', 'TM-0006']);
   assert.equal((await rows(shop)).length, 6);
 });
@@ -140,4 +157,49 @@ test('the 10-minute check: missed orders, and numbers Stripe didn\'t take', asyn
   assert.equal(all.length, 4 + PER_RUN);
   assert.ok(all.every((r) => r.marked === 1));
   assert.ok(shop.out.every((u) => !u.includes('sk_')));
+});
+
+test('codes: earned, given, used once, in one payment at a time', async () => {
+  const { shop, stripe } = await start();
+  const full = { front: { upper: 'find-out', center: 'find-out', bottom: 'find-out' } };
+  const { codes: [c1, c2] } = await buy(shop, stripe, full);            // a full set: two credits
+  // Two taps at once on "Gift to a friend": one gift.
+  const [g, again] = await Promise.all([ask(shop, { do: 'gift', code: c1 }), ask(shop, { do: 'gift', code: c1 })]);
+  assert.deepEqual(again, g);
+  assert.equal(readCode(g.gift), g.gift);
+  assert.equal(Date.parse(g.until) - Date.now() > 29.9 * 86400e3, true);
+  // The friend uses it: a free piece; the payment page closes by the gift's end.
+  const friend = await buy(shop, stripe, { gift: g.gift });
+  assert.equal(stripe.sessions.get(friend.id).amount_total, 3500);
+  assert.ok(stripe.sessions.get(friend.id).expires_at <= Date.parse(g.until) / 1000);
+  const now = await ask(shop, { do: 'codes', codes: [c1, c2, g.gift, ...friend.codes] });
+  assert.deepEqual(now.codes, {
+    [c1]: { kind: 'credit', state: 'open', back: 'used' },
+    [c2]: { kind: 'credit', state: 'open' },
+    [g.gift]: { kind: 'gift', state: 'used' },
+    [friend.codes[0]]: { kind: 'credit', state: 'open' },
+  });
+  // Two phones with the same credit hold to pay at once: one payment page stays open with it.
+  const tries = await Promise.all([ask(shop, checkoutReq({ credits: [c2] })), ask(shop, checkoutReq({ credits: [c2], size: 'L' }))]);
+  const open = tries.filter((t) => t.id && stripe.sessions.get(t.id).status === 'open');
+  assert.equal(open.length, 1, JSON.stringify(tries));
+  const held = (await codeRows(shop)).find((r) => r.code === c2);
+  assert.equal(held.held_by, open[0].id);
+  for (const t of tries) if (!t.id) assert.match(t.error, /another payment/);
+  stripe.pay(open[0].id);
+  // Paid: used up, and it says so.
+  assert.deepEqual(await ask(shop, checkoutReq({ credits: [c2] })), { error: 'This credit has already been used.', codes: { [c2]: { kind: 'credit', state: 'used' } } });
+  const rec = (await rows(shop)).at(-1);
+  assert.deepEqual([rec.number, rec.credits, rec.total], [3, '1 credit', '€35']);
+  // A gift's 30 days over (made earlier, as if): it's over for the friend, and an hour on the credit's back.
+  const g2 = await ask(shop, { do: 'gift', code: c1 });
+  const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString().replace(/\.\d+Z$/, 'Z');
+  await shop.db.prepare('UPDATE codes SET until = ?1 WHERE code = ?2').bind(ago(0.5), g2.gift).run();
+  assert.deepEqual((await ask(shop, { do: 'codes', codes: [g2.gift, c1] })).codes, {
+    [g2.gift]: { kind: 'gift', state: 'expired' }, [c1]: { kind: 'credit', state: 'lent', gift: g2.gift, until: ago(0.5) },
+  });
+  await shop.db.prepare('UPDATE codes SET until = ?1 WHERE code = ?2').bind(ago(1), g2.gift).run();
+  assert.deepEqual((await ask(shop, { do: 'codes', codes: [c1] })).codes[c1], { kind: 'credit', state: 'open', back: 'expired' });
+  assert.equal((await ask(shop, checkoutReq({ gift: g2.gift }))).error, 'This gift has expired.');
+  assert.ok((await ask(shop, checkoutReq({ credits: [c1] }))).id);
 });

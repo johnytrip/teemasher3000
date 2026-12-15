@@ -7,7 +7,7 @@ import { createPartPicker } from './parts.js';
 import { createTeeColour } from './tee.js';
 import { createReview } from './review.js';
 import { createCheckout } from './checkout.js';
-import { redeem, REDEEM_MESSAGES } from './gift.js';
+import { createWallet } from './wallet.js';
 import { PARTS, PART_NAMES, ROWS, START, designsOf, artBox } from './graphics.js';
 import { fullSetOf, hasPiece, SLOTS } from './catalog.js';
 import { PRICES, euro } from './pricing.js';
@@ -48,6 +48,9 @@ const tick = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed h
 // The real shop (step 16), on for this device or not; and what came back
 // from Stripe's payment page in the address (checkout.js).
 const checkout = createCheckout({ store });
+// Credits and a friend's gift: codes from the shop's server in the real
+// shop, a count on this device in the pretend one (wallet.js).
+const wallet = createWallet({ store, shop: checkout.on ? checkout : null });
 
 // The casino's sounds (the Sound switch, top left).
 const sound = createSound($('sound'), { store });
@@ -499,6 +502,7 @@ const design = () => ({
 });
 const review = createReview($('review'), {
   store,
+  wallet,
   shop: checkout.on ? { test: checkout.test, pay: (choice) => checkout.pay({ ...design(), ...choice }) } : null,
   getOrder: () => ({
     parts: designsOf(prints.front.slots),
@@ -575,28 +579,43 @@ function popAll() {
   if (hasBack) prints.back.popAll();
 }
 
-// A friend's gift link (?gift=TEE-XXXXX): take the gift, say so once the
-// character is in, and drop the code from the address bar.
-const giftParam = new URLSearchParams(location.search).get('gift');
-let giftNews = null;
-if (giftParam != null) {
-  const why = redeem(giftParam, store);
-  giftNews = { text: REDEEM_MESSAGES[why], ok: why === 'ok' };
+// News for the buyer, one after another once the character is in.
+const tips = [];
+let tipping = false;
+let loaded = false;
+function tell(text, gift = false) {
+  tips.push({ text, gift });
+  if (loaded && !tipping) nextTip();
+}
+function nextTip() {
+  const t = tips.shift();
+  tipping = !!t;
+  if (!t) return;
+  tip.textContent = t.text;
+  tip.classList.toggle('gift', t.gift);
+  tip.classList.add('on');
+  setTimeout(() => tip.classList.remove('on'), 5200);
+  setTimeout(nextTip, 5600);
+}
+
+// A code link: a friend's gift, or credits sent from another phone
+// (?code=TEE-…; the prototype's gift links: ?gift=TEE-XXXXX). Take it, say
+// so once the character is in, and drop it from the address bar.
+const params = new URLSearchParams(location.search);
+const linked = params.get('code') ?? params.get('gift');
+let taking = null;
+if (linked != null) {
+  taking = wallet.take(linked).then((r) => { tell(r.text, r.ok); review.refresh(); });
   const url = new URL(location.href);
+  url.searchParams.delete('code');
   url.searchParams.delete('gift');
   history.replaceState(history.state, '', url);
 }
-function showTip(text, gift = false) {
-  tip.textContent = text;
-  tip.classList.toggle('gift', gift);
-  tip.classList.add('on');
-  setTimeout(() => tip.classList.remove('on'), 5200);
-}
-function showGiftNews() {
-  if (!giftNews) return;
-  showTip(giftNews.text, giftNews.ok);
-  giftNews = null;
-}
+// The real shop: what this phone's codes are worth now (a gift used by a
+// friend, or over, gives the credit back).
+wallet.refresh()
+  .then((news) => { for (const n of news) tell(n, true); review.refresh(); })
+  .catch(() => { /* asked again next time */ });
 
 // ---------- back from Stripe's payment page ----------
 // The design as it went to the payment page, if the shop still has every
@@ -628,14 +647,26 @@ function restore(o) {
   return true;
 }
 // Paid: the shop confirms it and numbers the order, and the review shows
-// it placed. Not paid: the review, to try again.
+// it placed. Not paid: the review, to try again. A payment page opened and
+// left another way ('check'): asked first whether it was paid.
 async function welcomeBack(a) {
+  if (a.kind === 'check') {
+    let r = null;
+    try {
+      r = await checkout.confirm(a.session);
+    } catch { /* the shop can't say: asked again next time */ }
+    if (r?.paid) return welcomeBack({ kind: 'paid', order: a.fresh ? a.order : null, spent: a.order, session: a.session, answer: r });
+    if (r) checkout.done();
+    if (a.fresh) welcomeBack({ kind: 'unpaid', order: a.order, keep: !r });
+    return;
+  }
   const restored = restore(a.order);
   if (a.kind === 'unpaid') {
-    checkout.done();
+    if (!a.keep) checkout.done();
     if (restored) {
       openReview();
-      review.setPay('idle', 'Not paid: nothing was charged.');
+      // (`keep`: the shop couldn't say whether it was paid; a reload asks again.)
+      review.setPay('idle', a.keep ? '' : 'Not paid: nothing was charged.');
     }
     return;
   }
@@ -644,20 +675,28 @@ async function welcomeBack(a) {
     review.setPay('checking');
   }
   try {
-    const r = await checkout.confirm(a.session);
+    const r = a.answer ?? await checkout.confirm(a.session);
     checkout.done();
+    // The codes it used and the credits it earned (the real shop's wallet).
+    const o = a.spent ?? a.order;
+    const codes = {
+      earned: Array.isArray(r.codes) ? r.codes : [],
+      spent: [...(Array.isArray(o?.credits) ? o.credits : []), ...(typeof o?.gift === 'string' ? [o.gift] : [])],
+    };
     if (!r.paid) {
       if (restored) review.setPay('idle', 'The payment didn\'t go through: nothing was charged.');
     } else if (restored) {
       if (!review.isOpen) openReview();
-      review.paid(r.order);
+      review.paid(r.order, codes);
     } else {
-      showTip(`Order ${r.order} is paid. Thank you!`, true);
+      wallet.placed(codes);
+      const n = codes.earned.length;
+      tell(`Order ${r.order} is paid. Thank you!${n ? ` ${n === 1 ? 'A credit' : `${n} credits`} for your next tee: kept on this phone.` : ''}`, true);
     }
   } catch (err) {
     // The order keeps waiting on this device: a reload asks again.
     if (restored) review.setPay('checking', err.message);
-    else showTip(err.message);
+    else tell(err.message);
   }
 }
 
@@ -691,11 +730,19 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
       rails.classList.add('ready');
       loader.classList.add('done');
     });
-    if (giftNews) setTimeout(showGiftNews, 700);
+    loaded = true;
+    if (tips.length) setTimeout(nextTip, 700);
     const back = checkout.arrival();
     if (back) setTimeout(() => welcomeBack(back), 400);
-    // the first visit: he talks you through it (after any gift news)
-    else if (!tour.seen) setTimeout(() => tour.start(), giftNews ? 6000 : 1200);
+    // The first visit: he talks you through it, after a code link's news
+    // (waiting a moment for the shop's answer).
+    else if (!tour.seen) {
+      const wait = new Promise((r) => setTimeout(r, 2500));
+      Promise.race([taking ?? Promise.resolve(), wait]).then(() => {
+        const busy = tips.length + (tipping ? 1 : 0);      // tips still to show
+        setTimeout(() => tour.start(), busy ? 700 + 5600 * busy : 1200);
+      });
+    }
   })
   .catch((err) => {
     console.error(err);
@@ -705,7 +752,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
 window.tee = {
-  spin, stage, prints, picker, review, checkout, hitsPrint, look, voice, sound, tour, askBack, addBack, skipBack, setSide,
+  spin, stage, prints, picker, review, checkout, wallet, hitsPrint, look, voice, sound, tour, askBack, addBack, skipBack, setSide,
   openPeek, closePeek, get peeking() { return peeking; },
   get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
   get character() { return character; },

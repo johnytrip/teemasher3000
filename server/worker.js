@@ -1,65 +1,22 @@
 // The shop's server, Cloudflare's side (decision 82): the game's requests,
-// the database (D1) and the 10-minute check, handed to the logic in main.js.
+// the database (D1, store.js) and the 10-minute check, handed to the logic
+// in main.js.
 // The owner deploys it from this folder with `npx wrangler deploy` (README,
 // "The shop's server"); wrangler.toml holds its settings.
 //
 //   STRIPE_SECRET_KEY  a secret, set with `npx wrangler secret put STRIPE_SECRET_KEY`:
 //                      Stripe's secret key (sk_test_… first, sk_live_… to go live)
 //   SITES              the game's addresses, comma-separated (wrangler.toml)
-//   DB                 the orders: a D1 database, made by the first deploy
-import { handle, checkRecent, status, formOf, COLUMNS, STRIPE_VERSION, StripeError } from './main.js';
+//   DB                 the orders and codes: a D1 database, made by the first deploy
+import { handle, checkRecent, status, formOf, STRIPE_VERSION, StripeError } from './main.js';
+import { storeOf } from './store.js';
 import { SITE } from '../src/shop.js';
 
 const STRIPE_API = 'https://api.stripe.com';
 const MAX_BODY = 20000;             // characters: an order is well under 1000
 
-// One table, made the first time it is needed. Each order's number is its
-// row's: the next after the highest so far.
-const SCHEMA = `CREATE TABLE IF NOT EXISTS orders (
-  number INTEGER PRIMARY KEY,
-  session TEXT NOT NULL UNIQUE,
-  paid TEXT NOT NULL,
-  status TEXT NOT NULL,
-  size TEXT, colour TEXT,
-  front_upper TEXT, front_center TEXT, front_bottom TEXT,
-  back_upper TEXT, back_center TEXT, back_bottom TEXT,
-  shipping TEXT, total TEXT, credits TEXT, mode TEXT,
-  marked INTEGER NOT NULL DEFAULT 0
-)`;
-let made = false;
-async function ready(db) {
-  if (made) return;
-  await db.prepare(SCHEMA).run();
-  made = true;
-}
-
-// The orders, in D1. `marked`: the order number is on Stripe's payment.
-function ordersOf(db) {
-  const find = (session) => db.prepare('SELECT number, marked FROM orders WHERE session = ?1').bind(session).first();
-  const known = (r) => ({ number: r.number, marked: !!r.marked });
-  return {
-    // What the database holds for these payments: Map session → { number, marked }.
-    async known(sessions) {
-      if (!sessions.length) return new Map();
-      await ready(db);
-      const { results } = await db.prepare(`SELECT session, number, marked FROM orders WHERE session IN (${sessions.map((_, i) => `?${i + 1}`).join(', ')})`)
-        .bind(...sessions).all();
-      return new Map(results.map((r) => [r.session, known(r)]));
-    },
-    // A paid order, once: { number, marked, fresh }. Added in one step (a
-    // payment already there adds nothing), or else looked up.
-    async save(row) {
-      await ready(db);
-      const added = await db.prepare(`INSERT INTO orders (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map((_, i) => `?${i + 1}`).join(', ')})
-        ON CONFLICT (session) DO NOTHING RETURNING number`).bind(...COLUMNS.map((k) => row[k] ?? null)).first();
-      if (added) return { number: added.number, marked: false, fresh: true };
-      return { ...known(await find(row.session)), fresh: false };
-    },
-    async mark(session) {
-      await db.prepare('UPDATE orders SET marked = 1 WHERE session = ?1').bind(session).run();
-    },
-  };
-}
+// The tables are made once in each of Cloudflare's instances of the server.
+const made = { done: false };
 
 function shopOf(env) {
   const key = (env.STRIPE_SECRET_KEY || '').trim();
@@ -91,7 +48,7 @@ function shopOf(env) {
       if (r.status !== 200) throw new Error(`designs.json: ${r.status}`);
       return r.json();
     },
-    orders: ordersOf(env.DB),
+    ...storeOf(env.DB, made),
     now: () => Date.now(),
     log: (err) => console.error(err?.stack ?? String(err)),
   };
@@ -103,7 +60,7 @@ const json = (body, headers, status = 200) => new Response(`${JSON.stringify(bod
 });
 
 export default {
-  // The game's requests: { do: 'checkout' | 'paid', … } as text, a "simple"
+  // The game's requests: { do: 'checkout' | 'paid' | 'codes' | 'gift', … } as text, a "simple"
   // request that browsers send without asking first. Only the game's own
   // pages get an answer they can read.
   async fetch(request, env) {

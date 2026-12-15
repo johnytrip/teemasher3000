@@ -8,12 +8,17 @@
 // live list of designs, so a changed page can't lower them. Stripe's secret
 // key lives in Cloudflare's settings, never in the site.
 //
+// It keeps the credits and gifts too (step 16c, src/codes.js): a code for
+// each credit an order earns, a gift made from a credit, what each code is
+// worth now, and each used once, in one payment at a time.
+//
 // This file is the logic, with no Cloudflare service in it: they come in as
-// `env` (worker.js passes Cloudflare's; the tests a pretend Stripe and
-// database, test/fake-shop.mjs).
+// `env` (worker.js passes Cloudflare's; the tests a pretend Stripe and a
+// database of their own, test/fake-shop.mjs).
 import { readList, SLOTS, SLOT_NAMES } from '../src/catalog.js';
-import { quote, REGIONS, euro } from '../src/pricing.js';
+import { quote, REGIONS, euro, CREDIT_RULES } from '../src/pricing.js';
 import { COLOURS, SIZES } from '../src/shop.js';
+import { makeCode, readCode, GIFT_DAYS, MAX_CODES } from '../src/codes.js';
 import { EU, WORLD } from './countries.js';
 
 export const STRIPE_VERSION = '2026-11-18.endive';
@@ -33,9 +38,27 @@ export const PER_RUN = 10;
 
 export const orderName = (n) => `TM-${String(n).padStart(4, '0')}`;
 
+const DAY = 86_400_000;
+// Stripe's payment page stays open at least 30 minutes: a gift goes into one
+// only while it has more than that left, and the page closes when the gift
+// ends.
+const SOON = 35 * 60_000;
+// After a gift's 30 days, an hour more for its last payment to be recorded;
+// then the giver's credit is back.
+const GRACE = 60 * 60_000;
+const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
+
 // Said to the buyer as it is. Anything else is logged, and the buyer told
 // that the shop had a problem.
 export class OrderError extends Error {}
+// Codes the buyer has that can't be used (used, ended, unknown): said to the
+// buyer, with what each of them is worth now, for the page to update.
+export class CodeError extends OrderError {
+  constructor(message, codes) {
+    super(message);
+    this.codes = codes;
+  }
+}
 // Stripe said no: its status and message, for the log.
 export class StripeError extends Error {
   constructor(status, message) {
@@ -46,6 +69,7 @@ export class StripeError extends Error {
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const isLive = (key) => /^(sk|rk)_live_/.test(key || '');
+const modeOf = (env) => (isLive(env.key) ? 'live' : 'test');
 
 // Form encoding, Stripe's way: line_items[0][price_data][currency]=eur.
 export function formOf(obj, prefix = '', out = []) {
@@ -134,9 +158,11 @@ export function printLine(m) {
 /**
  * Stripe's payment page for a checked order (Checkout Session parameters).
  * `back`: the game's address, where the buyer returns. Free pieces (credits,
- * a gift) are lines at €0, so Stripe's total is the quote's.
+ * a gift) are lines at €0, so Stripe's total is the quote's. `codes`: the
+ * codes it uses, in its notes; `until`: the end of a gift's 30 days, when the
+ * page closes; `now`: the time.
  */
-export function sessionParams(c, back) {
+export function sessionParams(c, back, { codes = [], until = null, now = 0 } = {}) {
   const { q } = c;
   const item = (name, cents, description) => ({
     quantity: 1,
@@ -165,6 +191,8 @@ export function sessionParams(c, back) {
     back_names: namesOf(c.back),
     credits: String(q.creditsUsed),
     gift: q.giftUsed ? '1' : '0',
+    codes: codes.join(' '),
+    earned: String(q.creditsEarned),
     total: String(q.total),
   };
   for (const k of Object.keys(meta)) if (meta[k] === '') delete meta[k];
@@ -188,6 +216,8 @@ export function sessionParams(c, back) {
       description: `TeeMasher 3000 · ${printLine(meta)}`,
       metadata: meta,
     },
+    // Stripe's longest is a day.
+    ...(until ? { expires_at: Math.floor(Math.min(Date.parse(until), now + 23.5 * 3_600_000) / 1000) } : {}),
   };
 }
 
@@ -195,31 +225,182 @@ export function sessionParams(c, back) {
 const siteOf = (back, env) => env.sites.find((s) => typeof back === 'string' && back.startsWith(s));
 
 /**
+ * A code as the page sees it, from its row in the database (or none):
+ * - a credit: { kind: 'credit', state: 'open' | 'lent' | 'used' }; lent, with
+ *   its `gift` and that gift's `until`; open again after a gift, with `back`:
+ *   'used' (the friend used it) or 'expired' (its 30 days ran out);
+ * - a gift: { kind: 'gift', state: 'open' | 'used' | 'expired' }; open, with
+ *   its `until`;
+ * - { state: 'unknown' }.
+ */
+export function stateOf(r, now) {
+  if (!r) return { state: 'unknown' };
+  if (r.kind === 'gift') {
+    if (r.used_by != null) return { kind: 'gift', state: 'used' };
+    if (!r.until || r.until <= iso(now)) return { kind: 'gift', state: 'expired' };
+    return { kind: 'gift', state: 'open', until: r.until };
+  }
+  if (r.used_by != null) return { kind: 'credit', state: 'used' };
+  if (r.lent_as) {
+    if (r.gift_used != null) return { kind: 'credit', state: 'open', back: 'used' };
+    if (!r.gift_until || r.gift_until <= iso(now - GRACE)) return { kind: 'credit', state: 'open', back: 'expired' };
+    return { kind: 'credit', state: 'lent', gift: r.lent_as, until: r.gift_until };
+  }
+  return { kind: 'credit', state: 'open' };
+}
+
+// What to tell the buyer about codes that can't be used: the first.
+function sayBad(bad) {
+  const st = Object.values(bad)[0];
+  if (st.kind === 'gift') return st.state === 'used' ? 'This gift has already been used.' : 'This gift has expired.';
+  if (st.kind === 'credit') return st.state === 'lent' ? 'This credit is lent to a friend as a gift.' : 'This credit has already been used.';
+  return 'The shop doesn\'t know this code.';
+}
+
+/**
+ * Codes held for a payment that may be over, asking Stripe: an open one is
+ * closed (it can't be paid any more), and a paid one recorded (its codes are
+ * used now). Returns the payments that ended unpaid: their codes are free.
+ */
+async function free(rows, env) {
+  const freed = new Set();
+  for (const id of new Set(rows.map((r) => r.held_by))) {
+    let s = await env.stripe('get', `/v1/checkout/sessions/${id}`);
+    if (s.status === 'open') {
+      try {
+        s = await env.stripe('post', `/v1/checkout/sessions/${id}/expire`);
+      } catch (err) {
+        env.log?.(err);
+        s = await env.stripe('get', `/v1/checkout/sessions/${id}`);     // paid just now?
+      }
+    }
+    if (s.status === 'expired') freed.add(id);
+    else if (s.payment_status === 'paid' && s.metadata?.shop === SHOP) await record(s, env);
+  }
+  return freed;
+}
+
+/**
+ * The codes an order comes with (`credits`: a list, `gift`: one), each
+ * checked: usable now, and a gift with more than half an hour left. Codes
+ * still held for an earlier payment are let go if that payment is over.
+ * Throws CodeError (a code that can't be used) or OrderError. Returns {
+ * credits, gift, until (the gift's end), freed (payments let go) }.
+ */
+async function codesFor(o, env) {
+  const gift = typeof o.gift === 'string' ? readCode(o.gift) : null;
+  const sent = Array.isArray(o.credits) ? o.credits.slice(0, CREDIT_RULES.maxUsedPerOrder) : [];
+  const credits = [...new Set(sent.map(readCode))];
+  if (credits.includes(null) || credits.includes(gift) || (typeof o.gift === 'string' && !gift)) {
+    throw new OrderError('A code doesn\'t look right. Reload the page and try again.');
+  }
+  const all = gift ? [...credits, gift] : credits;
+  const out = { credits, gift, until: null, freed: [] };
+  if (!all.length) return out;
+  const now = env.now();
+  const look = async () => {
+    const rows = await env.codes.find(all, modeOf(env));
+    const bad = {};
+    for (const code of all) {
+      const st = stateOf(rows.get(code), now);
+      const kind = code === gift ? 'gift' : 'credit';
+      if (st.kind !== kind) bad[code] = { state: 'unknown' };
+      else if (st.state !== 'open') bad[code] = st;
+      else if (kind === 'gift' && Date.parse(st.until) - now < SOON) bad[code] = { kind, state: 'expired' };
+    }
+    if (Object.keys(bad).length) throw new CodeError(sayBad(bad), bad);
+    return rows;
+  };
+  const rows = await look();
+  if (gift) out.until = rows.get(gift).until;
+  const held = all.map((c) => rows.get(c)).filter((r) => r.held_by);
+  if (held.length) {
+    const freed = await free(held, env);
+    if (held.some((r) => !freed.has(r.held_by))) {
+      await look();            // a payment with them went through: they are used now
+      throw new OrderError('One of your codes is in another payment just now. Try again in a minute.');
+    }
+    out.freed = [...freed];
+  }
+  return out;
+}
+
+/**
  * { do: 'checkout', order, back } → { url, id }: Stripe's payment page.
  * `back` (the page's address) must be one of the shop's sites; the buyer
- * returns to that site's own address, whatever else `back` says.
+ * returns to that site's own address, whatever else `back` says. The codes
+ * the order uses are held for this payment, so they can't go into another
+ * one meanwhile.
  */
 export async function checkout(req, env) {
   const site = siteOf(req.back, env);
   if (!site) throw new OrderError('This page can\'t order from this shop.');
-  const c = checkOrder(req.order, await env.list(site));
-  // Credits and gifts are still kept on the buyer's device (until step 16c),
-  // so only a test payment may use them.
-  if (isLive(env.key) && (c.q.creditsUsed || c.q.giftUsed)) {
-    throw new OrderError('Credits and gifts can\'t be used in the shop yet.');
+  if (!req.order || typeof req.order !== 'object') throw new OrderError('No order came through.');
+  const codes = await codesFor(req.order, env);
+  const c = checkOrder({ ...req.order, credits: codes.credits.length, gift: !!codes.gift }, await env.list(site));
+  const use = [...(c.q.giftUsed ? [codes.gift] : []), ...codes.credits.slice(0, c.q.creditsUsed)];
+  const now = env.now();
+  const s = await env.stripe('post', '/v1/checkout/sessions', sessionParams(c, site, { codes: use, until: c.q.giftUsed ? codes.until : null, now }));
+  if (use.length && !(await env.codes.hold(use, s.id, { mode: modeOf(env), freed: codes.freed, back: iso(now - GRACE), soon: iso(now + SOON) }))) {
+    try {
+      await env.stripe('post', `/v1/checkout/sessions/${s.id}/expire`);
+    } catch (err) {
+      env.log?.(err);
+    }
+    throw new OrderError('One of your codes is in another payment just now. Try again in a minute.');
   }
-  const s = await env.stripe('post', '/v1/checkout/sessions', sessionParams(c, site));
   return { url: s.url, id: s.id };
 }
 
-/** { do: 'paid', session } → { paid, order } once Stripe has the money. */
+/**
+ * { do: 'paid', session } → { paid, order, codes } once Stripe has the
+ * money: the order's number, and the credits it earned (codes).
+ */
 export async function paid(req, env) {
   const id = typeof req.session === 'string' ? req.session : '';
   if (!/^cs_(test|live)_\w+$/.test(id)) throw new OrderError('No such payment.');
   const s = await env.stripe('get', `/v1/checkout/sessions/${id}`);
   if (s.metadata?.shop !== SHOP) throw new OrderError('No such payment.');
   if (s.payment_status !== 'paid') return { paid: false, status: s.status };
-  return { paid: true, order: (await record(s, env)).order };
+  const r = await record(s, env);
+  return { paid: true, order: r.order, codes: r.codes };
+}
+
+/** { do: 'codes', codes } → { codes: { code: its state } }: what the page's codes are worth now. */
+export async function codesNow(req, env) {
+  const list = Array.isArray(req.codes) ? req.codes.slice(0, MAX_CODES) : [];
+  const codes = [...new Set(list.map(readCode).filter(Boolean))];
+  const rows = await env.codes.find(codes, modeOf(env));
+  const now = env.now();
+  return { codes: Object.fromEntries(codes.map((c) => [c, stateOf(rows.get(c), now)])) };
+}
+
+/**
+ * { do: 'gift', code } → { gift, until }: a gift for a friend, made from one
+ * of the page's credits, which is lent until the gift is used or its 30 days
+ * end. Asked again for a lent credit, it gives the same gift.
+ */
+export async function giveGift(req, env) {
+  const code = readCode(req.code);
+  if (!code) throw new OrderError('That code doesn\'t look right.');
+  const mode = modeOf(env);
+  const now = env.now();
+  const row = (await env.codes.find([code], mode)).get(code);
+  let st = stateOf(row, now);
+  if (st.state === 'lent') return { gift: st.gift, until: st.until };
+  if (st.kind !== 'credit' || st.state !== 'open') {
+    const bad = { [code]: st.kind === 'credit' ? st : { state: 'unknown' } };
+    throw new CodeError(sayBad(bad), bad);
+  }
+  const freed = row.held_by ? await free([row], env) : new Set();
+  const gift = makeCode();
+  const until = iso(now + GIFT_DAYS * DAY);
+  if (await env.codes.lend(code, gift, { mode, made: iso(now), until, freed: [...freed], back: iso(now - GRACE) })) return { gift, until };
+  // It changed meanwhile: given already, used, or in a payment.
+  st = stateOf((await env.codes.find([code], mode)).get(code), now);
+  if (st.state === 'lent') return { gift: st.gift, until: st.until };
+  if (st.state === 'open') throw new OrderError('This credit is in a payment just now. Try again in a minute.');
+  throw new CodeError(sayBad({ [code]: st }), { [code]: st });
 }
 
 // A paid payment as the server keeps it (COLUMNS).
@@ -230,7 +411,7 @@ export function rowOf(s, env) {
   const credits = Number(m.credits) || 0;
   return {
     session: s.id,
-    paid: new Date(env.now()).toISOString().replace(/\.\d+Z$/, 'Z'),
+    paid: iso(env.now()),
     status: STATUSES[0],
     size: m.size ?? '',
     colour: COLOURS.find((c) => c.id === m.colour)?.name ?? m.colour ?? '',
@@ -245,13 +426,21 @@ export function rowOf(s, env) {
 
 /**
  * A paid payment, recorded once: it gets the next order number (a second
- * call for the same payment gives back its number), and the number goes on
- * the payment in Stripe, with what to print. `had`: what the database
- * already holds for it ({ number, marked }), if that was looked up. Returns
- * { order, fresh }.
+ * call for the same payment gives back its number), the codes it used are
+ * used up, and the credits it earned are made. The number goes on the
+ * payment in Stripe, with what to print. Returns { order, fresh, codes (the
+ * credits it earned) }.
  */
-export async function record(s, env, had = null) {
-  const saved = had ? { ...had, fresh: false } : await env.orders.save(rowOf(s, env));
+export async function record(s, env) {
+  const m = s.metadata ?? {};
+  const most = CREDIT_RULES.perOrder + CREDIT_RULES.fullSetBonus;
+  const n = Math.min(most, Math.max(0, parseInt(m.earned, 10) || 0));
+  const saved = await env.orders.save(rowOf(s, env), {
+    used: String(m.codes ?? '').split(/\s+/).map(readCode).filter(Boolean),
+    earned: Array.from({ length: n }, () => makeCode()),
+    mode: s.livemode ? 'live' : 'test',
+    made: iso(env.now()),
+  });
   const order = orderName(saved.number);
   if (!saved.marked) {
     try {
@@ -264,7 +453,7 @@ export async function record(s, env, had = null) {
       env.log?.(err);            // the order is kept; the 10-minute check tries again
     }
   }
-  return { order, fresh: saved.fresh };
+  return { order, fresh: saved.fresh, codes: saved.codes };
 }
 
 /**
@@ -283,11 +472,10 @@ export async function checkRecent(env, { days = 3 } = {}) {
     const ours = res.data.filter((s) => s.metadata?.shop === SHOP && s.payment_status === 'paid');
     const known = await env.orders.known(ours.map((s) => s.id));
     for (const s of ours) {
-      const had = known.get(s.id);
-      if (had?.marked) continue;
+      if (known.get(s.id)?.marked) continue;
       if (left <= 0) break;
       left--;
-      if ((await record(s, env, had ?? null)).fresh) fresh++;
+      if ((await record(s, env)).fresh) fresh++;
     }
     if (!res.has_more || !res.data.length) break;
     after = res.data[res.data.length - 1].id;
@@ -302,15 +490,16 @@ export async function handle(body, env) {
     req = JSON.parse(body);
     if (req?.do === 'checkout') return await checkout(req, env);
     if (req?.do === 'paid') return await paid(req, env);
+    if (req?.do === 'codes') return await codesNow(req, env);
+    if (req?.do === 'gift') return await giveGift(req, env);
     return { error: 'The shop didn\'t understand that.' };
   } catch (err) {
+    if (err instanceof CodeError) return { error: err.message, codes: err.codes };
     if (err instanceof OrderError) return { error: err.message };
     env.log?.(err);
-    return {
-      error: req?.do === 'paid'
-        ? 'The shop couldn\'t check the payment just now. Reload the page in a minute.'
-        : 'The shop had a problem. Nothing was charged. Try again in a minute.',
-    };
+    if (req?.do === 'paid') return { error: 'The shop couldn\'t check the payment just now. Reload the page in a minute.' };
+    if (req?.do === 'checkout') return { error: 'The shop had a problem. Nothing was charged. Try again in a minute.' };
+    return { error: 'The shop had a problem. Try again in a minute.' };
   }
 }
 

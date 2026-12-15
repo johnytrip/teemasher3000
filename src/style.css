@@ -77,7 +77,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-size: 8px;
   text-transform: uppercase;
 }
-.line small, .about, .note, .code-msg, .ticket-hint, .fine, .chart-note, .pay-msg { font-size: 18px; }
+.line small, .about, .note, .code-msg, .ticket-hint, .ticket-msg, .fine, .chart-note, .pay-msg { font-size: 18px; }
 .summary-sub, .line small, .fine, .note, .about, .ticket-hint, .code-msg, .chart-note { color: var(--k-grey); }
 
 /* ---------- the stage ---------- */
@@ -804,6 +804,13 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 .gift-url { margin: 2px 0 8px; color: var(--k-grey); font-size: 16px; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
 .gift-buttons { display: flex; gap: 8px; }
 .gift-buttons button[hidden] { display: none; }
+.save-card { margin: 0 0 12px; }
+.save-card[hidden] { display: none; }
+.ticket-msg { margin: 0 0 12px; color: var(--k-hot-hi); }
+.ticket-msg:empty { display: none; }
+/* A gift on its way from the shop's server. */
+.ticket.waiting { opacity: .7; animation: ticket-wait .8s ease-in-out infinite alternate; }
+@keyframes ticket-wait { to { opacity: .45; } }
 .sheet-done.arming .ticket { pointer-events: none; }
 
 /* A typed gift code, in the order details. */
@@ -911,7 +918,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   .hint-dot { animation: none; left: 50%; }
   #stage canvas, .tour, .loader, .rails, .rail, .rail-name, .tip,
   .sheet, .review-back, .review-side, .hold::before, .ask, .say { transition: none; }
-  .details, .ticket, .gift-card, .film::after, .hold.holding, .hold.holding::before { animation: none; }
+  .details, .ticket, .ticket.waiting, .gift-card, .film::after, .hold.holding, .hold.holding::before { animation: none; }
   .crt::before, .power { display: none; }
   .ticket, .ticket.fly { transition: none; }
 }

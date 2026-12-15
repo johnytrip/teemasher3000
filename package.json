@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "model": "node scripts/optimize-model.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs",
     "test:server": "npm --prefix server test"
   },
   "dependencies": {

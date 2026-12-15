@@ -1,12 +1,14 @@
-// Gift codes: a credit given to a friend, as a link that also shows a code.
+// The prototype's gift codes: a credit given to a friend, as a link that
+// also shows a code. Used by the pretend order only: the real shop's codes
+// come from its server (codes.js, wallet.js).
 //
 // A code looks like TEE-7K3QM: four random characters and a check character,
 // so a mistyped code is caught on the spot. The alphabet leaves out
 // characters that are easy to mix up (0/O, 1/I/L).
 //
-// Prototype limits: there is no server yet, so a code is checked only for
-// its shape, and "used" or "sent" is remembered on this device alone. The
-// giver getting their credit back when the friend buys needs that server.
+// With no server, a code is checked only for its shape, and "used" or
+// "sent" is remembered on this device alone. A gift works on any order
+// (decision 83).
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const PREFIX = 'TEE-';
@@ -53,17 +55,15 @@ export function redeem(text, store) {
   if (list(store, 'tm.used').includes(code)) return 'used';
   if (store.get('tm.gift') === code) return 'ok';
   if (store.get('tm.gift')) return 'have';
-  if ((parseInt(store.get('tm.orders'), 10) || 0) > 0) return 'not-first';
   store.set('tm.gift', code);
   return 'ok';
 }
 
 export const REDEEM_MESSAGES = {
-  ok: 'A friend gave you a free piece. It comes off your first order.',
+  ok: 'A friend gave you a free piece. It comes off your next tee.',
   own: "That's your own gift. Send the link to a friend.",
   used: 'This gift code has already been used.',
-  have: 'You already have a gift waiting for your first order.',
-  'not-first': 'Gift codes are for a first order.',
+  have: 'You already have a gift waiting. It comes off your next tee.',
   invalid: "That code doesn't look right. Check it and try again.",
 };
 

@@ -37,7 +37,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 15. Share my design | An image of the tee to save or share, and a link to the same design | |
 | 16a. Payment | Pick a size (S to XL, with a size chart); hold to pay opens Stripe's payment page for exactly that tee (the address and card go there) and comes back to the order, numbered. For now only on a device that opened the site with `?shop=test`, in Stripe's test mode; everyone else keeps the pretend order. Set up once: "The shop's server" below | ✅ v0.9.3 |
 | 16b. Orders to the owner | Each paid order gets its number (TM-0001 on) from the shop's server, a small program on the owner's Cloudflare account, which writes it on the payment in Stripe with what to print: the owner reads the orders in Stripe's dashboard and iPhone app, and Stripe emails them at each payment. One the page never reported (the buyer closed it) is found within 10 minutes. (In v0.9.3 the server was a Google Sheet's script) | ✅ v0.9.4 |
-| 16c. Codes and credits | Gift codes and credits kept by the shop's server instead of one browser, without an account (decision 74) | next |
+| 16c. Codes and credits | Each credit earned and each gift is a code the shop's server keeps (`TEE-XXXXX-XXXXX`), good once on any phone, with no account. The phone keeps them, and a link the buyer sends themselves puts them on another phone. A gift takes a piece off a friend's next tee if they order within 30 days; the giver's credit comes back when it's used, or after the 30 days if it isn't (decisions 74, 84 to 86). For now in the test shop (`?shop=test`), like 16a | ✅ v0.10.1 |
 | 16d. Terms and going live | The shop's terms, returns and privacy notice; then Stripe's live mode, open to everyone (decisions 80, 81) | |
 | 17a. Designs from a list | The designs come from one list (`public/designs/designs.json`): each part offers one to three pieces, or isn't offered; a part the list allows may be left empty (an empty chip); the steps, prices, tour and full set follow the list. Today's 3 × 3 is the first list, so nothing changes on screen | ✅ v0.9.1 |
 | 17b. The upload page | The owner's page for the designs (`upload.html`, not linked from the game): sign in once with a GitHub key; in three rows of three places add, name, move, replace or remove graphics; let buyers leave a row empty; see the stack on the tee; publish it all in one save, live a few minutes later. Flat, in the game's colours | ✅ v0.9.2 |
@@ -80,8 +80,8 @@ Open the `Network:` address it prints on your phone.
 | Tap the middle chip | Lock that piece in and move on to the next part. Locked parts get a pink mark at the left edge. Locking the front's last part turns the character round and asks **"Add a back? +€15"** (€5 a piece: the back starts as a copy of the front): Add runs the same steps on the back, Skip opens the review. With nothing on that side, the last part doesn't lock: **"Pick at least one piece"**. |
 | With a back | The strip edits the side that faces you: spin or double-tap to switch (the label says "Editing the back"). |
 | In the review | The camera moves in until the print fills the screen; a small sheet below shows a summary and the order button. Swipe the sheet up (or tap Details) for every line and the shipping choice (EU or outside the EU), down again for less. With a back, **⟲ Back / ⟲ Front** (top right) turns the character, and Details can add or remove the back. Swipe up/down on the shirt to change its colour. Pick a size (**S M L XL**, under the total); **Chart** opens the size chart (cm or inches). **Hold** the order button until it fills to order: until a size is picked it says "Pick a size". A prototype: nothing is charged, except on a device opened with `?shop=test`, where the hold opens Stripe's test payment page and the order comes back numbered (see "The shop's server"). ‹ Edit, tapping the print, swiping the small sheet down, or the phone's back gesture returns to designing; back in the lobby, tapping the print opens the review again. The details also say what the tee is: 100 % organic cotton, made in the EU, printed with a mix of screen printing and heat transfers. |
-| After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy. |
-| Gift link or code | Opening `…/?gift=TEE-XXXXX` (or typing the code under Details → "Have a gift code?") makes one piece of the first order free. |
+| After ordering | Each credit earned is a ticket: swipe it **up to keep** it, **right to gift** it (or tap Keep / Gift to a friend). A gift shows a code and a link to share or copy (in the test shop, with the last day to use it). In the test shop, a card then offers a link with all your credits: send it to yourself, to keep them safe or to move them to another phone. |
+| Gift link or code | Opening a gift's link (or typing its code under Details → "Have a gift code?") makes one piece of your next tee free. In the test shop the codes look like `TEE-XXXXX-XXXXX` and the links like `…/?code=TEE-…&shop=test`; the box there says "Have a code?" and takes credits too. The pretend order's gifts are `TEE-XXXXX`, as `…/?gift=TEE-XXXXX`. |
 | Laptop | Click a chip (click the middle one to lock it in) or drag the strip sideways; click the three marks at the left edge, or drag the strip up/down, to switch part; the mouse wheel and a trackpad (two fingers, sideways or up/down) scroll the strip, and it settles on the next chip the way it went (one notch of the wheel, one chip). Keys work without clicking first: ←/→ browse, ↑/↓ switch part, Enter or Space locks in (and on "Add a back?", Enter adds, Esc skips). In the review, hold the mouse button (or Space) on the order button. |
 | Sound switch (top left) | Sound on or off (on at first). Remembered on the device. The sound starts with your first tap or key (browsers allow nothing before). It plays with an iPhone's silent switch on; while it is on, music from another app pauses, and switching Sound off lets it play. |
 | Scene button (top right) | A round button with a pictogram of the scene behind him: a lit window (Room), a neon 7 (Casino), a tent under a red sun (Tent city). A tap moves on to the next scene, always in the same order (Room → Casino → Tent city → Room), and the pictogram with it. Or open the page with `?bg=room`, `?bg=casino`, `?bg=tents`. Remembered on the device. The controls keep the room's colours in every scene. |
@@ -90,9 +90,10 @@ Open the `Network:` address it prints on your phone.
 On the first visit he talks you through it, a step at a time, in his speech bubble: spin him, change the tee's colour, try another piece,
 switch part, lock a piece in. Each step waits until you have done it, and something done early
 counts. A bar above the label shows the step, with **Skip**. It steps aside while "Add a back?",
-the close look or the review is up. It shows by itself once per device; the **?** button (top right) or `?tour` in the address shows it again. Credits, gifts sent and gift codes used are kept in the browser
-(until step 16c moves them to the shop's server), and credits are used on the next order. To start fresh, run
-`localStorage.clear()` in the browser console. To try a gift, gift a ticket, then open its
+the close look or the review is up. It shows by itself once per device; the **?** button (top right) or `?tour` in the address shows it again. In the pretend order, credits, gifts sent and gift codes used
+are kept in the browser; in the test shop each is a code the shop's server keeps, and the phone keeps the codes
+(step 16c). Credits are used on the next order. To start fresh, run `localStorage.clear()` in the browser
+console (in the test shop, save your credits' link first). To try a gift, gift a ticket, then open its
 link in a private window or on another phone (your own link is recognised as yours).
 
 ## Project layout
@@ -114,18 +115,23 @@ src/review.js           the review sheet: order lines, shipping, the size and si
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/shop.js             the tee's colours and sizes, the shop's server's address, whether the shop is open (pure)
 src/checkout.js         the real checkout: ?shop=test, the order to the shop's server and Stripe's page, the way back
+src/codes.js            credit and gift codes (TEE-XXXXX-XXXXX with a check character): made, read, links (pure, tested)
+src/wallet.js           the buyer's credits and a friend's gift on the phone: codes the shop's server checks, or the
+                        pretend order's count and gift
 server/                 the shop's server on Cloudflare (see "The shop's server"): main.js (the logic: the order
-                        checked and priced, Stripe's payment page, the order's number, the 10-minute check),
-                        worker.js (Cloudflare's side: requests, the database, the timer), countries.js (where a
-                        tee can ship), wrangler.toml (its settings), test/ (it in Cloudflare's own runtime)
-src/gift.js             gift codes (TEE-XXXXX with a check character), links, redeeming
+                        checked and priced, Stripe's payment page, the order's number, credits and gifts, the
+                        10-minute check), store.js (its database: the orders and the codes), worker.js
+                        (Cloudflare's side: requests, the timer), countries.js (where a tee can ship),
+                        wrangler.toml (its settings), test/ (it in Cloudflare's own runtime)
+src/gift.js             the pretend order's gift codes (TEE-XXXXX with a check character), links, redeeming
 upload.html             the owner's upload page (not linked from the game; see "Adding a design")
 src/upload/             the upload page: main.js (the page), layout.js (where each graphic sits on the print,
                         and the list it publishes; pure, tested), image.js (a page → its art, cropped, scaled,
                         fewer levels), encode-worker.js (lossless WebP: libwebp as WebAssembly, in a worker),
                         github.js (reads the list and publishes it through GitHub), upload.css
-test/                   tests for the list of designs, the upload page's arithmetic, the pricing rules, gift codes and
-                        the shop's server (fake-shop.mjs: a pretend Stripe and database for it)
+test/                   tests for the list of designs, the upload page's arithmetic, the pricing rules, gift and
+                        credit codes, the wallet and the shop's server (fake-shop.mjs: a pretend Stripe for it;
+                        d1.mjs: a database like Cloudflare's, in memory)
 e2e/                    browser checks by hand (Playwright, WebKit), see e2e/README.md
 docs/HANDOFF.md         where the work stands, for a new session to pick up
 src/style.css           the look: pixel art from the UI kit in the room's colours, on pixel shadows
@@ -278,8 +284,9 @@ The shop's server is a small program on the owner's free Cloudflare account (`se
 The game sends it the order; it checks the order and its price, and makes Stripe's payment
 page for it. Once the buyer has paid, it gives the order the next number (TM-0001,
 TM-0002, …), keeps it in its own small database, and writes the number on the payment in
-Stripe with what to print. Stripe's secret key stays in Cloudflare's settings: it is never
-in the site or in this repository.
+Stripe with what to print. It also keeps the credit and gift codes (step 16c): which order
+earned each, and whether it is used. Stripe's secret key stays in Cloudflare's settings: it
+is never in the site or in this repository.
 
 **The orders are in Stripe**, on its website and in its iPhone app. Each payment's
 description says what to print, each side from the top row down, for example
@@ -344,14 +351,21 @@ test shop off on that device.
 - **Your orders as a table:** in Cloudflare's dashboard, the D1 database `teemasher-shop`
   has a table `orders`: each order's number, when it was paid, size, colour, the pieces,
   shipping, total and status, but no names, addresses or emails (Stripe keeps those).
+  The table `codes` has every credit and gift code: the order that earned it
+  (`earned_by`, the order's number), the order that used it (`used_by`), and for a gift,
+  the credit it came from (`parent`) and its last day (`until`).
+- **A buyer who lost their phone** (decision 86): their credits are in the `codes` table.
+  In the database's Console, run `SELECT code, used_by FROM codes WHERE earned_by = 12`
+  (their order's number, without `TM-` and the zeros). The codes with no `used_by` are
+  still good: send them to the buyer, and they type them under Details → "Have a code?".
 - **What the server did:** the Worker `teemasher-shop` in Cloudflare's dashboard, under
   Logs.
 - Refunds are made in Stripe's Dashboard.
 - Buyers pay by card (Apple Pay and Google Pay included) or Stripe's Link. Ways to pay
   that take days to clear are left out, because a tee is printed only once it is paid.
 - Going live (step 16d): the terms first, then the live secret key (`sk_live_…`) in place
-  of the test one (step 4 again), and the shop opened in `src/shop.js`. Until codes and
-  credits move to the server (step 16c), a live key refuses an order that uses them.
+  of the test one (step 4 again), and the shop opened in `src/shop.js`. Codes made in
+  test mode don't work with the live key, nor live ones in test mode.
 - Another address for the game (a copy of the site, say): add it to `SITES` in
   `server/wrangler.toml`, comma-separated, and deploy again.
 
@@ -367,13 +381,22 @@ test shop off on that device.
   Every 10 minutes it looks for paid orders the page never reported, and numbers Stripe
   hasn't taken yet: at most 10 orders a run, as Cloudflare's free plan allows a run 50
   calls out.
+- Codes (`src/codes.js`, the table in `server/store.js`): a paid order's credits are made
+  when the order is recorded, so the same payment always gives the same codes. The page
+  sends the codes an order uses; the server checks each, prices the order with them and
+  holds them for that payment page. A code held by another page is freed first: that
+  page is closed at Stripe, or recorded if it was paid. So a code goes into one payment
+  at a time, and it is marked used when the payment is recorded. A gift lends its credit:
+  the credit is open again once the gift is used, or an hour after the gift's 30 days, and
+  a payment page that uses a gift closes when the gift does.
 - `server/worker.js` is Cloudflare's side: the requests (only the game's own pages get an
   answer they can read), the calls to Stripe (its API version pinned), the D1 database
   and the timer. `wrangler.toml` names the database, the timer and `SITES`.
 - `npm test` checks the logic against a pretend Stripe (`test/fake-shop.mjs`).
   `npm run test:server` runs the bundle a deploy would upload in Cloudflare's own runtime
   (workerd, through Miniflare), with its database, against the same pretend Stripe.
-  `e2e/checkout.js` runs the game against it. Both need `npm install` in `server/` first.
+  `e2e/checkout.js` and `e2e/codes.js` run the game against it. These need `npm install`
+  in `server/` first.
 
 ## The pixel UI kit
 

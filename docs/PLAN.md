@@ -33,7 +33,7 @@ Swipe, tap and hold do the work. Almost no buttons are visible.
 | 18 | Prices | **Tee €20, each design part €5.** Started at €15; raised €5 to cover the launch credit loop (decision 20). The hoodie is dropped for now: t-shirt only. |
 | 19 | Credits | **Each order earns 1 credit = one free part.** A full set (all three parts from one design) earns **+1**. Up to **2 credits per order**, and at least one part is always paid. |
 | 20 | Credit loop | **Launch: allowed.** A full-set order paid with 2 credits still earns 2 credits, so regulars pay €25 for a full-set tee. **Later:** orders that use any credit earn nothing. |
-| 21 | Gifting | **Both sides win.** The friend gets 1 free part on their first order; the giver gets their credit back when the friend buys. |
+| 21 | Gifting | **Both sides win.** The friend gets 1 free part on their first order; the giver gets their credit back when the friend buys. (Since 16c: on any order, within 30 days, decisions 84 and 85.) |
 | 22 | Artist pay | **50 % of the part price**: €2.50 per paid part. **Half of that on a free part**: €1.25. |
 | 23 | Price display | **On the chips.** Each chip shows its €5; the total appears at the buy moment. |
 | 24 | Garment | ~~Swipe up/down on the character switches tee ↔ hoodie.~~ Hoodie dropped; the same gesture now switches the tee colour (decision 25). |
@@ -98,7 +98,7 @@ The whole project, gone through in a short questionnaire: what works, what doesn
 | 71 | Graphics per slot (14 December 2026) | **Three slots stay; each holds none to three graphics.** Upper, Center and Bottom stay as they are, and graphics are uploaded per slot on the back end (step 17). A design can have three parts, two, or only one (only a center, say), and sometimes the whole shop offers a single design. The site shows exactly what was uploaded: one to nine graphics in all, at most three per slot. A slot with no graphics has no row. (Designs with four parts, and a top and bottom that act as one graphic, came up first. They were set aside for this simpler rule.) |
 | 72 | Payment | **A real payment step.** Today hold-to-order charges nothing. Step 16a; proposed: Stripe Checkout. |
 | 73 | Orders to the owner | **Each paid order lands in the owner's email and in a spreadsheet**, so they know what to print and for whom, in the simplest way that works. Step 16b; proposed: one Google Sheet with a small script. (Changed by 82: the orders are read in Stripe, numbered by the shop's server on Cloudflare.) |
-| 74 | Codes and credits | **Saved and shared without an account or a login.** Step 16c; proposed: every credit and gift is a code, sent by email and kept on the device, shared as a code or a link, and good for one use on any device. (After 82, an email of the shop's own needs its own web address: see 16c.) |
+| 74 | Codes and credits | **Saved and shared without an account or a login.** Step 16c; proposed: every credit and gift is a code, sent by email and kept on the device, shared as a code or a link, and good for one use on any device. (After 82, an email of the shop's own needs its own web address: see 16c.) **Built in 16c** (v0.10.1): the codes are kept on the device, and a link the buyer sends themselves puts them on another phone; no email. |
 | 75 | Empty slots | **The owner decides, slot by slot, depending on the designs.** On the upload page each slot has a switch. When it's on, buyers may leave that slot empty. When it's off, they pick one of its graphics. A slot with no graphics isn't shown at all, so with a single design only its own parts show. A tee always has at least one piece. |
 
 ## 0d. Checkout interview (before step 16, 14 December 2026)
@@ -122,6 +122,16 @@ The owner sent their own turnaround sketch of Dr Gonzo (front, side, back) and r
 | # | Topic | Decision |
 |---|---|---|
 | 83 | His look | **Low-poly and faceted, like a late-90s console skate game** (the owner pointed to that era's games; the character and his art are our own). Of two levels, the chunkier (B, about 2,700 triangles) was chosen over a finer one (A, about 3,400); the detail is painted into the textures. He follows the sketch's three views: a healthy, natural stance (upright, his weight on one leg, not stooped or stiff), a long neck and low shoulders, angular rather than rounded. Must keep: the black-and-white Vans-style skate shoes (with our own wave stripe, not the brand's) and the rips in the jean shorts. The clothes dirtier than the sketch: a washed-out tee with stains, worn denim, dingy socks. He holds the game's own suitcase and a lit cigarette, not the sketch's long holder (decision 68's props stay the app's). |
+
+## 0f. Codes interview (step 16c, 15 December 2026)
+
+Three questions before credits and gifts moved to the shop's server.
+
+| # | Question | Decision |
+|---|---|---|
+| 84 | Who a gift is for | **Any order.** A friend's gift takes one piece off their next tee, whether or not they have ordered before. Each gift works once. (The prototype's rule was the first order only, decision 21.) |
+| 85 | A gift nobody uses | **Back after 30 days.** A gift lasts 30 days. When the friend uses it, the giver's credit comes back (decision 21); if they don't, it comes back when the 30 days are over. So giving a credit costs the giver nothing. |
+| 86 | A lost phone | **The codes are gone with it.** Nothing more is built. The buyer can keep their codes safe with the save link, sent to themselves; and the owner can look up a buyer's codes in Cloudflare's database by their order number and send them by hand (README, "The shop's server"). |
 
 ## 0b. Pricing and the game loop
 
@@ -155,8 +165,8 @@ A full-set tee pays its artist €7.50; with two credits, €5.
 |---|---|
 | Any order | +1 |
 | The order is a full set (all three parts from one design, on the front or the back; one bonus per order) | +1 more |
-| A friend redeems your gift link and buys | your gifted credit comes back |
-| Your friend's first order | 1 free part for them |
+| A friend uses your gift | your gifted credit comes back (and after 30 days if they don't: decision 85) |
+| Your friend's next order, within 30 days | 1 free part for them (any order: decision 84) |
 | Using credits | at most 2 per order, on any piece (front or back), at least one part paid |
 
 **Launch phase:** credits used and credits earned don't affect each other, so the loop is open on purpose (decision 20). The €5 garment increase pays for it.
@@ -343,7 +353,7 @@ The top area is for viewing only.
     - *Idle* (`export.py`): an 8-second loop: he breathes every 4 seconds (chest, shoulders), sways a little from the waist, looks to his left and back, and his arms swing a touch; the hips and legs keep still, so his feet stay put, and the hands keep their grip. The export keeps the skeleton, the body and the tee (`Gonzo`, `Tee`).
     - *In the game*: `npm run model` no longer takes props out of his hands (there are none). `src/character.js` puts the print on the mesh named `Tee`. `src/tee.js` tints the tee's own texture, keeping its light and dark (no mask in texture space any more). `src/print.js` measures the print area on points about a centimetre apart over the tee's triangles (a low-poly tee has too few corners to measure on), and takes a triangle into the print by its middle (a big triangle can reach round the side). `src/props.js` is unchanged: the case and the cigarette are placed from the new finger bones.
 15. **Share my design** (decision 69). An image of the tee (front, and back if there is one) to save or share, and a link that opens the same design.
-16. **Real checkout** (decisions 69, 72 to 74 and 76 to 82). Today hold-to-order charges nothing, and credits and gift codes live in one browser only. The aim is the simplest set-up that takes real money and tells the owner what to print, with nothing to pay for but Stripe's fee and no accounts for buyers. **Stripe** takes the payment, and **a small program on the owner's free Cloudflare account** (a Worker: the shop's server, `server/`) does the rest (decision 82; in v0.9.3 it was a Google Sheet with a small Apps Script). Its interview (decisions 76 to 81) settled it: the owner prints; the EU and the rest of the world; Stripe; sizes S to XL, unisex; a VAT-exempt business; 14-day returns. The step comes in four parts, each one version. 16a and 16b share the shop's server and are tried together in Stripe's test mode, once the owner has the Stripe account and the server:
+16. **Real checkout** (decisions 69, 72 to 74, 76 to 82 and 84 to 86). Today hold-to-order charges nothing, and credits and gift codes live in one browser only. The aim is the simplest set-up that takes real money and tells the owner what to print, with nothing to pay for but Stripe's fee and no accounts for buyers. **Stripe** takes the payment, and **a small program on the owner's free Cloudflare account** (a Worker: the shop's server, `server/`) does the rest (decision 82; in v0.9.3 it was a Google Sheet with a small Apps Script). Its interview (decisions 76 to 81) settled it: the owner prints; the EU and the rest of the world; Stripe; sizes S to XL, unisex; a VAT-exempt business; 14-day returns. The step comes in four parts, each one version. 16a and 16b share the shop's server and are tried together in Stripe's test mode, once the owner has the Stripe account and the server:
     - ✅ *16a. Payment (Stripe Checkout)* (v0.9.3, built against a pretend Stripe; the owner's test run waits for their set-up). The flow:
       1. Hold to order: the server makes a Stripe payment page for exactly this tee (pieces, colour, size, front and back, shipping, any codes as a discount).
       2. The buyer pays on Stripe's page (cards, Apple Pay, Google Pay), which also asks for their email and delivery address.
@@ -364,7 +374,7 @@ The top area is for viewing only.
         - the order in the payment's notes, and what to print as its description.
 
         The lines add up to the page's total in all 96 cases the tests try.
-      - *Credits and gifts* stay on the device until 16c. A test key takes the device's word for them; a live key refuses an order that uses them.
+      - *Credits and gifts* stayed on the device until 16c: a test key took the device's word for them, and a live key refused an order that used them. Since v0.10.1 they are codes the server checks (16c).
       - *Back from Stripe*: the design waits on the device while the buyer pays (`tm.pending`: pieces, back, colour, size, shipping). Then:
         - `?unpaid=1` (Stripe's back arrow, or a payment page left within the hour) puts the design back in the review, all locked in: "Not paid: nothing was charged."
         - `?paid=…` puts it back and asks the server. Once Stripe has the money, the review shows "Order TM-0001" and the tickets, and the device counts its credits as before.
@@ -380,12 +390,20 @@ The top area is for viewing only.
         - `npm run test:server` (7 tests): the bundle `wrangler deploy --dry-run` makes, run in Cloudflare's own runtime (workerd, through Miniflare) with its D1 database and a pretend Stripe: no key yet, a refused key, only the game's pages answered (other sites, no origin, other paths and methods, too much text), paid and numbered once, many payments at once (one number each), and the 10-minute check (missed orders, numbers written later, 10 a run).
         - `e2e/checkout.js` runs the game against that server, with a pretend Stripe (`test/fake-shop.mjs`): the switch, sizes and chart, to the payment page and back unpaid, a Stripe failure, no connection, paid (the number, the database, what to print on Stripe's payment, once), a reload, the narrowest phone, and the pretend order without the switch. 36 checks, in Chromium and Playwright's WebKit.
         - The earlier checks pass; `again6b` picks a size.
-    - *16c. Codes and credits without logging in.* Every credit earned and every gift is a code (random, long enough that it can't be guessed). The server's database records each one: its value, the order it came from, and whether it has been used.
-      - Save: the game keeps them on the device, with Copy and Share. (Sending them by email needs the shop's own web address, decision 82.)
-      - Move or share: a link with the code puts it on another phone, or in a friend's hands.
-      - Redeem: the buyer types the code or opens the link. The server checks that it's real and unused, and the discount goes on the Stripe page. The code is marked used once the payment goes through.
-
-      Nothing to sign up for, and a code works once, on any device. The giver could also get their credit back when a friend uses their gift, which the prototype couldn't do (`src/gift.js`). Today's rules stay: one credit an order, a bonus for a full set, at most two free pieces an order (`src/pricing.js`).
+    - ✅ *16c. Codes and credits without logging in* (v0.10.1; decisions 74 and 84 to 86). Every credit earned and every gift is a code the shop's server makes and keeps. Nothing to sign up for, and a code works once, on any phone. Like 16a, only in the test shop until 16d.
+      - *The codes* (`src/codes.js`): `TEE-XXXXX-XXXXX`, nine random characters and a check character, from 31 that can't be mistaken for each other (no I, L, O, 0 or 1): about 26 trillion codes, so one can't be guessed. A typo, or two characters swapped, is caught on the phone before the server is asked. Typing is forgiving (small letters, spaces, no dashes), and a pasted message gives the codes in it. The prototype's `TEE-XXXXX` stays with the pretend order (`src/gift.js`).
+      - *Earned*: when the server records a paid order, it makes the credits it earned (one, two with a full set), and the page gets them with the order's number: a ticket each, as before. The same payment always gives the same codes.
+      - *Kept on the phone* (`src/wallet.js`, `tm.wallet`): the codes, and what the server last said each is worth. Each visit asks the server about them: a used one goes, and a lent one that came back is open again, with a word ("Your friend used your gift: your credit is back.").
+      - *Saved and moved*: once the tickets are kept, a card offers a link with every credit on the phone (`?code=A,B&shop=test`) to send to oneself. Opening it on another phone puts them there. No email (decision 82: the shop has no web address of its own to send from).
+      - *Given*: swiping a ticket right asks the server for a gift, a new code that lends the credit until the gift is used or its 30 days are over (decision 85). The gift card says by when. Asking twice gives the same gift.
+      - *Used*: the page sends the codes an order uses, and the server checks each (real, made in this mode, not used, not lent, a gift with more than 35 minutes left) and prices the order with them. A code that can't be used comes back with what it is worth now: the phone drops it, and the review says so with the new total. A code goes into one payment page at a time: a page left open is closed at Stripe (or recorded, if it was paid) before its codes go into another, and two payments at once can't share one. The codes are marked used, with the order's number, when the payment is recorded. A payment page that uses a gift closes when the gift does.
+      - *Back another way*: a phone that opened a payment page and came back without Stripe's redirect (the page closed after paying, say) asks the server on its next visit, so the order and its credits reach the phone anyway.
+      - *Test and live*: codes made in test mode work only in test mode, and live ones only with the live key.
+      - *The database* (`server/store.js`): a table `codes` next to `orders`: the code, credit or gift, test or live, when it was made, the order that earned it and its place there, a gift's credit and last day, the credit's gift, the payment page holding it, and the order that used it. Each write is one statement or one batch, so two requests at once can't use a code twice.
+      - Checked (v0.10.1):
+        - `npm test` (73 tests): codes (their shape, every character as likely, typos and swaps, links), credits earned once per payment, one payment at a time, gifts (lent, asked twice, used, over, the credit back), the wallet on two phones against the server's logic, and the earlier tests with codes in place of counts.
+        - `npm run test:server` (8 tests): the same in Cloudflare's runtime, with two gift taps and two payments with one credit at once.
+        - `e2e/codes.js` (53 checks): four phones in one run: earn, keep, give, the friend pays €5 less and comes back another way, the credit back, a page left unpaid, both credits used, the save link, used and mistyped codes, and the prototype's gift; in Chromium and Playwright's WebKit. `e2e/checkout.js` (now on `e2e/shop-kit.js`, shared with codes.js) and the earlier checks pass.
     - *16d. Terms and going live.* The terms (seller, prices without VAT, delivery, 14-day returns and who pays the postage back), the privacy notice (what the shop's server keeps, and Stripe's part) and the contact, drafted in plain words for the owner to check (they are not legal advice). They are linked from the review, which shows them before payment. Then Stripe's test key is swapped for the live one.
     - *The owner's set-up,* with step-by-step help:
       - a Stripe account, with business details and a bank account for payouts;
@@ -439,7 +457,7 @@ The top area is for viewing only.
       - *The build*: `upload.html` is the build's second page; the encoder and its WebAssembly (about 0.3 MB, two builds of which a browser loads one) load only on the upload page. The game shares one small file with it (the list's reader).
       - `build_designs.py` now stops when the list has designs from the upload page (designs without a number, or pictures not named `N-part.webp`), since it would drop them; `--force` runs it anyway.
       - Checked: `npm test` (50 tests; new: today's list read and written back byte for byte, the square, a new graphic, renames, the spelling rule, problems, the switch, one row only, the commit message). `e2e/upload.js` runs the page against a pretend GitHub, in Chromium and in Playwright's WebKit (the list above). The game's checks pass on the new build (lists, flow6).
-    - *Proposed order* (to confirm with the user): 17a and 17b are done; next step 16, then step 13, so the clearer strip is designed for rows of none to three chips. Step 16's interview can come early, so the Stripe and server set-up can start soon. *Since then:* 16a and 16b are built (v0.9.3), and their server moved from Google to Cloudflare (v0.9.4). Next: the owner's set-up and a test payment, then 16c and 16d, then step 13.
+    - *Proposed order* (to confirm with the user): 17a and 17b are done; next step 16, then step 13, so the clearer strip is designed for rows of none to three chips. Step 16's interview can come early, so the Stripe and server set-up can start soon. *Since then:* 16a and 16b are built (v0.9.3), and their server moved from Google to Cloudflare (v0.9.4). 16c followed in v0.10.1 (codes on the server). Next: the owner's set-up and a test payment, then 16d, then step 13.
 
 ## 3b. Free tools for the new Dr Gonzo (step 14)
 

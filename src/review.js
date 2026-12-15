@@ -16,17 +16,19 @@
 // the buyer is back (paid()). Without it, the hold places a pretend order.
 //
 // After the order, each credit earned is a ticket: swipe it up to keep it,
-// or right to gift it to a friend as a link with a code (see gift.js).
+// or right to gift it to a friend as a link with a code. Credits and gifts
+// live in the wallet (wallet.js): in the real shop, codes its server keeps,
+// which a link moves to another phone (step 16c).
 import { quote, euro, PRICES, REGIONS } from './pricing.js';
 import { PART_NAMES } from './graphics.js';
-import { makeCode, giftLink, redeem, REDEEM_MESSAGES, markSent, markUsed } from './gift.js';
+import { dayOf } from './wallet.js';
 import { SIZES, inches } from './shop.js';
 
 const HOLD_MS = 1200;
 const CLOSE_DRAG = 70;          // px down that closes the sheet
 const TICKET_FLING = 60;        // px a ticket must travel to be kept or gifted
 
-export function createReview(el, { getOrder, store, shop = null, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack, onHold }) {
+export function createReview(el, { getOrder, store, wallet, shop = null, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack, onHold }) {
   const $ = (s) => el.querySelector(s);
   const sheet = $('.sheet'), lines = $('.lines'), note = $('.note');
   const worldNote = note.textContent;
@@ -105,11 +107,9 @@ export function createReview(el, { getOrder, store, shop = null, onOpen, onClose
   // The sheet grows or shrinks: the camera follows.
   chartBtn.addEventListener('click', () => { showChart(chart.hidden); onOpen?.(render()); });
 
-  function credits() { return Math.max(0, parseInt(store.get('tm.credits'), 10) || 0); }
-
   function render() {
     const order = getOrder();
-    current = quote({ ...order, region, credits: credits(), gift: !!store.get('tm.gift') });
+    current = quote({ ...order, region, credits: wallet.credits(), gift: wallet.hasGift() });
     lines.innerHTML = '';
     for (const l of current.lines) {
       const li = document.createElement('li');
@@ -147,7 +147,7 @@ export function createReview(el, { getOrder, store, shop = null, onOpen, onClose
     hold.disabled = !current.ok || !size || pay !== 'idle';
     payMsg.textContent = message;
     payMsg.hidden = !message;
-    $('.code-entry').hidden = !!store.get('tm.gift');
+    $('.code-entry').hidden = !wallet.real && wallet.hasGift();
     const pieces = current.lines.filter((l) => l.kind === 'part').length;
     const tee = size ? `${order.colour} · ${size}` : order.colour;
     $('.summary-sub').textContent = current.hasBack
@@ -308,26 +308,39 @@ export function createReview(el, { getOrder, store, shop = null, onOpen, onClose
   });
   hold.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') cancelHold(); });
 
-  // ---- a gift code, typed ----
+  // ---- a code, typed: a friend's gift, or (in the real shop) credits ----
   const codeForm = $('.code-form'), codeMsg = $('.code-msg');
+  if (wallet.real) {
+    $('.code-toggle').textContent = 'Have a code?';
+    codeForm.code.placeholder = 'TEE-XXXXX-XXXXX';
+    codeForm.code.setAttribute('aria-label', 'Gift or credit code');
+  }
   $('.code-toggle').addEventListener('click', () => {
     codeForm.hidden = !codeForm.hidden;
     codeMsg.textContent = '';
     if (!codeForm.hidden) codeForm.code.focus();
     onOpen?.(render());
   });
-  codeForm.addEventListener('submit', (e) => {
+  codeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const why = redeem(codeForm.code.value, store);
-    codeMsg.textContent = REDEEM_MESSAGES[why];
-    codeMsg.classList.toggle('ok', why === 'ok');
-    if (why === 'ok') { codeForm.hidden = true; codeForm.code.value = ''; codeForm.code.blur(); }
-    onOpen?.(render());
+    const apply = codeForm.querySelector('button');
+    if (apply.disabled) return;
+    apply.disabled = true;
+    codeMsg.textContent = '';
+    const r = await wallet.take(codeForm.code.value);
+    apply.disabled = false;
+    codeMsg.textContent = r.text;
+    codeMsg.classList.toggle('ok', r.ok);
+    if (r.ok) { codeForm.hidden = true; codeForm.code.value = ''; codeForm.code.blur(); }
+    if (isOpen && !orderView.hidden) onOpen?.(render());
   });
 
   // ---- after the order: tickets to keep or gift ----
-  const ticketsEl = $('.tickets'), giftsEl = $('.gifts'), wallet = $('.wallet');
-  let queue = [];               // credits earned and not yet kept or gifted
+  const ticketsEl = $('.tickets'), giftsEl = $('.gifts'), walletEl = $('.wallet');
+  const ticketMsg = $('.ticket-msg'), saveCard = $('.save-card');
+  // Credits earned and not yet kept or gifted: { kicker, code (in the real shop) }.
+  let queue = [];
+  let giving = false;           // a gift on its way from the server
 
   // The hold is done: Stripe's payment page, or (no shop) a pretend order.
   function place() {
@@ -339,11 +352,13 @@ export function createReview(el, { getOrder, store, shop = null, onOpen, onClose
     message = '';
     render();
     try {
-      await shop.pay({ size, region, credits: credits(), gift: !!store.get('tm.gift') });
+      await shop.pay({ size, region, ...wallet.forOrder(current) });
       // On the way to Stripe: the button stays as it is.
     } catch (err) {
       pay = 'idle';
-      message = err.message;
+      // A code that can't be used any more: the wallet drops it, and the total changes.
+      if (err.codes) wallet.apply(err.codes);
+      message = err.codes ? `${err.message} The total is updated.` : err.message;
       if (isOpen) onOpen?.(render());     // the message takes room
     }
   }
@@ -354,21 +369,24 @@ export function createReview(el, { getOrder, store, shop = null, onOpen, onClose
   });
 
   // The order is placed: credits, the gift, the done view and its tickets.
-  // `arm`: the finger that held is still down (see below).
-  function finish(q, { title, fine, arm }) {
+  // `arm`: the finger that held is still down (see below). In the real shop,
+  // `earned`: the codes of the credits it earned; `spent`: the codes it used.
+  function finish(q, { title, fine, arm, earned = [], spent = [] }) {
     pay = 'idle';
     message = '';
     doneTitle.textContent = title;
     doneFine.textContent = fine;
     // Earned credits count as kept unless gifted, so leaving early loses nothing.
-    store.set('tm.credits', String(credits() - q.creditsUsed + q.creditsEarned));
-    store.set('tm.orders', String((parseInt(store.get('tm.orders'), 10) || 0) + 1));
-    if (q.giftUsed) { markUsed(store, store.get('tm.gift')); store.set('tm.gift', ''); }
+    wallet.placed({ q, earned, spent });
     $('.friend-note').hidden = !q.giftUsed;
+    if (wallet.real) $('.friend-note').textContent = 'Your friend\'s gift is used: they get their credit back.';
 
     queue = [];
-    for (let i = 0; i < q.creditsEarned; i++) queue.push(i === 1 && q.fullSet ? 'Full set bonus' : 'Earned with this order');
+    const kicker = (i) => (i === 1 && q.fullSet ? 'Full set bonus' : 'Earned with this order');
+    if (wallet.real) earned.forEach((code, i) => queue.push({ kicker: kicker(i), code }));
+    else for (let i = 0; i < q.creditsEarned; i++) queue.push({ kicker: kicker(i) });
     giftsEl.innerHTML = '';
+    ticketMsg.textContent = '';
     orderView.hidden = true;
     doneView.hidden = false;
     showTicket();
@@ -396,40 +414,65 @@ export function createReview(el, { getOrder, store, shop = null, onOpen, onClose
     ticketsEl.innerHTML = '';
     const left = queue.length;
     for (const sel of ['.ticket-hint', '.ticket-actions']) $(sel).hidden = !left;
-    wallet.hidden = !!left;
+    walletEl.hidden = !!left;
+    saveCard.hidden = !!left || !wallet.codes().length;
     if (left) {
       const t = document.createElement('div');
       t.className = 'ticket';
       t.innerHTML = '<span class="ticket-kicker"></span><span class="ticket-big">Free piece</span><span class="ticket-value"></span>';
-      t.querySelector('.ticket-kicker').textContent = left > 1 ? `${queue[0]} · 1 of ${left}` : queue[0];
+      t.querySelector('.ticket-kicker').textContent = left > 1 ? `${queue[0].kicker} · 1 of ${left}` : queue[0].kicker;
       t.querySelector('.ticket-value').textContent = euro(PRICES.part * 100);
-      t.setAttribute('aria-label', `A free piece, worth ${euro(PRICES.part * 100)}. ${queue[0]}.`);
+      t.setAttribute('aria-label', `A free piece, worth ${euro(PRICES.part * 100)}. ${queue[0].kicker}.`);
       if (left > 1) t.classList.add('stacked');
       ticketsEl.append(t);
       dragTicket(t);
     } else {
-      const n = credits();
-      wallet.textContent = n === 0
-        ? 'No credits kept for now.'
-        : `You have ${n === 1 ? '1 credit' : `${n} credits`}: ${n === 1 ? 'a piece' : 'up to 2 pieces'} of your next tee ${n === 1 ? 'is' : 'are'} free.`;
+      const n = wallet.credits();
+      const lent = wallet.lent();
+      walletEl.textContent = n === 0
+        ? `No credits kept for now.${lent ? ' Your gift comes back to you when it\'s used, or after 30 days.' : ''}`
+        : `You have ${n === 1 ? '1 credit' : `${n} credits`}: ${n === 1 ? 'a piece' : 'up to 2 pieces'} of your next tee ${n === 1 ? 'is' : 'are'} free.${lent ? ` ${lent === 1 ? 'One more is' : `${lent} more are`} with a friend as a gift.` : ''}`;
+      if (!saveCard.hidden) fillSave();
     }
     if (isOpen) onOpen?.(band());
   }
 
-  function resolve(kind) {
+  // Keep them safe: every credit on this phone, as a link the buyer sends
+  // themselves (to their notes, messages or email), which puts them on any phone.
+  function fillSave() {
+    const codes = wallet.codes();
+    const url = wallet.link(location.href);
+    saveCard.querySelector('.gift-code').textContent = codes.join(' · ');
+    saveCard.querySelector('.gift-url').textContent = url;
+    linkButtons(saveCard, url, { title: 'My TeeMasher credits', text: `My credits for a tee: ${codes.join(', ')}` });
+  }
+
+  async function resolve(kind) {
     const t = ticketsEl.querySelector('.ticket');
-    if (!t || !queue.length || doneView.classList.contains('arming')) return;
+    if (!t || !queue.length || giving || doneView.classList.contains('arming')) return;
+    ticketMsg.textContent = '';
+    // A gift is made first (in the real shop, by its server); if that fails, the ticket stays.
+    let gift = null;
+    if (kind === 'gift') {
+      giving = true;
+      t.classList.add('waiting');
+      try {
+        gift = await wallet.give(queue[0].code);
+      } catch (err) {
+        ticketMsg.textContent = err.message;
+        t.style.translate = t.style.rotate = '';
+        return;
+      } finally {
+        giving = false;
+        t.classList.remove('waiting');
+      }
+    }
     // From wherever the finger let go: up and away, or off to the right.
     t.classList.add('fly');
     t.style.translate = kind === 'keep' ? '0 -170%' : '130% -10%';
     t.style.rotate = kind === 'keep' ? '0deg' : '8deg';
     queue.shift();
-    if (kind === 'gift') {
-      store.set('tm.credits', String(Math.max(0, credits() - 1)));
-      const code = makeCode();
-      markSent(store, code);
-      addGift(code);
-    }
+    if (gift) addGift(gift);
     onTicket?.(kind);
     setTimeout(showTicket, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
   }
@@ -466,38 +509,47 @@ export function createReview(el, { getOrder, store, shop = null, onOpen, onClose
     t.addEventListener('pointercancel', end);
   }
 
-  function addGift(code) {
-    const url = giftLink(code, location.href);
+  // A gift for a friend: its code and link, to share or copy. `until`: the
+  // end of its 30 days (in the real shop).
+  function addGift({ code, until }) {
+    const url = wallet.giftLink(code, location.href);
     const li = document.createElement('li');
     li.className = 'gift-card';
-    li.innerHTML = `<p class="gift-say">Send this to a friend: their first order gets a free piece, and your credit comes back when they buy.</p>
-      <p class="gift-code"></p><p class="gift-url"></p>
+    li.innerHTML = `<p class="gift-say"></p><p class="gift-code"></p><p class="gift-url"></p>
       <div class="gift-buttons"><button class="share" type="button">Share link</button><button class="copy" type="button">Copy link</button></div>`;
+    li.querySelector('.gift-say').textContent = until
+      ? `Send this to a friend: a free piece off their next tee, if they order by ${dayOf(until)}. Your credit comes back to you when they use it, or after that if they don't.`
+      : 'Send this to a friend: a free piece off their next tee, and your credit comes back when they buy.';
     li.querySelector('.gift-code').textContent = code;
     li.querySelector('.gift-url').textContent = url;
-    const copyBtn = li.querySelector('.copy');
-    const copy = async () => {
+    linkButtons(li, url, { title: 'A free piece for your tee', text: `A free piece for your next tee. Code: ${code}` });
+    giftsEl.append(li);
+  }
+
+  // A card's Share and Copy buttons, for this link (set again when the link changes).
+  function linkButtons(card, url, share) {
+    const copyBtn = card.querySelector('.copy');
+    const shareBtn = card.querySelector('.share');
+    copyBtn.textContent = 'Copy link';
+    copyBtn.onclick = async () => {
       try {
         await navigator.clipboard.writeText(url);
         copyBtn.textContent = 'Copied';
       } catch {
         // No clipboard here: select the link so it can be copied by hand.
         const r = document.createRange();
-        r.selectNodeContents(li.querySelector('.gift-url'));
+        r.selectNodeContents(card.querySelector('.gift-url'));
         getSelection().removeAllRanges();
         getSelection().addRange(r);
         copyBtn.textContent = 'Selected: copy it';
       }
     };
-    copyBtn.addEventListener('click', copy);
-    const shareBtn = li.querySelector('.share');
-    if (!navigator.share) shareBtn.hidden = true;
-    shareBtn.addEventListener('click', async () => {
+    shareBtn.hidden = !navigator.share;
+    shareBtn.onclick = async () => {
       try {
-        await navigator.share({ title: 'A free piece for your tee', text: `A free piece for your first tee. Code: ${code}`, url });
+        await navigator.share({ ...share, url });
       } catch { /* cancelled */ }
-    });
-    giftsEl.append(li);
+    };
   }
 
   return {
@@ -509,14 +561,17 @@ export function createReview(el, { getOrder, store, shop = null, onOpen, onClose
       message = text;
       if (isOpen && !orderView.hidden) onOpen?.(render());
     },
-    // Stripe has the money: the order, as the shop numbered it.
-    paid(number) {
+    // Stripe has the money: the order, as the shop numbered it, with the
+    // codes of the credits it earned and of those it used.
+    paid(number, { earned = [], spent = [] } = {}) {
       finish(current, {
         title: `Order ${number}`,
         fine: shop?.test
           ? 'Paid in Stripe\'s test mode: nothing was charged and nothing ships.'
           : 'Paid, thank you. We print your tee and post it to the address you gave.',
         arm: false,
+        earned,
+        spent,
       });
     },
     get size() { return size; },
