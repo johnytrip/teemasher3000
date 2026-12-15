@@ -1,6 +1,6 @@
 # TeeMasher 3000: handoff for the next Claude Code session
 
-Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.9.4 (the shop's server on Cloudflare, 15 December 2026). A new session (another account) continues from
+Written 14 December 2026, after v0.9; sections 3 to 7 brought up to v0.10 (the new Dr Gonzo, 15 December 2026). A new session (another account) continues from
 here. Read this file first, then `README.md` and `docs/PLAN.md` (the plan holds every
 decision, numbered, and the steps).
 
@@ -40,9 +40,23 @@ decision, numbered, and the steps).
 - Ideas the user asked to keep for later were folded into `docs/PLAN.md` long ago; the
   steps below are the current list.
 
-## 3. Where it stands: v0.9.4 is live
+## 3. Where it stands: v0.10 is live
 
-**v0.9.4, the shop's server moves to Cloudflare (decision 82):** the owner doesn't use
+**v0.10, step 14 (the new Dr Gonzo, decisions 63 and 83):** he was rebuilt in Blender from
+scripts (`scripts/character/`, MPFB 2's body and game skeleton) after the owner's own
+turnaround sketch, then made low-poly in the late-90s skate-game style the owner chose: 2,715
+triangles, flat facets, the detail and shading painted into two textures, 265 KB (the old
+model: 172,814 triangles, 1.9 MB). An easy stance with his weight on one leg; a boxy,
+washed-out black tee with stains as its own mesh (`Tee`), so the print and the shirt colours
+sit on it cleanly; ripped denim shorts, slouchy socks, black skate shoes with our own wave
+stripe, a bucket hat, aviator glasses. An 8-second idle: he breathes, sways, looks about.
+The game's case and cigarette (`src/props.js`) sit in his hands from the new finger bones.
+The owner approved the renders on 15 December 2026 ("Yes, put him in"). The owner's sketch
+and the comparison renders are on this Mac only (`assets-src/character/reference/`,
+`renders/`, kept out of git): ask before putting the sketch in the public repo.
+
+**v0.9.4, the shop's server moves to Cloudflare (decision 82):**
+the owner doesn't use
 Google, so the order sheet's script became a small Cloudflare Worker (`server/`) on the
 owner's free account, deployed with `npx wrangler deploy` as in step 8. It does the same
 work: checks and prices the order, makes Stripe's payment page, and numbers each paid order
@@ -147,12 +161,10 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
     read; part switching that shows itself (for example part names as tappable tabs above
     the strip, besides the swipe); locking in as a clear action (a "Lock in" button or a
     check on the middle chip), not a hidden tap.
-14. **The new Dr Gonzo** (63): the same character, better. Today the case floats near
-    his left hand, the right hand with the cigarette is mangled, and the detail is poor.
-    The user makes it with free tools and step-by-step help. Route chosen: a character
-    creator app (PLAN section 3b: MPFB 2 + Blender + Mixamo, plus the checklist of what
-    the app needs from the model). Then `npm run model`, refit the props
-    (`src/props.js`), and check the print layout on the new shirt.
+14. ✅ **The new Dr Gonzo** (63, 83), v0.10: see section 3. To change him: README,
+    "Updating the character" (`scripts/character/build.sh`, then `export.py` and
+    `npm run model`). Close any page that draws 3D before a build: Blender's bakes share
+    the graphics chip, and a running game page made a 25-second stage take 15 minutes.
 15. **Share my design** (69): an image of the tee (front, and the back if there is one)
     to save or share, and a link that opens the same design.
 16. **Real checkout** (69, 72 to 82). Interview done (PLAN section 0d): the owner prints
@@ -195,7 +207,11 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
   with the origin check, `scheduled`, the D1 table `orders`), `countries.js`,
   `wrangler.toml` (name, D1 binding `DB`, the 10-minute cron, `SITES`), `test/local.mjs`
   (it in Miniflare, from the `wrangler deploy --dry-run` bundle).
-- `src/print.js`, `src/tee.js`, `src/graphics.js`: the print, the shirt colour, the designs (loads the list).
+- `src/print.js`, `src/tee.js`, `src/graphics.js`: the print (measured on points spread over the
+  tee's triangles), the shirt colour (the tee's own texture, tinted), the designs (loads the list).
+- `src/character.js`: loads the model; the print goes on the mesh named `Tee`.
+- `scripts/character/`: Dr Gonzo in Blender, stage by stage (`build.sh`), and `export.py`
+  (the game's export with the idle).
 - `src/stage.js`, `src/lens.js`: renderer, camera framing (`focusOn`), scenes, the
   frame-rate guard (steps down on slow phones; body class `lite`).
 - `src/room.js`, `src/casino.js`, `src/tents.js`, `src/scene-kit.js`: the three scenes.

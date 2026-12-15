@@ -163,11 +163,12 @@ function posedBody(body, space) {
 }
 
 // Where the print goes on each side, measured on the shirt (`shirt`: per
-// vertex, 1 = the shirt's body, 2 = a sleeve; from tee.js). On each side,
-// the collar and the hem are the highest and lowest shirt down its middle
-// (but for the last half per cent either way: the colour test lets the odd
-// hip vertex through, and one must not move the print), and its width is
-// the body's (no sleeves) halfway down. The artwork's box (every piece's
+// vertex, 1 = the shirt's body, 2 = a sleeve; from tee.js), at points about a
+// centimetre apart over its triangles (shirtPoints), so a low-poly shirt with
+// few corners measures as well as a dense one. On each side, the collar and
+// the hem are the highest and lowest shirt down its middle (but for the last
+// half per cent either way, so a stray point can't move the print), and its
+// width is the body's (no sleeves) halfway down. The artwork's box (every piece's
 // place together, so it never jumps as pieces change) is
 // centred between collar and hem and across the shirt, PRINT.fill of the
 // shirt's height and at most PRINT.fillWidth of its width. Both sides take
@@ -178,7 +179,6 @@ function posedBody(body, space) {
 export function printLayout(body, space, shirt) {
   if (!shirt) return null;
   const pb = posedBody(body, space);
-  const v = new THREE.Vector3();
   const art = PARTS.reduce((b, p) => {
     const [x, y, w, h] = PART_BOX[p];
     return [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x + w), Math.max(b[3], y + h)];
@@ -187,15 +187,15 @@ export function printLayout(body, space, shirt) {
   const artX = (art[0] + art[2]) / 2, artY = (art[1] + art[3]) / 2;   // y points down
   const half = PRINT_SPAN / 2;                     // metres per unit, per metre of side
 
+  const pts = shirtPoints(body, pb, shirt);
   const sides = {};
   for (const [name, dir] of [['front', 1], ['back', -1]]) {
     const middle = [], all = [];
-    for (let i = 0; i < pb.count; i++) {
-      if (!shirt[i]) continue;
-      pb.at(i, v);
-      if (dir * (v.z - pb.chest.z) <= 0) continue;          // the other side
-      if (Math.abs(v.x - pb.midX) < pb.shoulders * 0.1) middle.push(v.y);
-      if (shirt[i] === 1) all.push([v.x, v.y]);
+    for (let k = 0; k < pts.length; k += 4) {
+      const x = pts[k], y = pts[k + 1], z = pts[k + 2];
+      if (dir * (z - pb.chest.z) <= 0) continue;            // the other side
+      if (Math.abs(x - pb.midX) < pb.shoulders * 0.1) middle.push(y);
+      if (pts[k + 3] === 1) all.push([x, y]);
     }
     if (middle.length < 20) return null;
     middle.sort((a, b) => a - b);
@@ -216,6 +216,31 @@ export function printLayout(body, space, shirt) {
   return { front: place(sides.front), back: place(sides.back) };
 }
 
+// Points spread over the shirt's triangles in the idle pose, about a
+// centimetre apart: x, y, z and the kind (1 = body, 2 = sleeve), four numbers
+// a point. A triangle with any sleeve corner counts as sleeve.
+function shirtPoints(body, pb, shirt) {
+  const index = body.geometry.index;
+  const triCount = index ? index.count / 3 : pb.count / 3;
+  const at = (t, c) => (index ? index.getX(t * 3 + c) : t * 3 + c);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const out = [];
+  for (let t = 0; t < triCount; t++) {
+    const i0 = at(t, 0), i1 = at(t, 1), i2 = at(t, 2);
+    if (!shirt[i0] || !shirt[i1] || !shirt[i2]) continue;
+    const kind = Math.max(shirt[i0], shirt[i1], shirt[i2]);
+    pb.at(i0, a); pb.at(i1, b); pb.at(i2, c);
+    const n = Math.min(12, Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / 0.01)));
+    for (let i = 0; i <= n; i++) {
+      for (let j = 0; j <= n - i; j++) {
+        const wb = i / n, wc = j / n, wa = 1 - wb - wc;
+        out.push(wa * a.x + wb * b.x + wc * c.x, wa * a.y + wb * b.y + wc * c.y, wa * a.z + wb * b.z + wc * c.z, kind);
+      }
+    }
+  }
+  return out;
+}
+
 // The print on one side of the shirt: 'front' (the chest) or 'back'. The
 // back is the same square seen from behind, so its picture is mirrored in x:
 // a design reads the right way round on both sides. `layout` is
@@ -230,8 +255,8 @@ export function createPrintDecal(body, texture, space, which = 'front', layout =
   const side = fit ? fit.side : shoulders * PRINT.width;
   const cx = fit ? fit.cx : pb.midX;
   const cy = fit ? fit.cy : THREE.MathUtils.lerp(chest.y, neck.y, PRINT.lift);
-  // Only the half of the body on this side of the spine, and nothing far
-  // out.
+  // Only triangles whose middle is on this side of the spine, and nothing
+  // far out.
   const zBack = back ? chest.z - shoulders : chest.z;
   const zFront = back ? chest.z : chest.z + shoulders;
 
@@ -248,16 +273,16 @@ export function createPrintDecal(body, texture, space, which = 'front', layout =
   let zSum = 0;
   const raw = new THREE.Vector3();
   for (let t = 0; t < triCount; t++) {
-    let inBox = false, ok = true;
+    let inBox = false;
     const u = [], v = [];
     for (let c = 0; c < 3; c++) {
       pb.at(at(t, c), p[c]);
-      if (p[c].z < zBack || p[c].z > zFront) { ok = false; break; }
       u[c] = (dir * (p[c].x - cx)) / side + 0.5;
       v[c] = (p[c].y - cy) / side + 0.5;
       if (u[c] > -0.02 && u[c] < 1.02 && v[c] > -0.02 && v[c] < 1.02) inBox = true;
     }
-    if (!ok || !inBox) continue;
+    const zMiddle = (p[0].z + p[1].z + p[2].z) / 3;
+    if (!inBox || zMiddle < zBack || zMiddle > zFront) continue;
     n.crossVectors(e1.subVectors(p[1], p[0]), e2.subVectors(p[2], p[0])).normalize();
     if (dir * n.z < PRINT.facing) continue;
     zSum += p[0].z + p[1].z + p[2].z;

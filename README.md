@@ -33,7 +33,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | Review | A questionnaire through the whole project; what it decided and what comes next (steps 12 to 17) is in docs/PLAN.md, sections 0c and 3b | ✅ |
 | 12. Fix pass | The chip strip scrolls sideways in Safari on a Mac; zoomed in, the whole torso shows; a Tutorial button (?) starts the tour again; the plain background and his AI comments are gone | ✅ v0.9 |
 | 13. A clearer strip | Bigger pieces, part switching and locking in that show themselves (designed with a short questionnaire first) | |
-| 14. The new Dr Gonzo | The model remade with a free character creator (docs/PLAN.md, section 3b) | |
+| 14. The new Dr Gonzo | Dr Gonzo remade after the owner's own turnaround sketch, low-poly like a late-90s game: an easy stance with his weight on one leg, a boxy washed-out tee with stains (its own mesh, so the print and the colours sit on it cleanly), ripped denim shorts, slouchy socks, black skate shoes; he breathes and looks about; a seventh of the old download | ✅ v0.10 |
 | 15. Share my design | An image of the tee to save or share, and a link to the same design | |
 | 16a. Payment | Pick a size (S to XL, with a size chart); hold to pay opens Stripe's payment page for exactly that tee (the address and card go there) and comes back to the order, numbered. For now only on a device that opened the site with `?shop=test`, in Stripe's test mode; everyone else keeps the pretend order. Set up once: "The shop's server" below | ✅ v0.9.3 |
 | 16b. Orders to the owner | Each paid order gets its number (TM-0001 on) from the shop's server, a small program on the owner's Cloudflare account, which writes it on the payment in Stripe with what to print: the owner reads the orders in Stripe's dashboard and iPhone app, and Stripe emails them at each payment. One the page never reported (the buyer closed it) is found within 10 minutes. (In v0.9.3 the server was a Google Sheet's script) | ✅ v0.9.4 |
@@ -102,14 +102,14 @@ index.html              the page: stage, loader, the controls, the first visit's
 src/main.js             start-up and the render loop
 src/stage.js            renderer, camera framing, the scene behind him (a plain green while it loads), lights, floor shadow; the frame-rate guard
 src/room.js             the 3D room after the mood photo: walls, window, bench, typewriter, its light
-src/character.js        loads the rigged model, scales it, plays the idle loop
+src/character.js        loads the rigged model, finds the tee, scales it, plays the idle loop
 src/spin.js             swipe / inertia / snap / double-tap / face front or back
 src/print.js            print canvas (three bands) + the projected print mesh, front or back
 src/graphics.js         the designs from the list: their pieces as layers, drawing order, chip thumbnails
 src/catalog.js          the shop's list of designs, read and checked; the full-set rule (pure, tested by npm test)
 src/carousel.js         one strip row: snap scroller, live wear, chips fading with distance
 src/parts.js            a row for each part on offer (Upper, Center, Bottom), the empty chip, the vertical swipe, lock-in
-src/tee.js              t-shirt colour: a shirt mask in texture space + a shader tint
+src/tee.js              t-shirt colour: the tee's own texture, tinted, its light and dark kept
 src/review.js           the review sheet: order lines, shipping, the size and size chart, hold to order (or pay), tickets, gifts
 src/pricing.js          prices, shipping, credits, gifts, artist pay (pure, tested by npm test)
 src/shop.js             the tee's colours and sizes, the shop's server's address, whether the shop is open (pure)
@@ -143,11 +143,13 @@ src/props/              the gonzo logo for the suitcase, as an alpha mask (made 
 src/sound.js            the casino's sounds, made with Web Audio (no sound files), and the Sound switch
 src/voice.js            his speech bubble: a line typed out by his head
 src/tour.js             the tour: his lines, step by step, the bar with Skip, and restart for the ? button
-public/models/          the optimized model the app loads (3.2 MB)
+public/models/          the optimized model the app loads (265 KB)
 public/designs/         the shop's list (designs.json) and its pieces as the app loads them (made by scripts/designs/)
-assets-src/             the original model export (17.8 MB); brand/ holds the gonzo logo, room/ the mood photo,
-                        designs/ the artwork as delivered (A4 pages, 300 dpi)
-scripts/optimize-model.mjs   source model → optimized model (and takes out the model's own props)
+assets-src/             character/dr-gonzo.glb, the character as Blender exports it (and the old model,
+                        modern_dr_gonzo_v1.1-animated.glb, no longer used); brand/ holds the gonzo logo, room/
+                        the mood photo, designs/ the artwork as delivered (A4 pages, 300 dpi)
+scripts/character/       Dr Gonzo, built in Blender stage by stage (see "Updating the character")
+scripts/optimize-model.mjs   source model → optimized model
 scripts/pixel-ui/        the pixel-art UI kit (build_pixel_ui_kit.py) and build_ui.py, which writes src/ui/
 scripts/room/            build_env.py: the mood photo → src/room/env.jpg
 scripts/designs/         build_designs.py: the artwork pages → public/designs/
@@ -156,20 +158,62 @@ scripts/props/           build_logo.py: the gonzo logo → src/props/gonzo-logo.
 
 ## Updating the character
 
-Put the new export in `assets-src/` and run:
+Dr Gonzo is built in Blender from scripts, stage by stage (`scripts/character/`; Blender 5.3
+with the MPFB 2 add-on, from Blender's extensions list):
 
 ```bash
-npm run model -- assets-src/your-model.glb public/models/dr-gonzo.glb
+scripts/character/build.sh
 ```
 
-This fixes mislabelled textures, takes out what the model holds in its hands (the app
-gives him his own cigarette and suitcase, `src/props.js`), compresses the mesh (meshopt),
-packs the skin weights into a byte each and converts textures to WebP at 1024 px max (the
-metal/roughness map at 512: it is nearly flat). No mesh simplification: the texture atlas
-is a patchwork of small islands, and simplifying moves the shirt's edges, which the print
-is measured on. The app plays the first animation whose
-name contains `idle` (the current one is `Idle_A`). A new export whose hands hold
-nothing loses nothing: only triangles on a hand's bones that are not skin go.
+```bash
+scripts/character/build.sh paint
+```
+
+The first builds every stage from the body up (a few minutes on an M1; close any page that
+draws 3D first, as Blender's bakes share the graphics chip); the second starts at one stage
+(`body rest clothes shoes head paint props lowpoly lowprops retro retroprops`). Each stage is
+saved as `assets-src/character/stage-<name>.blend`. Those files stay out of git: the scripts
+make them again.
+
+- `body.py`: the body from MPFB's sliders (tall, thin, a long neck, low sloping shoulders),
+  with a game skeleton that has finger bones.
+- `pose.py` and `rest.py`: his stance (his weight on his right leg, the left hand closed round
+  the case's handle, the right holding the cigarette between two fingers) becomes the
+  skeleton's rest pose.
+- `clothes.py`, `shoes.py`, `head.py`: the tee, the shorts with their rips, the socks, the skate
+  shoes (our own wave stripe), the hair, the bucket hat and the glasses, made round him as he
+  stands.
+- `paint.py`: their colours and wear: the washed-out tee with its stains, stone-washed denim,
+  the dirty socks and soles.
+- `lowpoly.py`: the low-poly model. Each part is cut down to a few hundred triangles and its
+  look is baked into one texture (the tee into its own), with the shading painted in, as old
+  games did. `retro` is the level the game uses (about 2,700 triangles); `lowpoly` is a finer
+  one (about 3,750).
+- `props_preview.py`, `turnaround.py`, `preview.py`, `compare.py`: the case and the cigarette
+  for renders, and renders to check him against the owner's sketch (kept on the owner's
+  computer, `assets-src/character/reference/`, not in git).
+
+Then export him with his idle and make the game's file:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b assets-src/character/stage-retro.blend -P scripts/character/export.py -- assets-src/character/dr-gonzo.glb
+```
+
+```bash
+npm run model
+```
+
+`export.py` keeps the skeleton, the body and the tee, and adds the idle: an 8-second loop in
+which he breathes, sways a little from the waist, looks about and swings his arms a touch,
+with his feet still and his hands keeping their grip. `npm run model`
+(`scripts/optimize-model.mjs`) compresses the mesh (meshopt), packs the skin weights into a
+byte each, converts the textures to WebP and thins out the idle's keyframes. No mesh
+simplification: it would blur the facets and move the tee's edges, which the print is
+measured on.
+
+The app plays the first animation whose name contains `idle`, puts the print and the shirt
+colour on the mesh named `Tee`, and gives him the case and the cigarette itself
+(`src/props.js`), placed from his finger bones.
 
 ## Adding a design
 
@@ -379,5 +423,5 @@ of him, so what matters sits close beside his head and shoulders.
 - `src/print.js`: `PRINT` sets the print area. It is measured on the shirt: the art is centred between collar and hem and across the shirt, `fill` caps its height (share of the shirt, collar to hem) and `fillWidth` its width (times the shirt's middle panel). Front and back take the same size. `facing` says how squarely a surface must face forward to take print. `width` and `lift` only place it from the skeleton when the shirt can't be measured.
 - `src/carousel.js`: `CHIP` and `GAP` set the chip size and spacing.
 - `src/stage.js`: `FRAME` sets where the head and feet sit on screen. The bottom 30 % is kept free for the thumb-zone controls of step 2. `BLEND_MS` sets how long the camera takes to move to the print for the review. `MAX_PIXELS` caps the drawing buffer on big sharp screens (2.4 million: a Retina laptop draws at about 1.4x, not 2x).
-- `src/tee.js`: `COLOURS` lists the tee colours. `SHIRT_BONES` and `HEM_CUT` decide which part of the model counts as shirt; they are measured for this model and need checking if the character changes.
+- `src/tee.js`: `COLOURS` lists the tee colours. Each colour keeps the tee texture's light and dark (its fading, stains and painted shading), clamped to `0.45`–`1.6` times its middle lightness. `SLEEVE_BONES` says which of the tee's points are sleeve, for the print's measurements.
 - `src/pricing.js`: every price, the artist shares and the credit rules. `CREDIT_RULES.phase` switches from the open launch loop to `'later'` (orders that use credits earn none). Run `npm test` after a change.

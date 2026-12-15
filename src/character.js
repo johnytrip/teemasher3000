@@ -16,14 +16,21 @@ export async function loadCharacter(url, onProgress) {
   const model = gltf.scene;
   root.add(model);
 
-  let body = null;                         // the skinned mesh the print goes on
+  // The skinned mesh the print goes on: the tee, its own mesh (else the
+  // first skinned mesh, for a model that paints the shirt on the body).
+  let body = null, first = null;
   model.traverse((o) => {
-    if (o.isSkinnedMesh && !body) body = o;
+    if (o.isSkinnedMesh) {
+      first ??= o;
+      if (!body && /^tee/i.test(o.name)) body = o;
+    }
     if (o.isMesh) {
       o.castShadow = true;
       o.frustumCulled = false;             // skinned bounds lag the animation
     }
   });
+
+  body ??= first;
 
   const mixer = new THREE.AnimationMixer(model);
   const idle = gltf.animations.find((a) => /idle/i.test(a.name)) || gltf.animations[0];

@@ -3,3 +3,10 @@ dist/
 .DS_Store
 __pycache__/
 *.pyc
+# Dr Gonzo's build stages, baked textures and renders (scripts/character/ makes them again)
+assets-src/character/*.blend
+assets-src/character/*.blend1
+assets-src/character/lowpoly/
+assets-src/character/renders/
+# the owner's sketch, kept on their computer
+assets-src/character/reference/
