@@ -57,8 +57,12 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
   function paint() {
     frame = 0;
     const pos = rail.scrollLeft / STEP;
+    // The slot fades with distance (style.css: --fade); its price tag
+    // stays sharp, and goes once the chip is out in the strip's faded edge.
     chips.forEach((c, i) => {
-      c.style.opacity = (1 - 0.35 * Math.min(1, Math.abs(i - pos))).toFixed(3);
+      const d = Math.abs(i - pos);
+      c.style.setProperty('--fade', (1 - 0.35 * Math.min(1, d)).toFixed(3));
+      c.classList.toggle('far', d > 1.4);
     });
     const i = indexAt();
     if (i !== current) {

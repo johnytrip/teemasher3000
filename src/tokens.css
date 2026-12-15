@@ -1,0 +1,42 @@
+/* The page's design tokens, besides the kit's colours and pieces
+   (ui/kit.css, written by scripts/pixel-ui/build_ui.py): type, spacing and
+   the CRT's effect colours. style.css (the game) and terms.css use these;
+   nothing there types a size, a gap or a colour of its own.
+
+   Type: Press Start 2P (titles, buttons, tags) at 8, 12 or 16 px, the
+   sizes its pixel grid stays crisp at, and VT323 for everything else.
+
+   Spacing: one kit pixel is 3 CSS pixels, so every gap is a whole number
+   of them: --sp-1 is one kit pixel, --sp-4 four. */
+:root {
+  --k-display: "Press Start 2P", ui-monospace, monospace;
+  --k-text: "VT323", ui-monospace, monospace;
+
+  --type-label: 8px;          /* Press Start: buttons, tags, small plates */
+  --type-head-narrow: 12px;   /* Press Start: titles on narrow phones */
+  --type-head: 16px;          /* Press Start: titles, the order button */
+  --type-fine: 16px;          /* VT323: a long link under a gift code */
+  --type-small: 18px;         /* VT323: notes and fine print */
+  --type-body: 20px;          /* VT323: everything else */
+  --type-large: 24px;         /* VT323: the label plate, the total, a typed code */
+
+  --sp-1: 3px;
+  --sp-2: 6px;
+  --sp-3: 9px;
+  --sp-4: 12px;
+  --sp-5: 15px;
+  --sp-6: 18px;
+  --sp-7: 21px;
+  --sp-8: 24px;
+  --sp-11: 33px;
+  --sp-13: 39px;
+
+  /* The CRT's light and shadow (r g b, for rgb(var(--fx-…) / alpha)) */
+  --fx-black: 0 0 0;
+  --fx-bezel: #010402;
+  --fx-glow: #e9fff2;
+  --fx-band: 200 255 225;
+  --fx-mask-r: 255 40 80;
+  --fx-mask-g: 40 255 140;
+  --fx-mask-b: 60 90 255;
+}

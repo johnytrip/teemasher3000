@@ -39,8 +39,32 @@ decision, numbered, and the steps).
   shop's server, decision 82) and Stripe.
 - Ideas the user asked to keep for later were folded into `docs/PLAN.md` long ago; the
   steps below are the current list.
+- **The owner's UI rules** (16 December 2026). Behaviour: visible feedback within 100 ms;
+  default, hover, focus, selected, disabled, loading and error states; undo rather than
+  confirmation dialogs; current choices on screen; constraints and good defaults, and
+  errors that say what happened and how to fix it; buttons labelled with what they do.
+  Markup: native elements first; targets at least 44 × 44 px; contrast 4.5:1 (3:1 for
+  large text); everything by keyboard with a visible focus ring; every drag also works
+  with a single tap; icon-only buttons named; prefers-reduced-motion respected; sound can
+  be muted. Layout: mobile first, working at 320 px wide and 200% zoom; colours, spacing
+  and type from tokens (`src/ui/kit.css`, `src/tokens.css`); no texture or image right
+  behind small text; experiment in the artwork, keep controls conventional. Performance:
+  LCP 2.5 s or less, INP 200 ms or less, CLS 0.1 or less; space kept for images and the 3D
+  view. **Before calling a task done:** run the main flow by keyboard only and on a
+  phone-sized screen, and say which rules couldn't be verified.
 
-## 3. Where it stands: v0.10.2 is live
+## 3. Where it stands: v0.10.3 is live
+
+**v0.10.3, the UI review:** the game was checked against the owner's UI rules (section 2)
+and every failure fixed, keeping the look: dark text on the pink buttons (5.6:1), a
+readable dark "Pick a size" in place of a faded one, chip prices that don't fade,
+44 px targets (part marks, cm/in, "Have a gift code?", Skip, the summary), hover states
+for a mouse, panels that hold keyboard focus (the lobby behind them is inert), Escape
+closing the review, focus back on the strip afterwards, the CRT's scanlines and glass
+under the controls (the bezel stays on top), a **Turn** plate under the Scene button
+(the other side in one tap), and spacing, type and effect colours as tokens
+(`src/tokens.css`). Still to check on real devices: `docs/PLAN.md`, step 19. Planned
+design changes (a still image while loading, rotate buttons): step 18.
 
 **v0.10.2, step 16d's terms (decisions 80, 81 and 87 to 89):** the shop's terms and
 privacy notice are one plain page, `terms.html`: who sells, buying a tee, credits and

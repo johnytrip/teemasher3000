@@ -24,6 +24,16 @@ const host = $('stage');
 const loader = $('loader');
 const fill = $('loader-fill');
 const rails = $('rails');
+// While a panel is up (the review, "Add a back?", the close look), the
+// lobby's controls behind it are out of reach: no Tab, no tap.
+const lobbyInert = (on) => {
+  for (const id of ['rails', 'sound', 'scene', 'help', 'turn', 'tour']) { const e = $(id); if (e) e.inert = on; }
+};
+// Keyboard focus back on the strip, once a panel has gone.
+const focusStrip = () => picker?.rows[picker.part]?.el;
+const refocus = (from) => {
+  if (from.contains(document.activeElement)) focusStrip()?.focus({ preventScroll: true });
+};
 const label = $('rail-name');
 const tip = $('tip');
 const ask = $('ask');
@@ -68,6 +78,7 @@ const spin = new Spin(host, {
     rails.classList.remove('dim');
     // With a back, the strip edits the side that faces you.
     if (hasBack && !review.isOpen && !asking) setSide(spin.facing);
+    syncTurn();
   },
   onTap: (x, y) => onStageTap(x, y),
   onDoubleTap: () => turnAround(),
@@ -114,7 +125,7 @@ const voice = createVoice($('say'), $('say-live'), {
 // The bubble keeps below the Sound and Scene buttons.
 let buttonsBottom = 0;
 const measureButtons = () => {
-  buttonsBottom = Math.round(Math.max($('sound').getBoundingClientRect().bottom, $('scene').getBoundingClientRect().bottom)) + 8;
+  buttonsBottom = Math.round(Math.max(...['sound', 'scene', 'turn'].map((id) => $(id).getBoundingClientRect().bottom))) + 8;
 };
 measureButtons();
 addEventListener('resize', measureButtons);
@@ -244,6 +255,14 @@ function setSide(s, { quiet = false } = {}) {
 // With no back yet, turning round offers one. While "Add a back?" is up,
 // it turns back to the front (as Skip does).
 const other = (s) => (s === 'back' ? 'front' : 'back');
+// The Turn button says which side a tap shows.
+const turnBtn = $('turn');
+function syncTurn() {
+  const to = spin.facing === 'back' ? 'front' : 'back';
+  turnBtn.textContent = to === 'back' ? 'Back' : 'Front';
+  turnBtn.setAttribute('aria-label', `Show the ${to}`);
+}
+turnBtn.addEventListener('click', () => { turnAround(); syncTurn(); });
 function turnAround() {
   if (peeking) { closePeek(); return; }
   sound.play('whoosh');
@@ -257,6 +276,7 @@ function turnAround() {
   if (!hasBack) { askBack('tap'); return; }
   spin.flip();
   setSide(spin.facing);
+  syncTurn();
 }
 
 // ---------- "Add a back?" ----------
@@ -283,7 +303,7 @@ function askBack(from = 'flow') {
   tour.pause(true);
   ask.hidden = false;
   document.body.classList.add('asking');
-  rails.inert = true;
+  lobbyInert(true);
   requestAnimationFrame(() => ask.classList.add('on'));
   if (matchMedia('(hover: hover)').matches) ask.querySelector('.ask-yes').focus({ preventScroll: true });
 }
@@ -291,7 +311,9 @@ function closeAsk() {
   asking = false;
   ask.classList.remove('on');
   document.body.classList.remove('asking');
-  rails.inert = false;
+  lobbyInert(false);
+  refocus(ask);
+  syncTurn();
   tour.pause(false);
   setTimeout(() => { if (!asking) ask.hidden = true; }, 350);
 }
@@ -457,7 +479,7 @@ function openPeek() {
   prints[peekSide].setSharp(true);
   peek.hidden = false;
   document.body.classList.add('peeking');
-  rails.inert = true;
+  lobbyInert(true);
   history.pushState({ peek: true }, '', '#look');
   framePeek();
   requestAnimationFrame(() => peek.classList.add('on'));
@@ -468,7 +490,8 @@ function hidePeek() {
   peeking = false;
   peek.classList.remove('on');
   document.body.classList.remove('peeking');
-  rails.inert = false;
+  lobbyInert(false);
+  refocus(peek);
   spin.locked = false;
   tour.pause(false);
   stage.focusOn(null);
@@ -511,7 +534,9 @@ const review = createReview($('review'), {
     viewing: reviewSide,
     backPrice: backPrice(),
   }),
+  focusBack: focusStrip,
   onOpen: (band) => {
+    lobbyInert(true);
     tour.pause(true);
     prints.front.setSharp(true);
     if (hasBack) prints.back.setSharp(true);
@@ -522,6 +547,7 @@ const review = createReview($('review'), {
     if (focus) stage.focusOn({ ...focus, ...band });
   },
   onClose: () => {
+    lobbyInert(false);
     spin.locked = false;
     tour.pause(false);
     stage.focusOn(null);

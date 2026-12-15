@@ -478,6 +478,25 @@ The top area is for viewing only.
       - Checked: `npm test` (50 tests; new: today's list read and written back byte for byte, the square, a new graphic, renames, the spelling rule, problems, the switch, one row only, the commit message). `e2e/upload.js` runs the page against a pretend GitHub, in Chromium and in Playwright's WebKit (the list above). The game's checks pass on the new build (lists, flow6).
     - *Proposed order* (to confirm with the user): 17a and 17b are done; next step 16, then step 13, so the clearer strip is designed for rows of none to three chips. Step 16's interview can come early, so the Stripe and server set-up can start soon. *Since then:* 16a and 16b are built (v0.9.3), and their server moved from Google to Cloudflare (v0.9.4). 16c followed in v0.10.1 (codes on the server), and 16d's terms in v0.10.2. Next: the owner's set-up and a test payment, then going live, then step 13.
 
+    ✅ **UI review** (v0.10.3, 16 December 2026). The game was checked against the owner's UI rules (`docs/HANDOFF.md`, section 2): the order flow by keyboard only at 390 px, 320 px and 200% zoom, every control's size, name and focus ring, the contrast of every text against what is really behind it, reduced motion, and speed on the live site (taps answered in 56 to 72 ms, layout shift 0.0001, largest paint 0.8 to 1.3 s). Every failure was fixed, keeping the look:
+    - *Contrast:* dark text with a light pink bevel on the magenta buttons (5.6:1; cream was 3:1); a disabled order button is the dark button with readable grey text ("Pick a size"), not a faded pink one; chip prices in dark text, never faded with their chip (`carousel.js` fades the slot and picture through `--fade`), and gone once a chip is out in the strip's faded edge.
+    - *Targets of 44 px:* the part marks, cm/in, "Have a gift code?", the tour's Skip, the summary with the details open.
+    - *Hover:* controls light up under a mouse (only where a pointer hovers).
+    - *Keyboard:* "Add a back?", the close look and the review are modal: the lobby's controls behind them are inert. The review takes the focus when it opens and when the order is placed; Esc closes the size chart, then the details, then the review; the focus then goes back where it was, or to the strip. "Keep" reads "Keep credit".
+    - *No texture behind text:* the CRT's scanlines, mask, glass shadow and rolling band lie over the scene but under the controls; only the rounded bezel is over everything.
+    - *A tap for every drag:* a **Turn** plate under the Scene button turns him round, as a double-tap does.
+    - *Tokens:* `src/tokens.css` holds type sizes, spacing (in kit pixels: odd values snapped to the 3 px grid) and the CRT's colours; `--k-hot` (the magenta) joins the kit's colours. `style.css` and `terms.css` type none of their own. (The owner's upload page keeps its own values: step 19.)
+18. **Design changes** (asked 16 December 2026, after the UI review in v0.10.3).
+    - *A still image while it loads:* a picture of Dr Gonzo in the room shows at once, in the 3D view's place, and the live 3D view fades in over it when it's ready, so the first screen is never empty.
+    - *Rotate buttons as well as the swipe:* buttons that turn him step by step, left and right, so every view a swipe gives is also a tap away. (v0.10.3 adds a one-tap Turn to the other side; this adds the steps in between.)
+19. **Checks still to do** (what the UI review in v0.10.3 couldn't verify). Each needs a real device or the owner's help:
+    - real phones: an iPhone (Safari) and an Android phone (Chrome), through the whole flow;
+    - screen readers: VoiceOver on the iPhone and TalkBack on Android;
+    - a first visit on a mid-range phone over mobile data (about 810 KB to download): how long until he shows;
+    - that every action, not only the taps timed, responds within 100 ms;
+    - the test shop's own screens (paying, coming back from Stripe, the codes) against the same rules;
+    - the owner's upload page against the same rules.
+
 ## 3b. Free tools for the new Dr Gonzo (step 14)
 
 Researched in December 2026 for someone who isn't a 3D artist. The route chosen (decision 63) is a character creator app.

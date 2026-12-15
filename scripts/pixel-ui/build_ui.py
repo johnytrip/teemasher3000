@@ -60,7 +60,7 @@ BG = "#07100b"
 # The page's colour names (style.css) and the palette keys they take.
 CSS_COLOURS = {
     "ink": "ink", "frame-dk": "frame_dk", "panel-lo": "panel_lo", "on-hi": "accent_hi",
-    "hot-hi": "orange_hi", "hot-dk": "orange_dk", "grey": "grey_lt", "cream": "ivory",
+    "hot": "orange", "hot-hi": "orange_hi", "hot-dk": "orange_dk", "grey": "grey_lt", "cream": "ivory",
 }
 
 

@@ -20,10 +20,9 @@
    its pixel grid stays crisp at, and VT323 (everything else). Both SIL OFL. */
 
 @import './ui/kit.css';
+@import './tokens.css';
 
 :root {
-  --k-display: "Press Start 2P", ui-monospace, monospace;
-  --k-text: "VT323", ui-monospace, monospace;
   --rail-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
   --rail-h: 96px;
   color-scheme: dark;
@@ -43,10 +42,10 @@ html, body {
 }
 
 body {
-  --lift: drop-shadow(0 3px 0 rgb(var(--k-shade) / .8)) drop-shadow(0 9px 15px rgba(0, 0, 0, .55));
+  --lift: drop-shadow(0 3px 0 rgb(var(--k-shade) / .8)) drop-shadow(0 9px 15px rgb(var(--fx-black) / .55));
   background: var(--k-bg);
   color: var(--k-cream);
-  font: 400 20px/1.1 var(--k-text);
+  font: 400 var(--type-body)/1.1 var(--k-text);
   -webkit-font-smoothing: none;
 }
 
@@ -57,7 +56,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .loader-bar span, .sheet, .grip, .details::before, .summary-more, .region button, .size button, .units button, .back-toggle,
 .code-form input, .code-form button, .hold, .hold::before, .again, .ask, .ask button, .review-back,
 .review-side, .review-back::before, .review-side::before, .ticket, .ticket-actions button,
-.gift-buttons button, .scene-button, .help-button, .sound-button, .sound-button::after, .say, .say::after {
+.gift-buttons button, .scene-button, .help-button, .sound-button, .sound-button::after, .say, .say::after,
+.turn-button, .turn-button::before, .chip::before {
   image-rendering: pixelated;
 }
 
@@ -65,7 +65,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .summary-title, .sheet h2, .ask-title, .ticket-big, .ticket-value, .total strong, .gift-code,
 .hold, .again, .ask-actions button {
   font-family: var(--k-display);
-  font-size: 16px;
+  font-size: var(--type-head);
   font-weight: 400;
   line-height: 1.5;
   text-transform: uppercase;
@@ -74,10 +74,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .review-back, .review-side, .sound-button, .ticket-actions button, .gift-buttons button, .code-form button,
 .size-chart thead th {
   font-family: var(--k-display);
-  font-size: 8px;
+  font-size: var(--type-label);
   text-transform: uppercase;
 }
-.line small, .about, .note, .code-msg, .ticket-hint, .ticket-msg, .fine, .chart-note, .pay-msg { font-size: 18px; }
+.line small, .about, .note, .code-msg, .ticket-hint, .ticket-msg, .fine, .chart-note, .pay-msg { font-size: var(--type-small); }
 .summary-sub, .line small, .fine, .note, .about, .ticket-hint, .code-msg, .chart-note { color: var(--k-grey); }
 
 /* ---------- the stage ---------- */
@@ -161,6 +161,32 @@ body[data-scene="tents"] .scene-button { background-image: var(--ui-scene-tents)
 body.reviewing :is(.scene-button, .help-button), body.asking :is(.scene-button, .help-button),
 body.peeking :is(.scene-button, .help-button) { opacity: 0; pointer-events: none; }
 
+/* ---------- Turn: the other side with one tap, under the Scene button.
+   The review's side plate (.review-side), in the lobby. ---------- */
+.turn-button {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 75px);
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1);
+  border-style: solid;
+  border-color: transparent;
+  border-width: 15px 12px 9px;
+  border-image: var(--ui-plate) 15 12 9 fill / 15px 12px 9px;
+  background: none;
+  font-family: var(--k-display);
+  font-size: var(--type-label);
+  line-height: 27px;
+  text-transform: uppercase;
+  filter: var(--lift);
+  transition: opacity .3s ease;
+}
+.turn-button::before { content: ""; width: 21px; height: 27px; background: var(--ui-arrow-right) 0 0 / 21px 27px; }
+.turn-button:active { translate: 0 3px; }
+body.reviewing .turn-button, body.asking .turn-button, body.peeking .turn-button { opacity: 0; pointer-events: none; }
+
 /* ---------- the sound switch, top left: on/off (sound.js) ---------- */
 .sound-button {
   position: fixed;
@@ -168,8 +194,8 @@ body.peeking :is(.scene-button, .help-button) { opacity: 0; pointer-events: none
   left: 12px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 3px;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 9px;
@@ -219,7 +245,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   translate: -50% 6px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-4);
   width: max-content;
   opacity: 0;
   filter: var(--lift);
@@ -233,7 +259,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
 .tour[data-step="spin"] .hint-track { display: block; }
 .tour-count {
   margin: 0;
-  padding: 0 3px;
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 6px 21px;
@@ -242,6 +268,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   line-height: 21px;
 }
 .tour-skip {
+  min-height: 44px;
   border-style: solid;
   border-color: transparent;
   border-width: 12px 24px;
@@ -271,7 +298,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   left: 0;
   width: 24px;
   height: 24px;
-  margin: -12px 0 0 -12px;
+  margin: calc(-1 * var(--sp-4)) 0 0 calc(-1 * var(--sp-4));
   background: var(--ui-knob) 0 0 / 24px 24px;
   animation: glide 1.8s ease-in-out infinite;
 }
@@ -306,8 +333,8 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   scrollbar-width: none;
   touch-action: pan-x;
   overscroll-behavior-x: contain;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, rgb(var(--fx-black)) 18%, rgb(var(--fx-black)) 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, rgb(var(--fx-black)) 18%, rgb(var(--fx-black)) 82%, transparent);
   outline: none;
   transition: opacity .28s ease, translate .32s cubic-bezier(.2, .8, .2, 1);
 }
@@ -338,28 +365,39 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--ui-chip) 0 0 / 60px 60px;
+  background: none;
   display: grid;
   place-items: center;
   scroll-snap-align: center;
   /* the shadow on each chip, not on the strip: drawn once, not again on
-     every frame of a scroll; and the fading by distance stays cheap */
+     every frame of a scroll */
   filter: var(--lift);
-  will-change: opacity;
 }
-.chip[aria-current] { background-image: var(--ui-chip-on); }
-.chip canvas { width: 42px; height: 42px; border-radius: 50%; }   /* the slot's inside: 14 kit pixels */
+/* The slot and its picture fade by distance from the middle (--fade, set
+   by carousel.js); the price tag doesn't, so its text keeps its contrast. */
+.chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ui-chip) 0 0 / 60px 60px;
+  opacity: var(--fade, 1);
+}
+.chip[aria-current]::before { background-image: var(--ui-chip-on); }
+.chip canvas { position: relative; width: 42px; height: 42px; border-radius: 50%; opacity: var(--fade, 1); }   /* the slot's inside: 14 kit pixels */
+.chip.far .chip-price { visibility: hidden; }   /* far out, in the strip's faded edge */
 .rail:focus-visible .chip[aria-current] { outline: 3px solid var(--k-on-hi); outline-offset: 3px; }
 .chip-price {
   position: absolute;
   bottom: -15px;
   left: 50%;
   translate: -50% 0;
-  padding: 0 3px;
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 6px;
   border-image: var(--ui-tag) 6 fill / 6px;
+  color: var(--k-ink);
   line-height: 9px;
   pointer-events: none;
 }
@@ -373,12 +411,12 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   display: grid;
   filter: var(--lift);
   background: linear-gradient(90deg, var(--k-ink) 0 3px, var(--k-frame-dk) 3px 6px, var(--k-ink) 6px 9px)
-    center / 9px calc(100% - 30px) no-repeat;
+    center / 9px calc(100% - 44px) no-repeat;
 }
 .part-dots[hidden] { display: none; }
-.part-dot {
-  width: 30px;
-  height: 22px;
+.part-dot {                           /* a 44 px target around a 21 px mark */
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -398,12 +436,12 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   width: max-content;
   max-width: calc(100vw - 24px);
   margin: 0 auto;
-  padding: 0 3px;
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 9px;
   border-image: var(--ui-plate) 15 12 9 fill / 15px 12px 9px;
-  font: 400 24px/24px var(--k-text);
+  font: 400 var(--type-large)/24px var(--k-text);
   text-align: center;
   text-transform: uppercase;
   opacity: 0;
@@ -424,7 +462,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   width: max-content;
   max-width: calc(100vw - 32px);
   margin: 0;
-  padding: 0 3px;
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 6px 21px;
@@ -438,7 +476,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   pointer-events: none;
 }
 .tip.on { opacity: 1; translate: -50% 0; }
-.tip.gift { border-image-source: var(--ui-ribbon-orange); line-height: 15px; padding-block: 3px; }
+.tip.gift { border-image-source: var(--ui-ribbon-orange); line-height: 15px; padding-block: var(--sp-1); }
 
 /* ---------- his voice: a speech bubble by his head (src/voice.js) ----------
    Placed by script (translate, data-side), its tail at --tail along the
@@ -451,7 +489,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   left: 0;
   top: 0;
   z-index: 2;
-  padding: 0 3px;
+  padding: 0 var(--sp-1);
   border: 12px solid transparent;
   border-image: var(--bubble) 12 fill / 12px;
   color: var(--k-ink);
@@ -481,7 +519,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
 .say[data-side="top"]::after { display: none; }
 .say-text {
   margin: 0;
-  font: 400 20px/18px var(--k-text);
+  font: 400 var(--type-body)/18px var(--k-text);
   text-wrap: balance;
 }
 .say-rest { color: transparent; }          /* not typed yet, but laid out */
@@ -508,17 +546,17 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   left: 50%;
   bottom: var(--rail-bottom);
   width: min(384px, calc(100vw - 6px));
-  padding: 3px 3px 6px;
+  padding: var(--sp-1) var(--sp-1) var(--sp-2);
   translate: -50% 16px;
   opacity: 0;
   transition: opacity .3s ease, translate .35s cubic-bezier(.2, .8, .2, 1);
 }
 .ask[hidden] { display: none; }
 .ask.on { opacity: 1; translate: -50% 0; }
-.ask-title { margin: 0 0 3px; }
-.ask-price { margin-left: 4px; color: var(--k-hot-hi); }
-.ask-sub { margin: 0 0 12px; color: var(--k-grey); }
-.ask-actions { display: flex; gap: 6px; }
+.ask-title { margin: 0 0 var(--sp-1); }
+.ask-price { margin-left: var(--sp-1); color: var(--k-hot-hi); }
+.ask-sub { margin: 0 0 var(--sp-4); color: var(--k-grey); }
+.ask-actions { display: flex; gap: var(--sp-2); }
 .ask-actions button {
   flex: 1;
   height: 48px;
@@ -528,7 +566,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   border-color: transparent;
   background: none;
 }
-.ask-actions .ask-yes { min-width: 0; border-width: 9px 24px; border-image: var(--ui-button-small) 9 24 fill / 9px 24px; text-shadow: 3px 3px 0 var(--k-hot-dk); }
+.ask-actions .ask-yes { min-width: 0; border-width: 9px 24px; border-image: var(--ui-button-small) 9 24 fill / 9px 24px; color: var(--k-ink); text-shadow: 3px 3px 0 var(--k-hot-hi); }
 .ask-actions .ask-skip { flex: 0 0 auto; border-width: 12px 24px; border-image: var(--ui-button-dark) 12 24 fill / 12px 24px; }
 body.asking .rails, body.peeking .rails { opacity: 0; pointer-events: none; translate: 0 12px; }
 body.asking .tip, body.asking .tour,
@@ -536,7 +574,7 @@ body.peeking .tip, body.peeking .tour { opacity: 0 !important; pointer-events: n
 
 /* The close look at a design still being made: "Not finished yet", in
    the strip's place too, with the way back to editing (main.js). */
-.peek-sub { margin-bottom: 9px; }
+.peek-sub { margin-bottom: var(--sp-3); }
 
 /* ---------- order review ---------- */
 body.reviewing .rails,
@@ -558,8 +596,8 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   left: 12px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 3px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 9px;
@@ -591,34 +629,38 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   bottom: 0;
   max-width: 440px;
   margin-inline: auto;
-  padding: 0 6px calc(env(safe-area-inset-bottom, 0px) + 3px);
+  padding: 0 var(--sp-2) calc(env(safe-area-inset-bottom, 0px) + var(--sp-1));
   pointer-events: auto;
   touch-action: none;
   translate: 0 105%;
   transition: translate .45s cubic-bezier(.2, .8, .2, 1);
 }
 .sheet.dragging { transition: none; }
+/* focus comes here when the review opens or the order is placed: the
+   next Tab goes to the first control, which shows its ring */
+.sheet:focus, .sheet-done h2:focus { outline: none; }
 .review.on .sheet { translate: 0 0; }
 /* the sheet's handle: one of the kit's studs, on the frame */
-.grip { width: 15px; height: 15px; margin: -18px auto 6px; background: var(--ui-stud) 0 0 / 15px 15px; }
-.sheet h2 { margin: 0 0 8px; }
+.grip { width: 15px; height: 15px; margin: calc(-1 * var(--sp-6)) auto var(--sp-2); background: var(--ui-stud) 0 0 / 15px 15px; }
+.sheet h2 { margin: 0 0 var(--sp-3); }
 .summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--sp-4);
   width: 100%;
-  margin: 0 0 9px;
-  padding: 2px 0;
+  min-height: 44px;
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-1) 0;
   border: 0;
   background: none;
   text-align: left;
 }
-.summary-text { display: grid; gap: 2px; }
-.summary-sub { margin-top: 3px; }
+.summary-text { display: grid; gap: var(--sp-1); }
+.summary-sub { margin-top: var(--sp-1); }
 .sheet.expanded .summary-sub { display: none; }
 .summary-more {
-  padding: 0 3px;
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 6px 9px 3px;
@@ -635,7 +677,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   content: "";
   display: block;
   height: 15px;
-  margin-bottom: 6px;
+  margin-bottom: var(--sp-2);
   background: var(--ui-divider) center / 192px 15px no-repeat;
 }
 @keyframes details-in { from { opacity: 0; translate: 0 8px; } }
@@ -644,8 +686,8 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
-  padding: 3px 0;
+  gap: var(--sp-4);
+  padding: var(--sp-1) 0;
 }
 .line b { font-weight: 400; }
 .line .price { white-space: nowrap; }
@@ -653,29 +695,29 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 .line.credit, .line.gift, .code-toggle, .code-msg.ok { color: var(--k-hot-hi); }
 .line.shipping { color: var(--k-grey); }
 .about {
-  margin: 6px 0 2px;
-  padding: 8px 10px;
+  margin: var(--sp-2) 0 var(--sp-1);
+  padding: var(--sp-3) var(--sp-3);
   border: 3px solid var(--k-ink);
   background: var(--k-panel-lo);
 }
-.note { margin: 6px 0 0; }
+.note { margin: var(--sp-2) 0 0; }
 .note[hidden] { display: none; }
 .total {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin: 10px 0;
-  font-size: 24px;
+  margin: var(--sp-3) 0;
+  font-size: var(--type-large);
 }
 .total strong { color: var(--k-hot-hi); }
 
 /* Choice buttons: the kit's slot frame, lit when chosen. */
-.region { display: flex; gap: 8px; margin: 10px 0 4px; }
+.region { display: flex; gap: var(--sp-3); margin: var(--sp-3) 0 var(--sp-1); }
 .region button { flex: 1; }
-.back-toggle { width: 100%; margin: 2px 0 10px; color: var(--k-on-hi); }   /* add a back, or take it off */
+.back-toggle { width: 100%; margin: var(--sp-1) 0 var(--sp-3); color: var(--k-on-hi); }   /* add a back, or take it off */
 .back-toggle.remove { color: var(--k-grey); }
 .region button, .size button, .back-toggle, .ticket-actions button, .gift-buttons button, .code-form button {
-  padding: 0 3px;
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 12px;
@@ -690,21 +732,23 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 
 /* The size: S to XL, and the chart's switch. Under the total, over the
    hold, so it shows in the small sheet too. */
-.size { display: flex; gap: 6px; margin: 0 0 9px; }
+.size { display: flex; gap: var(--sp-2); margin: 0 0 var(--sp-3); }
 .size button { flex: 1; min-width: 0; }
 .size .chart-toggle { flex: 0 0 auto; color: var(--k-on-hi); }
 .size .chart-toggle[aria-expanded="true"] { border-image-source: var(--ui-choice-on); color: var(--k-ink); }
 .size-chart {
-  margin: -3px 0 9px;
-  padding: 6px 10px 8px;
+  margin: calc(-1 * var(--sp-1)) 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
   border: 3px solid var(--k-ink);
   background: var(--k-panel-lo);
 }
 .size-chart[hidden] { display: none; }
 .chart-head { display: flex; justify-content: space-between; align-items: center; color: var(--k-grey); }
-.units { display: flex; gap: 4px; }
+.units { display: flex; gap: var(--sp-1); }
 .units button {
-  padding: 0 3px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 6px 9px 3px;
@@ -713,14 +757,14 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   line-height: 18px;
 }
 .units button[aria-pressed="true"] { border-image-source: var(--ui-seg-on); color: var(--k-ink); }
-.size-chart table { width: 100%; margin: 4px 0 0; border-collapse: collapse; font-size: 20px; text-align: right; }
-.size-chart th, .size-chart td { padding: 1px 0 1px 6px; font-weight: 400; }
-.size-chart thead th { padding-bottom: 4px; color: var(--k-grey); }
+.size-chart table { width: 100%; margin: var(--sp-1) 0 0; border-collapse: collapse; font-size: var(--type-body); text-align: right; }
+.size-chart th, .size-chart td { padding: var(--sp-1) 0 var(--sp-1) var(--sp-2); font-weight: 400; }
+.size-chart thead th { padding-bottom: var(--sp-1); color: var(--k-grey); }
 .size-chart tbody th { padding-left: 0; text-align: left; color: var(--k-grey); }
 .size-chart .on { color: var(--k-hot-hi); }
-.chart-note { margin: 4px 0 0; }
+.chart-note { margin: var(--sp-1) 0 0; }
 /* How the last try at paying went. */
-.pay-msg { margin: 0 0 9px; color: var(--k-hot-hi); text-align: center; }
+.pay-msg { margin: 0 0 var(--sp-3); color: var(--k-hot-hi); text-align: center; }
 .pay-msg[hidden] { display: none; }
 
 /* The order button: the kit's magenta button. Holding fills it with
@@ -734,7 +778,9 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   border-width: 9px 27px;
   border-image: var(--ui-button) 9 27 fill / 9px 27px;
   background: none;
-  text-shadow: 3px 3px 0 var(--k-hot-dk);
+  /* ink on the magenta: 5.6:1 (cream was 3:1); the light pink drop keeps the pixel bevel */
+  color: var(--k-ink);
+  text-shadow: 3px 3px 0 var(--k-hot-hi);
   touch-action: none;
   -webkit-touch-callout: none;
 }
@@ -752,26 +798,30 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 @keyframes k-stripes { to { background-position: 36px 0; } }
 .hold-label { position: relative; }
 .hold .sep { display: inline-block; width: 16px; font-size: 0; }
-.hold.holding .hold-label { text-shadow: 3px 3px 0 var(--k-ink); }
+.hold.holding .hold-label { padding: 0 var(--sp-2); background: var(--k-ink); color: var(--k-cream); text-shadow: none; }
 .hold.holding { animation: k-shake .12s steps(1) infinite .5s; }
 @keyframes k-shake {
   0% { translate: 3px 0; }
   33% { translate: -3px 0; }
   66% { translate: 0 -3px; }
 }
-.hold:disabled { opacity: .4; cursor: default; }
-.again { transition: opacity .2s ease; }
-.again:disabled { opacity: .5; cursor: default; }
-.fine { margin: 8px 0 0; text-align: center; }
-.terms-line { margin-top: 4px; }
+.hold:disabled, .again:disabled {
+  border-width: 12px 24px;
+  border-image: var(--ui-button-dark) 12 24 fill / 12px 24px;
+  color: var(--k-grey);
+  text-shadow: none;
+  cursor: default;
+}
+.fine { margin: var(--sp-3) 0 0; text-align: center; }
+.terms-line { margin-top: var(--sp-1); }
 .terms-line[hidden] { display: none; }
 .terms-line a { color: var(--k-on-hi); }
 
 /* ---------- after the order: tickets, gifts ---------- */
 .sheet-done h2 { color: var(--k-hot-hi); }
-.friend-note, .wallet { margin: 4px 0 12px; }
+.friend-note, .wallet { margin: var(--sp-1) 0 var(--sp-4); }
 .friend-note[hidden], .wallet[hidden], .ticket-hint[hidden], .ticket-actions[hidden] { display: none; }
-.done-fine { text-align: left; margin: 0 0 10px; }
+.done-fine { text-align: left; margin: 0 0 var(--sp-3); }
 .tickets { display: grid; justify-items: center; min-height: 0; }
 .tickets:empty { display: none; }
 .ticket {
@@ -779,9 +829,9 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  column-gap: 12px;
+  column-gap: var(--sp-4);
   width: min(300px, 100%);
-  padding: 3px 12px;
+  padding: var(--sp-1) var(--sp-4);
   border: 12px solid transparent;
   border-image: var(--ui-ticket) 12 fill / 12px;
   color: var(--k-ink);
@@ -795,21 +845,21 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 .ticket.stacked { box-shadow: 0 6px 0 -3px var(--k-hot-hi), 0 6px 0 0 var(--k-ink); }
 @keyframes ticket-in { from { opacity: 0; scale: .9; } }
 .ticket-kicker, .ticket-big { grid-column: 1; }
-.ticket-value { grid-column: 2; grid-row: 1 / span 2; padding-left: 14px; border-left: 3px solid var(--k-ink); }
-.ticket-hint { margin: 10px 0 6px; text-align: center; }
-.ticket-actions { display: flex; gap: 8px; margin: 0 0 12px; }
+.ticket-value { grid-column: 2; grid-row: 1 / span 2; padding-left: var(--sp-5); border-left: 3px solid var(--k-ink); }
+.ticket-hint { margin: var(--sp-3) 0 var(--sp-2); text-align: center; }
+.ticket-actions { display: flex; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
 .ticket-actions button, .gift-buttons button { flex: 1; }
 .ticket-actions .give, .gift-buttons .share { color: var(--k-hot-hi); }
-.gifts { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
-.gift-card { padding: 12px 14px; border: 3px solid var(--k-ink); background: var(--k-panel-lo); animation: details-in .3s ease; }
-.gift-say { margin: 0 0 6px; }
+.gifts { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: grid; gap: var(--sp-3); }
+.gift-card { padding: var(--sp-4) var(--sp-5); border: 3px solid var(--k-ink); background: var(--k-panel-lo); animation: details-in .3s ease; }
+.gift-say { margin: 0 0 var(--sp-2); }
 .gift-code { margin: 0; color: var(--k-hot-hi); -webkit-user-select: all; user-select: all; }
-.gift-url { margin: 2px 0 8px; color: var(--k-grey); font-size: 16px; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
-.gift-buttons { display: flex; gap: 8px; }
+.gift-url { margin: var(--sp-1) 0 var(--sp-3); color: var(--k-grey); font-size: var(--type-fine); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.gift-buttons { display: flex; gap: var(--sp-3); }
 .gift-buttons button[hidden] { display: none; }
-.save-card { margin: 0 0 12px; }
+.save-card { margin: 0 0 var(--sp-4); }
 .save-card[hidden] { display: none; }
-.ticket-msg { margin: 0 0 12px; color: var(--k-hot-hi); }
+.ticket-msg { margin: 0 0 var(--sp-4); color: var(--k-hot-hi); }
 .ticket-msg:empty { display: none; }
 /* A gift on its way from the shop's server. */
 .ticket.waiting { opacity: .7; animation: ticket-wait .8s ease-in-out infinite alternate; }
@@ -817,46 +867,54 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 .sheet-done.arming .ticket { pointer-events: none; }
 
 /* A typed gift code, in the order details. */
-.code-entry { margin: 10px 0 0; }
+.code-entry { margin: var(--sp-3) 0 0; }
 .code-entry[hidden] { display: none; }
-.code-toggle { padding: 0; border: 0; background: none; }
-.code-form { display: flex; gap: 8px; margin-top: 8px; }
+.code-toggle { min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }
+.code-form { display: flex; gap: var(--sp-3); margin-top: var(--sp-3); }
 .code-form[hidden] { display: none; }
 .code-form input {
   flex: 1;
   min-width: 0;
-  padding: 0 3px;
+  padding: 0 var(--sp-1);
   border: 12px solid transparent;
   border-image: var(--ui-field) 12 fill / 12px;
   background: none;
   color: var(--k-cream);
-  font: 400 24px/21px var(--k-text);     /* over 16 px: no zoom on iOS */
+  font: 400 var(--type-large)/21px var(--k-text);     /* over 16 px: no zoom on iOS */
   text-transform: uppercase;
   -webkit-user-select: text;
   user-select: text;
 }
-.code-msg { margin: 6px 0 0; }
+.code-msg { margin: var(--sp-2) 0 0; }
 .code-msg:empty { display: none; }
 
-/* ---------- the old CRT screen, over everything ----------
-   Fine scanlines (one dark row every 3 px: one per kit pixel), a faint
-   RGB mask, a dark rounded bezel with the glass's shadow at its edge and
-   a slow rolling band (not on a slow phone). Never in the way of a touch. The
-   3D view's colour fringing is in lens.js. */
+/* ---------- the old CRT screen ----------
+   The glass (.crt): fine scanlines (one dark row every 3 px: one per kit
+   pixel), a faint RGB mask, its shadow at the edge and a slow rolling band
+   (not on a slow phone). It lies over the scene but under the controls, so
+   no text sits on its lines. The dark rounded bezel (.bezel) is over
+   everything. Neither is ever in the way of a touch. The 3D view's colour
+   fringing is in lens.js. */
 .crt {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 22px / 26px;
+  background:
+    repeating-linear-gradient(180deg, rgb(var(--fx-black) / 0) 0 2px, rgb(var(--fx-black) / .2) 2px 3px),
+    repeating-linear-gradient(90deg, rgb(var(--fx-mask-r) / .035) 0 1px, rgb(var(--fx-mask-g) / .03) 1px 2px, rgb(var(--fx-mask-b) / .035) 2px 3px);
+  box-shadow: inset 0 0 38px 10px rgb(var(--fx-black) / .45);    /* the glass curving away */
+  overflow: hidden;
+}
+.bezel {
   position: fixed;
   inset: 0;
   z-index: 10;
   pointer-events: none;
   border-radius: 22px / 26px;
-  background:
-    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, .2) 2px 3px),
-    repeating-linear-gradient(90deg, rgba(255, 40, 80, .035) 0 1px, rgba(40, 255, 140, .03) 1px 2px, rgba(60, 90, 255, .035) 2px 3px);
   box-shadow:
-    0 0 0 60px #010402,                        /* the bezel, past the rounded corners */
-    inset 0 0 0 2px rgba(0, 0, 0, .7),
-    inset 0 0 38px 10px rgba(0, 0, 0, .45);    /* the glass curving away */
-  transition: opacity .45s ease;
+    0 0 0 60px var(--fx-bezel),                        /* the bezel, past the rounded corners */
+    inset 0 0 0 2px rgb(var(--fx-black) / .7);
 }
 .crt::before {                                 /* a lighter band rolls down */
   content: "";
@@ -865,7 +923,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   right: 0;
   top: -30%;
   height: 30%;
-  background: linear-gradient(180deg, rgba(200, 255, 225, 0), rgba(200, 255, 225, .035) 50%, rgba(200, 255, 225, 0));
+  background: linear-gradient(180deg, rgb(var(--fx-band) / 0), rgb(var(--fx-band) / .035) 50%, rgb(var(--fx-band) / 0));
   animation: crt-roll 8s linear infinite;
 }
 .lite .crt::before { display: none; }
@@ -877,7 +935,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   inset: 0;
   z-index: 11;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent calc(50% - 1px), #e9fff2 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+  background: linear-gradient(180deg, transparent calc(50% - 1px), var(--fx-glow) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
   animation: power-line .9s ease-out forwards;
 }
 .power::before, .power::after {
@@ -886,7 +944,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   left: 0;
   right: 0;
   height: 50%;
-  background: #010402;
+  background: var(--fx-bezel);
   animation: power-open .55s cubic-bezier(.6, 0, .2, 1) .18s forwards;
 }
 .power::before { top: 0; transform-origin: top; }
@@ -898,13 +956,30 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   100% { opacity: 0; }
 }
 
+/* A mouse over a control lights it a little; a link underlines. Only
+   where a pointer hovers: on a phone a tap would leave it lit. */
+@media (hover: hover) and (pointer: fine) {
+  :is(.region, .size, .units) button:hover, .back-toggle:hover, .ticket-actions button:not(:disabled):hover,
+  .gift-buttons button:hover, .code-form button:hover, .summary:hover .summary-more,
+  .hold:not(:disabled):hover, .again:not(:disabled):hover, .ask button:hover, .tour-skip:hover {
+    filter: brightness(1.2);
+  }
+  .scene-button:hover, .help-button:hover, .sound-button:hover, .turn-button:hover,
+  .review-back:hover, .review-side:hover, .chip:hover {
+    filter: var(--lift) brightness(1.2);
+  }
+  .part-dot:hover::before { filter: brightness(1.3); }
+  .code-toggle:hover, .terms-line a:hover { text-decoration: underline; }
+}
+
 /* keyboard focus: a pixel ring in the scene's light colour */
 .hold:focus-visible, .again:focus-visible, .review-back:focus-visible, .review-side:focus-visible,
 .back-toggle:focus-visible, .ask button:focus-visible, .region button:focus-visible, .size button:focus-visible,
 .units button:focus-visible,
 .scene-button:focus-visible, .help-button:focus-visible, .sound-button:focus-visible, .summary:focus-visible, .ticket-actions button:focus-visible,
 .gift-buttons button:focus-visible, .code-form button:focus-visible, .code-toggle:focus-visible,
-.tour-skip:focus-visible {
+.tour-skip:focus-visible, .turn-button:focus-visible, .part-dot:focus-visible, .chip:focus-visible,
+.code-form input:focus-visible, .terms-line a:focus-visible {
   outline: 3px solid var(--k-on-hi);
   outline-offset: 3px;
 }
@@ -912,9 +987,9 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 /* Narrow phones (2x screens): 12 px is still a whole number of device
    pixels per font pixel there. */
 @media (max-width: 379px) {
-  .hold, .again, .ask-actions button, .ask-title, .summary-title, .sheet h2 { font-size: 12px; }
+  .hold, .again, .ask-actions button, .ask-title, .summary-title, .sheet h2 { font-size: var(--type-head-narrow); }
   .hold .sep { width: 12px; }
-  .rail-name { font-size: 20px; line-height: 21px; }
+  .rail-name { font-size: var(--type-body); line-height: 21px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

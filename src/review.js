@@ -28,7 +28,7 @@ const HOLD_MS = 1200;
 const CLOSE_DRAG = 70;          // px down that closes the sheet
 const TICKET_FLING = 60;        // px a ticket must travel to be kept or gifted
 
-export function createReview(el, { getOrder, store, wallet, shop = null, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack, onHold }) {
+export function createReview(el, { getOrder, store, wallet, shop = null, onOpen, onClose, onOrdered, onAgain, onTicket, onSide, onBack, onHold, focusBack }) {
   const $ = (s) => el.querySelector(s);
   const sheet = $('.sheet'), lines = $('.lines'), note = $('.note');
   const worldNote = note.textContent;
@@ -195,9 +195,13 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
   summary.addEventListener('click', () => expand(!expanded));
 
   // ---- open / close, as a history entry so "back" works ----
+  // Keyboard focus moves into the sheet when it opens, and back to where it
+  // was (or to focusBack(), the strip) when it closes.
+  let opener = null;
   function open() {
     if (isOpen) return;
     isOpen = true;
+    opener = document.activeElement;
     orderView.hidden = false;
     doneView.hidden = true;
     el.hidden = false;
@@ -218,6 +222,7 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
       el.classList.add('on');
       document.body.classList.add('reviewing');
       onOpen?.(b);
+      sheet.focus({ preventScroll: true });
     });
   }
   function hide() {
@@ -229,6 +234,14 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
     document.body.classList.remove('reviewing');
     setTimeout(() => { if (!isOpen) el.hidden = true; }, 400);
     onClose?.();
+    const f = document.activeElement;
+    if (!f || f === document.body || el.contains(f)) {
+      const usable = (e) => e?.isConnected && !e.closest('[inert], [hidden]');
+      const to = usable(opener) ? opener : focusBack?.();
+      if (usable(to)) to.focus({ preventScroll: true });
+      else f?.blur?.();
+    }
+    opener = null;
   }
   function close() {
     if (history.state?.review) history.back();   // popstate does the rest
@@ -239,6 +252,14 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
   if (location.hash === '#review') history.replaceState(null, '', location.pathname + location.search);
 
   $('.review-back').addEventListener('click', close);
+  // Escape: the chart, then the details, then the review itself (as ‹ Edit).
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || holdTimer || !isOpen) return;
+    e.preventDefault();
+    if (!orderView.hidden && !chart.hidden) { showChart(false); onOpen?.(render()); }
+    else if (!orderView.hidden && expanded) expand(false);
+    else close();
+  });
   sideBtn.addEventListener('click', () => onSide?.());
   backBtn.addEventListener('click', () => onBack?.(current.hasBack ? 'remove' : 'add'));
   $('.again').addEventListener('click', () => { close(); onAgain?.(); });
@@ -399,6 +420,7 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
     ticketMsg.textContent = '';
     orderView.hidden = true;
     doneView.hidden = false;
+    doneView.querySelector('h2').focus({ preventScroll: true });
     showTicket();
     // The finger is still down, and a button or the ticket may now sit
     // under it: arm the done view only once the hold has been let go.
