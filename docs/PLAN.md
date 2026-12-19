@@ -143,6 +143,16 @@ Three questions before the shop's terms were drafted.
 | 88 | The seller's details | **In the shop server's settings.** The owner types their business's name, address, business ID, email, phone and VAT note into Cloudflare's settings for the shop's server, like Stripe's key, and the terms page shows them from there. They stay out of GitHub and can change without a new version; until then the page says they aren't given yet. |
 | 89 | Posting time | **Within 3 weeks** of the order. The terms promise it, and the review says it before payment. |
 
+## 0h. Design changes interview (step 18, 18 December 2026)
+
+Three questions before step 18 was built.
+
+| # | Question | Decision |
+|---|---|---|
+| 90 | Rotate buttons | **Arrows, a half turn each.** A left and a right arrow; a tap turns him that way and lands on the other side, as a swipe does. They replace the Turn plate from v0.10.3. |
+| 91 | Where they sit | **Beside him:** one at each screen edge, halfway down, as on a game's character-select screen. |
+| 92 | The still image | **The last scene.** One picture per scene (room, casino, tent city); the phone shows the one it last used, so the 3D view fades in over the same scene. |
+
 ## 0b. Pricing and the game loop
 
 The money rules and the gestures are one system: every gesture that changes the shirt also changes the price, and every purchase feeds the next visit.
@@ -486,9 +496,10 @@ The top area is for viewing only.
     - *No texture behind text:* the CRT's scanlines, mask, glass shadow and rolling band lie over the scene but under the controls; only the rounded bezel is over everything.
     - *A tap for every drag:* a **Turn** plate under the Scene button turns him round, as a double-tap does.
     - *Tokens:* `src/tokens.css` holds type sizes, spacing (in kit pixels: odd values snapped to the 3 px grid) and the CRT's colours; `--k-hot` (the magenta) joins the kit's colours. `style.css` and `terms.css` type none of their own. (The owner's upload page keeps its own values: step 19.)
-18. **Design changes** (asked 16 December 2026, after the UI review in v0.10.3).
-    - *A still image while it loads:* a picture of Dr Gonzo in the room shows at once, in the 3D view's place, and the live 3D view fades in over it when it's ready, so the first screen is never empty.
-    - *Rotate buttons as well as the swipe:* buttons that turn him step by step, left and right, so every view a swipe gives is also a tap away. (v0.10.3 adds a one-tap Turn to the other side; this adds the steps in between.)
+18. ✅ **Design changes** (v0.11, 18 December 2026; asked 16 December after the UI review; decisions 90 to 92).
+    - *A still image while it loads:* a picture of Dr Gonzo in the scene the phone last used shows at once, in the 3D view's place (a small script in `index.html` picks it before the first paint), with the loader bar over it; the live 3D view fades in over the same picture, and the still then goes. The stills are the game's own first frame (`scripts/stills/`): per scene a wide cut and a phone's cut, 17 to 67 KB each (README, "The still images"). The camera keeps him the same height on every screen, so the picture lines up with the live view.
+    - *Rotate buttons as well as the swipe:* a left and a right arrow at the screen's edges, halfway down (the kit's plate and arrows, 45 px or more). A tap (or Enter) turns him that way to the other side, as a swipe does (`spin.flip(dir)`); with no back yet, it offers one, turned the way tapped. Their names say what they do ("Turn him left, to the back"). They replace the Turn plate; hidden and out of reach in the review, the close look and the offer. The tour's first line mentions them.
+    - Checked: `e2e/still.js` (the still per scene and screen, before the 3D view and gone after it; the arrows' place, size, names, both ways, by keyboard, hidden in the review, at 320 px), the older checks, the keyboard-only flow at 390 px, 320 px and 200% zoom, contrast, and the shop's checks.
 19. **Checks still to do** (what the UI review in v0.10.3 couldn't verify). Each needs a real device or the owner's help:
     - real phones: an iPhone (Safari) and an Android phone (Chrome), through the whole flow;
     - screen readers: VoiceOver on the iPhone and TalkBack on Android;

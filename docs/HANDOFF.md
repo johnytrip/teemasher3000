@@ -53,7 +53,14 @@ decision, numbered, and the steps).
   view. **Before calling a task done:** run the main flow by keyboard only and on a
   phone-sized screen, and say which rules couldn't be verified.
 
-## 3. Where it stands: v0.10.3 is live
+## 3. Where it stands: v0.11 is live
+
+**v0.11, step 18's design changes (decisions 90 to 92):** while the 3D view loads, the
+page shows a still of him in the scene the phone last used (`public/stills/`, made from
+the game by `scripts/stills/`), and the live view fades in over the same picture. A left
+and a right arrow at the screen's edges, halfway down, turn him that way to the other
+side with one tap, like a swipe; they replace v0.10.3's Turn plate. Remake the stills
+after changing the character, a scene or the first design (README, "The still images").
 
 **v0.10.3, the UI review:** the game was checked against the owner's UI rules (section 2)
 and every failure fixed, keeping the look: dark text on the pink buttons (5.6:1), a

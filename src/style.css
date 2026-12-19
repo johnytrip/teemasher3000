@@ -161,30 +161,43 @@ body[data-scene="tents"] .scene-button { background-image: var(--ui-scene-tents)
 body.reviewing :is(.scene-button, .help-button), body.asking :is(.scene-button, .help-button),
 body.peeking :is(.scene-button, .help-button) { opacity: 0; pointer-events: none; }
 
-/* ---------- Turn: the other side with one tap, under the Scene button.
-   The review's side plate (.review-side), in the lobby. ---------- */
+/* ---------- The still while the 3D view loads (index.html) ----------
+   Scaled to the screen's height and centred, as the camera frames him
+   (stage.js), so the live view fades in over the same picture. */
+.still {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  pointer-events: none;
+}
+.still.on ~ .film { opacity: 1; }    /* the vignette over it already, as over the live view */
+
+/* ---------- Turn: an arrow at each edge, halfway down, as on a game's
+   character-select screen; a tap turns him that way to the other side
+   (decisions 90 and 91). ---------- */
 .turn-button {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 75px);
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
+  top: 50%;
+  left: 12px;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
   padding: 0 var(--sp-1);
   border-style: solid;
   border-color: transparent;
   border-width: 15px 12px 9px;
   border-image: var(--ui-plate) 15 12 9 fill / 15px 12px 9px;
   background: none;
-  font-family: var(--k-display);
-  font-size: var(--type-label);
-  line-height: 27px;
-  text-transform: uppercase;
   filter: var(--lift);
   transition: opacity .3s ease;
 }
-.turn-button::before { content: ""; width: 21px; height: 27px; background: var(--ui-arrow-right) 0 0 / 21px 27px; }
-.turn-button:active { translate: 0 3px; }
+.turn-right { left: auto; right: 12px; }
+.turn-button::before { content: ""; width: 21px; height: 27px; background: var(--ui-arrow-left) 0 0 / 21px 27px; }
+.turn-right::before { background-image: var(--ui-arrow-right); }
+.turn-button:active { translate: 0 calc(-50% + 3px); }
 body.reviewing .turn-button, body.asking .turn-button, body.peeking .turn-button { opacity: 0; pointer-events: none; }
 
 /* ---------- the sound switch, top left: on/off (sound.js) ---------- */

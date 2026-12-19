@@ -42,7 +42,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | 17a. Designs from a list | The designs come from one list (`public/designs/designs.json`): each part offers one to three pieces, or isn't offered; a part the list allows may be left empty (an empty chip); the steps, prices, tour and full set follow the list. Today's 3 × 3 is the first list, so nothing changes on screen | ✅ v0.9.1 |
 | 17b. The upload page | The owner's page for the designs (`upload.html`, not linked from the game): sign in once with a GitHub key; in three rows of three places add, name, move, replace or remove graphics; let buyers leave a row empty; see the stack on the tee; publish it all in one save, live a few minutes later. Flat, in the game's colours | ✅ v0.9.2 |
 | UI review | The game checked against the owner's UI rules (`docs/HANDOFF.md`, section 2) and every failure fixed: contrast on the pink buttons and chip prices, 44 px targets, hover states, panels that hold keyboard focus, Escape, focus back on the strip, the CRT's lines under the controls, a one-tap Turn, spacing and type as tokens | ✅ v0.10.3 |
-| 18. Design changes | A still image while it loads; rotate buttons as well as the swipe | |
+| 18. Design changes | While it loads, a still picture of him in the scene the phone last used, and the live 3D view fades in over the same picture; an arrow at each edge, halfway down, turns him that way to the other side (in place of the Turn plate) | ✅ v0.11 |
 | 19. Checks still to do | Real iPhone and Android phones, VoiceOver and TalkBack, a first visit over mobile data, every action within 100 ms, the test shop's own screens, the upload page | |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
@@ -74,7 +74,7 @@ Open the `Network:` address it prints on your phone.
 | Gesture | Does |
 |---|---|
 | Swipe left/right anywhere | Spin. A slow release lands back on the nearest face; a flick spins on and lands on the front or back. |
-| Double-tap, or the Turn plate | Turn round: edit (or, in the review, show) the other side. With no back yet, it offers one; Skip turns back to the front. The **Turn** plate under the Scene button does the same with one tap, and says which side it shows (Back or Front). |
+| Double-tap, or an arrow at the side | Turn round: edit (or, in the review, show) the other side. With no back yet, it offers one; Skip turns back to the front. The **arrows** at the left and right edge, halfway down, do the same with one tap (or Enter), turning him left or right, like a swipe. |
 | Tap the print | Zoom in on the design. A finished one (the guided flow has reached the review, and a back added later has all its parts too) opens the review. One still being made gets a close look with **"Not finished yet"** at the bottom (how many pieces are locked in, and the next part) and **Keep editing**; that button, a tap anywhere, a double-tap, Esc or the phone's back gesture returns to editing. Swiping up/down still changes the tee's colour. |
 | Swipe up / down on the character | T-shirt colour: Black, Cream, Olive |
 | Swipe the bottom strip sideways | Browse pieces for the current part (one to three, as the shop's list has them; a part the list lets you leave empty starts with an empty chip). The centred one is worn live. When the strip stops, the character turns to face you. |
@@ -102,7 +102,7 @@ link in a private window or on another phone (your own link is recognised as you
 ## Project layout
 
 ```
-index.html              the page: stage, loader, the controls, the first visit's tour bar
+index.html              the page: the still while it loads, stage, loader, the controls, the first visit's tour bar
 src/main.js             start-up and the render loop
 src/stage.js            renderer, camera framing, the scene behind him (a plain green while it loads), lights, floor shadow; the frame-rate guard
 src/room.js             the 3D room after the mood photo: walls, window, bench, typewriter, its light
@@ -157,6 +157,7 @@ src/voice.js            his speech bubble: a line typed out by his head
 src/tour.js             the tour: his lines, step by step, the bar with Skip, and restart for the ? button
 public/models/          the optimized model the app loads (265 KB)
 public/designs/         the shop's list (designs.json) and its pieces as the app loads them (made by scripts/designs/)
+public/stills/          the stills shown while it loads: one per scene, a wide cut and a phone's (made by scripts/stills/)
 assets-src/             character/dr-gonzo.glb, the character as Blender exports it (and the old model,
                         modern_dr_gonzo_v1.1-animated.glb, no longer used); brand/ holds the gonzo logo, room/
                         the mood photo, designs/ the artwork as delivered (A4 pages, 300 dpi)
@@ -166,6 +167,7 @@ scripts/pixel-ui/        the pixel-art UI kit (build_pixel_ui_kit.py) and build_
 scripts/room/            build_env.py: the mood photo → src/room/env.jpg
 scripts/designs/         build_designs.py: the artwork pages → public/designs/
 scripts/props/           build_logo.py: the gonzo logo → src/props/gonzo-logo.webp
+scripts/stills/          capture.mjs and encode.py: the game's first frame in each scene → public/stills/
 ```
 
 ## Updating the character
@@ -497,6 +499,27 @@ phone asks for reduced motion.
 The casino and tent city light the character from a light probe taken of the scene once
 it is built (no photo needed). On a portrait phone only a narrow strip shows either side
 of him, so what matters sits close beside his head and shoulders.
+
+### The still images
+
+While the 3D view loads, the page shows a still of him in the scene the phone last used
+(`public/stills/`), and the live view fades in over it. The stills are the game's own
+first frame, so after changing the character, a scene, its light or the first design,
+make them again (Playwright from `e2e/`, Pillow):
+
+```bash
+npm run build && npx vite preview --port 4180 --strictPort
+```
+
+then, in another tab:
+
+```bash
+node scripts/stills/capture.mjs http://localhost:4180/ && python3 scripts/stills/encode.py
+```
+
+Each scene gets a wide cut (2:1, for screens wider than 3:4) and a phone's cut (its middle,
+3:4), 17 to 67 KB each. The camera keeps him the same height on every screen, so the cut,
+scaled to the screen's height, lines up with the live view.
 
 ## Tuning the feel
 

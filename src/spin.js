@@ -113,16 +113,21 @@ export class Spin {
     }
   }
 
-  flip() {
+  // Half a turn to the other side: dir 1 the way a swipe to the right
+  // turns him, -1 the other way.
+  flip(dir = 1) {
     const base = this.mode === 'glide' ? this.target : this.nearestFace(this.angle);
-    this.glideTo(base + Math.PI, this.vel);
+    this.glideTo(base + dir * Math.PI, this.vel);
   }
 
   // Turn to a side, 'front' or 'back' (half a turn), the shortest way.
   face(side) {
     if (this.mode === 'drag') return;
     const off = side === 'back' ? Math.PI : 0;
-    const to = Math.round((this.angle - off) / TAU) * TAU + off;
+    // from where a glide is going, so a turn already under way (an arrow's)
+    // keeps its way round
+    const from = this.mode === 'glide' ? this.target : this.angle;
+    const to = Math.round((from - off) / TAU) * TAU + off;
     if (Math.abs(this.angle - to) < 0.01 && this.mode === 'rest') return;
     if (this.mode === 'glide' && Math.abs(this.target - to) < 0.01) return;
     this.glideTo(to, this.vel);

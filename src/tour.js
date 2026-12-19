@@ -17,8 +17,8 @@ const MIN_SHOW = 1400;      // ms a line stays up, at least, before the next
 // What he says, for touch screens and for a mouse and keyboard.
 const ALL_STEPS = [
   { id: 'spin', mood: 'cool',
-    touch: 'Hey there. Spin me round: swipe sideways on me.',
-    mouse: 'Hey there. Spin me round: drag me sideways.' },
+    touch: 'Hey there. Spin me round: swipe sideways on me, or tap an arrow.',
+    mouse: 'Hey there. Spin me round: drag me sideways, or click an arrow.' },
   { id: 'colour', mood: 'amused',
     touch: 'Now swipe up or down on me. New tee colour.',
     mouse: 'Now drag up or down on me. New tee colour.' },

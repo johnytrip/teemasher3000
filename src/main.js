@@ -27,7 +27,7 @@ const rails = $('rails');
 // While a panel is up (the review, "Add a back?", the close look), the
 // lobby's controls behind it are out of reach: no Tab, no tap.
 const lobbyInert = (on) => {
-  for (const id of ['rails', 'sound', 'scene', 'help', 'turn', 'tour']) { const e = $(id); if (e) e.inert = on; }
+  for (const id of ['rails', 'sound', 'scene', 'help', 'turn-left', 'turn-right', 'tour']) { const e = $(id); if (e) e.inert = on; }
 };
 // Keyboard focus back on the strip, once a panel has gone.
 const focusStrip = () => picker?.rows[picker.part]?.el;
@@ -125,7 +125,7 @@ const voice = createVoice($('say'), $('say-live'), {
 // The bubble keeps below the Sound and Scene buttons.
 let buttonsBottom = 0;
 const measureButtons = () => {
-  buttonsBottom = Math.round(Math.max(...['sound', 'scene', 'turn'].map((id) => $(id).getBoundingClientRect().bottom))) + 8;
+  buttonsBottom = Math.round(Math.max(...['sound', 'scene'].map((id) => $(id).getBoundingClientRect().bottom))) + 8;
 };
 measureButtons();
 addEventListener('resize', measureButtons);
@@ -255,15 +255,22 @@ function setSide(s, { quiet = false } = {}) {
 // With no back yet, turning round offers one. While "Add a back?" is up,
 // it turns back to the front (as Skip does).
 const other = (s) => (s === 'back' ? 'front' : 'back');
-// The Turn button says which side a tap shows.
-const turnBtn = $('turn');
+// The two arrows at the edges (decisions 90 and 91): each turns him that
+// way, to the other side; their names say which side that is.
+const turnBtns = { '-1': $('turn-left'), 1: $('turn-right') };
 function syncTurn() {
   const to = spin.facing === 'back' ? 'front' : 'back';
-  turnBtn.textContent = to === 'back' ? 'Back' : 'Front';
-  turnBtn.setAttribute('aria-label', `Show the ${to}`);
+  for (const [dir, b] of Object.entries(turnBtns)) b.setAttribute('aria-label', `Turn him ${dir === '1' ? 'right' : 'left'}, to the ${to}`);
 }
-turnBtn.addEventListener('click', () => { turnAround(); syncTurn(); });
-function turnAround() {
+for (const [dir, b] of Object.entries(turnBtns)) {
+  b.addEventListener('click', () => {
+    if (!character) return;
+    tour.did('spin');
+    turnAround(Number(dir));
+    syncTurn();
+  });
+}
+function turnAround(dir = 1) {
   if (peeking) { closePeek(); return; }
   sound.play('whoosh');
   if (asking) { skipBack(); return; }
@@ -273,8 +280,8 @@ function turnAround() {
     return;
   }
   if (!character) return;
-  if (!hasBack) { askBack('tap'); return; }
-  spin.flip();
+  if (!hasBack) { spin.flip(dir); askBack('tap'); return; }   // the offer turns him the way asked
+  spin.flip(dir);
   setSide(spin.facing);
   syncTurn();
 }
@@ -755,6 +762,8 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
       host.classList.add('ready');
       rails.classList.add('ready');
       loader.classList.add('done');
+      // The live view fades in over the still (style.css: .6 s); then it goes.
+      setTimeout(() => $('still')?.remove(), 800);
     });
     loaded = true;
     if (tips.length) setTimeout(nextTip, 700);

@@ -10,3 +10,6 @@ assets-src/character/lowpoly/
 assets-src/character/renders/
 # the owner's sketch, kept on their computer
 assets-src/character/reference/
+
+# the still images' captures (scripts/stills/capture.mjs); the page uses public/stills/
+scripts/stills/png/
