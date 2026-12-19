@@ -68,8 +68,8 @@ function shopWallet(store, shop) {
 
   const NO = {
     have: 'You already have a gift waiting. It comes off your next tee.',
-    used: 'This code has already been used.',
-    expired: 'This gift has expired.',
+    used: 'This code has already been used. Check it, or order without it.',
+    expired: 'This gift has expired. You can still order without it.',
     unknown: 'The shop doesn\'t know this code. Check it and try again.',
     had: 'You have this credit already.',
   };

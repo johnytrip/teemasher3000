@@ -699,7 +699,7 @@ async function welcomeBack(a) {
     if (restored) {
       openReview();
       // (`keep`: the shop couldn't say whether it was paid; a reload asks again.)
-      review.setPay('idle', a.keep ? '' : 'Not paid: nothing was charged.');
+      review.setPay('idle', a.keep ? '' : 'Not paid: nothing was charged. Hold to pay to try again.');
     }
     return;
   }

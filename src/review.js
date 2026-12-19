@@ -53,6 +53,7 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
   // 'checking' (back from it, asking whether it was paid). `message` says
   // how the last try went.
   let pay = 'idle';
+  let armed = false, armTimer = 0, placedAt = 0;    // tap twice to order (below)
   let message = '';
 
   if (shop) {
@@ -150,10 +151,12 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
     if (pay !== 'idle') holdLabel.textContent = pay === 'opening' ? 'Opening payment…' : 'Checking payment…';
     else if (current.ok && !size) holdLabel.textContent = 'Pick a size';
     else {
-      holdLabel.innerHTML = `${shop ? 'Hold to pay' : 'Hold to order'}<span class="sep"> · </span><span class="sum"></span>`;
+      const say = armed ? (shop ? 'Tap again to pay' : 'Tap again to order') : (shop ? 'Hold to pay' : 'Hold to order');
+      holdLabel.innerHTML = `${say}<span class="sep"> · </span><span class="sum"></span>`;
       holdLabel.querySelector('.sum').textContent = euro(current.total);
     }
     hold.disabled = !current.ok || !size || pay !== 'idle';
+    hold.classList.toggle('armed', armed && !hold.disabled);
     payMsg.textContent = message;
     payMsg.hidden = !message;
     $('.code-entry').hidden = !wallet.real && wallet.hasGift();
@@ -229,6 +232,8 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
     if (!isOpen) return;
     isOpen = false;
     cancelHold();
+    clearTimeout(armTimer);
+    armed = false;
     if (pay !== 'checking') message = '';
     el.classList.remove('on');
     document.body.classList.remove('reviewing');
@@ -300,6 +305,24 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
   // onHold(ms) is told when a hold starts and returns what to call if it
   // stops short (the sound's whirr).
   let holdTimer = 0, holdStop = null;
+  // A tap is enough too, twice (step 19): a screen reader's double-tap, a
+  // switch or a hand that can't hold sends a quick click, not a hold. The
+  // first one says "Tap again to order" for a few seconds; the second
+  // orders. A finished hold orders at once, as before.
+  function disarm() {
+    clearTimeout(armTimer);
+    if (!armed) return;
+    armed = false;
+    render();
+  }
+  hold.addEventListener('click', () => {
+    if (hold.disabled || Date.now() - placedAt < 1500) return;   // the click after a finished hold
+    if (armed) { disarm(); place(); return; }
+    armed = true;
+    render();
+    clearTimeout(armTimer);
+    armTimer = setTimeout(disarm, 4000);
+  });
   function startHold() {
     if (hold.disabled || holdTimer) return;
     hold.classList.add('holding');
@@ -375,6 +398,9 @@ export function createReview(el, { getOrder, store, wallet, shop = null, onOpen,
 
   // The hold is done: Stripe's payment page, or (no shop) a pretend order.
   function place() {
+    placedAt = Date.now();
+    clearTimeout(armTimer);
+    armed = false;
     if (shop) startPay();
     else finish(current, { ...pretendDone, arm: true });
   }

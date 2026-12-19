@@ -108,7 +108,7 @@ const dayOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric
   await a.goto(BASE);
   await ready(a);
   await a.waitForFunction(() => tee.review.isOpen && document.querySelector('.pay-msg').textContent, null, { timeout: 60000 });
-  check('A, back another way unpaid: said', await text(a, '.pay-msg'), 'Not paid: nothing was charged.');
+  check('A, back another way unpaid: said', await text(a, '.pay-msg'), 'Not paid: nothing was charged. Hold to pay to try again.');
   check('…the credits still there', await a.evaluate(() => tee.wallet.credits()), 2);
   await toStripe(a, '€30');
   check('the payment page left unpaid is closed at Stripe', stripe.sessions.get(left).status, 'expired');
@@ -148,8 +148,8 @@ const dayOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric
     await c.evaluate(() => { document.querySelector('.code-msg').textContent = ''; });
     return msg;
   };
-  check('a used credit typed: refused', await typed(c1.toLowerCase()), 'This code has already been used.');
-  check('a used gift typed: refused', await typed(gift.code), 'This code has already been used.');
+  check('a used credit typed: refused', await typed(c1.toLowerCase()), 'This code has already been used. Check it, or order without it.');
+  check('a used gift typed: refused', await typed(gift.code), 'This code has already been used. Check it, or order without it.');
   check('a typo: caught here', await typed(c1.slice(0, -1) + (c1.endsWith('A') ? 'B' : 'A')), 'That code doesn\'t look right. Check it and try again.');
   check('the prototype\'s kind: not here', await typed('TEE-ABCDE'), 'That code doesn\'t look right. Check it and try again.');
   check('…two free still', [await c.$$eval('.lines .free', (ls) => ls.length), await c.evaluate(() => tee.wallet.credits())], [2, 2]);

@@ -62,7 +62,7 @@ export function redeem(text, store) {
 export const REDEEM_MESSAGES = {
   ok: 'A friend gave you a free piece. It comes off your next tee.',
   own: "That's your own gift. Send the link to a friend.",
-  used: 'This gift code has already been used.',
+  used: 'This gift code has already been used. You can still order without it.',
   have: 'You already have a gift waiting. It comes off your next tee.',
   invalid: "That code doesn't look right. Check it and try again.",
 };

@@ -153,6 +153,14 @@ Three questions before step 18 was built.
 | 91 | Where they sit | **Beside him:** one at each screen edge, halfway down, as on a game's character-select screen. |
 | 92 | The still image | **The last scene.** One picture per scene (room, casino, tent city); the phone shows the one it last used, so the 3D view fades in over the same scene. |
 
+## 0i. Checks interview (step 19, 19 December 2026)
+
+| # | Question | Decision |
+|---|---|---|
+| 93 | Real phones | **An iPhone only.** The owner runs the game on their iPhone (Safari, VoiceOver, Reduce Motion, mobile data); Android and TalkBack stay unchecked. |
+| 94 | Safari on the Mac | **Yes:** the owner enables `safaridriver` once, so checks can drive the real Safari. |
+| 95 | Problems found | **Report first**, then fix. The owner chose to fix all five (v0.11.1). |
+
 ## 0b. Pricing and the game loop
 
 The money rules and the gestures are one system: every gesture that changes the shirt also changes the price, and every purchase feeds the next visit.
@@ -495,18 +503,18 @@ The top area is for viewing only.
     - *Keyboard:* "Add a back?", the close look and the review are modal: the lobby's controls behind them are inert. The review takes the focus when it opens and when the order is placed; Esc closes the size chart, then the details, then the review; the focus then goes back where it was, or to the strip. "Keep" reads "Keep credit".
     - *No texture behind text:* the CRT's scanlines, mask, glass shadow and rolling band lie over the scene but under the controls; only the rounded bezel is over everything.
     - *A tap for every drag:* a **Turn** plate under the Scene button turns him round, as a double-tap does.
-    - *Tokens:* `src/tokens.css` holds type sizes, spacing (in kit pixels: odd values snapped to the 3 px grid) and the CRT's colours; `--k-hot` (the magenta) joins the kit's colours. `style.css` and `terms.css` type none of their own. (The owner's upload page keeps its own values: step 19.)
+    - *Tokens:* `src/tokens.css` holds type sizes, spacing (in kit pixels: odd values snapped to the 3 px grid) and the CRT's colours; `--k-hot` (the magenta) joins the kit's colours. `style.css` and `terms.css` type none of their own. (The owner's upload page followed in step 19, v0.11.1.)
 18. ✅ **Design changes** (v0.11, 18 December 2026; asked 16 December after the UI review; decisions 90 to 92).
     - *A still image while it loads:* a picture of Dr Gonzo in the scene the phone last used shows at once, in the 3D view's place (a small script in `index.html` picks it before the first paint), with the loader bar over it; the live 3D view fades in over the same picture, and the still then goes. The stills are the game's own first frame (`scripts/stills/`): per scene a wide cut and a phone's cut, 17 to 67 KB each (README, "The still images"). The camera keeps him the same height on every screen, so the picture lines up with the live view.
     - *Rotate buttons as well as the swipe:* a left and a right arrow at the screen's edges, halfway down (the kit's plate and arrows, 45 px or more). A tap (or Enter) turns him that way to the other side, as a swipe does (`spin.flip(dir)`); with no back yet, it offers one, turned the way tapped. Their names say what they do ("Turn him left, to the back"). They replace the Turn plate; hidden and out of reach in the review, the close look and the offer. The tour's first line mentions them.
     - Checked: `e2e/still.js` (the still per scene and screen, before the 3D view and gone after it; the arrows' place, size, names, both ways, by keyboard, hidden in the review, at 320 px), the older checks, the keyboard-only flow at 390 px, 320 px and 200% zoom, contrast, and the shop's checks.
-19. **Checks still to do** (what the UI review in v0.10.3 couldn't verify). Each needs a real device or the owner's help:
-    - real phones: an iPhone (Safari) and an Android phone (Chrome), through the whole flow;
-    - screen readers: VoiceOver on the iPhone and TalkBack on Android;
-    - a first visit on a mid-range phone over mobile data (about 810 KB to download): how long until he shows;
-    - that every action, not only the taps timed, responds within 100 ms;
-    - the test shop's own screens (paying, coming back from Stripe, the codes) against the same rules;
-    - the owner's upload page against the same rules.
+19. **Checks still to do** (what the UI review in v0.10.3 couldn't verify; decisions 93 to 95). Started 19 December 2026; v0.11.1 fixes what the checks on this Mac found.
+    - ✅ *Every action within 100 ms:* 24 actions on the live site (sound, scene, strip, swipes, close look, arrows, the offer, sizes, chart, details, code entry), timed by the browser from the tap to the next frame: 40 to 72 ms, on a Mac with a real graphics chip. A mid-range phone is slower: the iPhone run says.
+    - ✅ *A first visit over mobile data* (829 KB), throttled: on slow 4G the still showed at 1.4 to 3.1 s, because it started only after the stylesheet and shared the line with the 3D files. Fixed: a script at the top of the page picks the still and asks for it first (`<link rel="preload">`, high priority).
+    - ✅ *The test shop's screens* (paying, back unpaid, no connection, paid, tickets, the wallet, a gift, a friend's gift used, a code refused): contrast (0 of 57 texts flagged), names, no sideways scroll. Fixed: the "Terms and privacy" link was 38 px tall (now 44); four messages said what happened but not what to do: a used code ("Check it, or order without it."), a used or expired gift ("You can still order without it."), back unpaid ("Hold to pay to try again.").
+    - ✅ *Hold to order without holding:* a screen reader's double-tap, a switch or a hand that can't hold sends a quick tap, so the hold never filled. Now a tap turns the button into "Tap again to order" (or pay) for 4 seconds, and a second tap orders; a hold still orders at once.
+    - ✅ *The owner's upload page:* contrast and the phone width were fine. Fixed: every button, field, link and the "leave it empty" line is 44 px or more; text fields and the tick box show the focus ring; a disabled button is dark with grey text, not faded; its type, spacing and colours come from `src/tokens.css` (with `--target`, `--sp-9`, `--sp-20` and the preview's colours added).
+    - *Still to do, with the owner:* the iPhone run (Safari over mobile data, the whole flow, sideways, VoiceOver, Reduce Motion), and the real Safari on the Mac (`safaridriver --enable`, typed by the owner). Android and TalkBack stay unchecked (decision 93).
 
 ## 3b. Free tools for the new Dr Gonzo (step 14)
 

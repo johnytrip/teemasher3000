@@ -811,7 +811,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 @keyframes k-stripes { to { background-position: 36px 0; } }
 .hold-label { position: relative; }
 .hold .sep { display: inline-block; width: 16px; font-size: 0; }
-.hold.holding .hold-label { padding: 0 var(--sp-2); background: var(--k-ink); color: var(--k-cream); text-shadow: none; }
+.hold.holding .hold-label, .hold.armed .hold-label { padding: 0 var(--sp-2); background: var(--k-ink); color: var(--k-cream); text-shadow: none; }
 .hold.holding { animation: k-shake .12s steps(1) infinite .5s; }
 @keyframes k-shake {
   0% { translate: 3px 0; }
@@ -828,7 +828,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 .fine { margin: var(--sp-3) 0 0; text-align: center; }
 .terms-line { margin-top: var(--sp-1); }
 .terms-line[hidden] { display: none; }
-.terms-line a { color: var(--k-on-hi); }
+.terms-line a { display: inline-flex; align-items: center; min-height: 44px; color: var(--k-on-hi); }   /* a 44 px target */
 
 /* ---------- after the order: tickets, gifts ---------- */
 .sheet-done h2 { color: var(--k-hot-hi); }

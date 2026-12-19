@@ -53,7 +53,17 @@ decision, numbered, and the steps).
   view. **Before calling a task done:** run the main flow by keyboard only and on a
   phone-sized screen, and say which rules couldn't be verified.
 
-## 3. Where it stands: v0.11 is live
+## 3. Where it stands: v0.11.1 is live
+
+**v0.11.1, step 19's checks on this Mac (decisions 93 to 95):** every action answered in
+40 to 72 ms; the shop's screens and the upload page were checked against the owner's
+rules. Fixed, as the owner chose: the order button also orders with two taps ("Tap again
+to order"), for VoiceOver's double-tap or a hand that can't hold; the still is asked for
+first, before the stylesheet and the 3D files (it came at 1.4 to 3.1 s on slow 4G); the
+"Terms and privacy" link is 44 px tall; four messages say what to do next; the upload page
+has 44 px controls, focus rings and the game's tokens. Still to do with the owner: the
+iPhone run (VoiceOver, Reduce Motion, mobile data) and the real Safari (`safaridriver
+--enable`, typed by the owner). Android is not checked (no Android phone).
 
 **v0.11, step 18's design changes (decisions 90 to 92):** while the 3D view loads, the
 page shows a still of him in the scene the phone last used (`public/stills/`, made from

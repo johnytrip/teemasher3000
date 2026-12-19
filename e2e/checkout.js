@@ -54,7 +54,7 @@ const BASE = process.argv[2] || 'http://localhost:4174/';
   check('Stripe\'s total', await text(p, '#total'), '40.00');
   await tap(p, '#back');
   await p.waitForFunction(() => window.tee && tee.review && tee.review.isOpen && !document.querySelector('.pay-msg').hidden, null, { timeout: 90000 });
-  check('back unpaid: the review, with a word', await text(p, '.pay-msg'), 'Not paid: nothing was charged.');
+  check('back unpaid: the review, with a word', await text(p, '.pay-msg'), 'Not paid: nothing was charged. Hold to pay to try again.');
   check('…the same design, locked in', await p.evaluate(() => [{ ...tee.prints.front.slots }, tee.picker.locked.size, tee.hasBack]), [start, 3, false]);
   check('…size and colour kept', await p.evaluate(() => [tee.review.size, tee.character.tee.colour.id]), ['M', 'black']);
   check('…the address clean, nothing waiting', await p.evaluate(() => [location.search, localStorage.getItem('tm.pending')]), ['', '']);
@@ -140,9 +140,17 @@ const BASE = process.argv[2] || 'http://localhost:4174/';
     await tap(p3, '.chart-toggle');
     await tap(p3, '.size [data-size="L"]');
     check('hold to order (no payment)', await text(p3, '.hold-label'), 'Hold to order · €40');
-    await holdIt(p3);
+    // A tap instead of a hold (a screen reader's double-tap sends one click):
+    // the first asks for a second, which orders; alone it lapses (step 19).
+    const press = () => p3.$eval('.hold', (b) => b.click());
+    await press();
+    check('one tap: "Tap again to order"', [await text(p3, '.hold-label'), await p3.evaluate(() => document.querySelector('.sheet-done').hidden)], ['Tap again to order · €40', true]);
+    await p3.waitForFunction(() => document.querySelector('.hold-label').textContent.startsWith('Hold'), null, { timeout: 8000 }).catch(() => {});
+    check('…which lapses after a few seconds, nothing ordered', [await text(p3, '.hold-label'), await p3.evaluate(() => document.querySelector('.sheet-done').hidden)], ['Hold to order · €40', true]);
+    await press();
+    await press();
     await p3.waitForFunction(() => !document.querySelector('.sheet-done').hidden, null, { timeout: 20000 });
-    check('a pretend order, as before', [await text(p3, '.sheet-done h2'), await text(p3, '.done-fine')], ['Order placed', 'Prototype: nothing was charged and nothing ships.']);
+    check('a pretend order, by two taps', [await text(p3, '.sheet-done h2'), await text(p3, '.done-fine')], ['Order placed', 'Prototype: nothing was charged and nothing ships.']);
     check('…and the shop never asked', calls.length - before, 0);
     await c3.close();
   }

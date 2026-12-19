@@ -76,7 +76,7 @@ test('a credit, given and back: two phones and the shop', async () => {
   f.stripe.tick(31 * 86400);
   assert.deepEqual(await me.refresh(), ['Your gift wasn\'t used within 30 days: your credit is back.']);
   const late = createWallet({ store: memory(), shop });
-  assert.deepEqual(await late.take(g2.code), { ok: false, text: 'This gift has expired.' });
+  assert.deepEqual(await late.take(g2.code), { ok: false, text: 'This gift has expired. You can still order without it.' });
 });
 
 test('codes typed or linked: what the buyer is told', async () => {
@@ -105,7 +105,7 @@ test('codes typed or linked: what the buyer is told', async () => {
   // The rest.
   const c = createWallet({ store: memory(), shop });
   assert.deepEqual(await c.take('TEE-12345'), { ok: false, text: 'That code doesn\'t look right. Check it and try again.' });
-  assert.deepEqual(await c.take(two[0]), { ok: false, text: 'This code has already been used.' });
+  assert.deepEqual(await c.take(two[0]), { ok: false, text: 'This code has already been used. Check it, or order without it.' });
   assert.deepEqual(await c.take(makeCode()), { ok: false, text: 'The shop doesn\'t know this code. Check it and try again.' });
   const [mine] = b.codes();
   const g1 = await b.give(mine);
