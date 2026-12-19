@@ -77,18 +77,20 @@ def panel_plain():
 
 
 def chip(on):
-    """A round slot for the strip's chips: the kit's slot, as a disc. The
-    picture sits in the middle 14 kit pixels. Lit (mint) when chosen."""
+    """A round slot for the strip's chips: the kit's slot, as a disc, 25 kit
+    pixels across (75 CSS px). The picture sits in the middle 17. Lit (mint)
+    when chosen."""
     import numpy as np
-    n = 20
+    n = 25
+    R = n / 2
     im, d = kit.canvas(n, n)
     ring = "accent" if on else "frame_dk"
-    for r, col in ((10, "ink"), (9, ring), (8, "ink"), (7, "slot")):
+    for r, col in ((R, "ink"), (R - 1, ring), (R - 2, "ink"), (R - 3, "slot")):
         im.alpha_composite(kit.mask_img(kit.disc_mask(n, r), col))
     # a bevel inside the ring: light along the top, dark along the bottom
     ys, xs = np.mgrid[0:n, 0:n]
     dist = np.hypot(xs + 0.5 - n / 2, ys + 0.5 - n / 2)
-    band = (dist <= 9) & (dist > 8)
+    band = (dist <= R - 1) & (dist > R - 2)
     top, bottom = band & (ys < n / 2 - 3), band & (ys > n / 2 + 2)
     im.alpha_composite(kit.mask_img(top, "accent_hi" if on else "frame"))
     im.alpha_composite(kit.mask_img(bottom, "accent_dk" if on else "ink"))
@@ -151,6 +153,16 @@ def choice(on):
     else:
         kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "frame"), (2, "ink"), (3, "slot")], c=2)
         d.line([(4, 4), (W - 5, 4)], fill=kit.rgba("panel_hi"))
+    return im
+
+
+def choice_dark():
+    """A quieter choice button beside the lit ones (the size chart's switch):
+    the slot with a dim frame, so it doesn't pass for a size."""
+    W = H = 12
+    im, d = kit.canvas(W, H)
+    kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "frame_dk"), (2, "ink"), (3, "panel_lo")], c=2)
+    d.line([(4, 4), (W - 5, 4)], fill=kit.rgba("panel"))
     return im
 
 
@@ -224,6 +236,90 @@ def bubble(ring):
     im, d = kit.canvas(W, H)
     kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, ring), (2, "ivory")], c=2)
     d.line([(3, H - 3), (W - 4, H - 3)], fill=kit.rgba("#ddd4bd"))   # a soft shade along the bottom
+    return im
+
+
+def bubble_news():
+    """His bubble for news (a gift, credits, a full set): the same shape,
+    with a thick magenta frame, two pixels, dark and light."""
+    W = H = 12
+    im, d = kit.canvas(W, H)
+    kit.stack(d, W - 1, H - 1, [(0, "ink"), (1, "orange"), (2, "orange_hi"), (3, "ivory")], c=3)
+    d.line([(4, H - 4), (W - 5, H - 4)], fill=kit.rgba("#ddd4bd"))
+    return im
+
+
+def sprite(rows, cols=None):
+    cols = cols or ICON_COLOURS
+    im, d = kit.canvas(len(rows[0]), len(rows))
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in cols:
+                d.point((x, y), fill=kit.rgba(cols[ch]))
+    return im
+
+
+# The "!" on a news bubble's corner.
+NEWS_BADGE = [
+    "..IIIII..",
+    ".IMMMMMI.",
+    "IMMMCMMMI",
+    "IMMMCMMMI",
+    "IMMMCMMMI",
+    "IMMMMMMMI",
+    "IMMMCMMMI",
+    ".IMMMMMI.",
+    "..IIIII..",
+]
+
+# Turning round (the review's Front / Back plate): a thick open circle,
+# going clockwise, with an arrowhead at its end, at the top.
+ROTATE_ICON = [
+    "..PPP.M..",
+    ".PM...MM.",
+    "PM....MMM",
+    "PM....MM.",
+    "PM....M..",
+    "PM.....MD",
+    ".MM...MD.",
+    "..MMMMD..",
+    "...DDD...",
+]
+
+
+def burst(colour, hi):
+    """A firework burst for a full set: four frames side by side, 17 kit
+    pixels each: a flash, rays going out, sparks, the last sparks."""
+    import math
+    F = 17
+    im, d = kit.canvas(F * 4, F)
+    c = F // 2
+    def put(f, x, y, col):
+        x, y = round(x), round(y)
+        if 0 <= x < F and 0 <= y < F:
+            d.point((f * F + x, y), fill=kit.rgba(col))
+    # 1: a flash
+    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+        put(0, c + dx, c + dy, "ivory")
+    for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+        put(0, c + dx, c + dy, hi)
+    # 2: eight rays
+    for k in range(8):
+        a = k * math.pi / 4
+        for r in (2, 3, 4):
+            put(1, c + r * math.cos(a), c + r * math.sin(a), hi if r < 4 else colour)
+    put(1, c, c, "ivory")
+    # 3: sparks further out, and eight more between
+    for k in range(8):
+        a = k * math.pi / 4
+        for r in (5, 6):
+            put(2, c + r * math.cos(a), c + r * math.sin(a), colour if r == 6 else hi)
+        b = a + math.pi / 8
+        put(2, c + 4 * math.cos(b), c + 4 * math.sin(b), colour)
+    # 4: the last sparks, falling a little
+    for k in range(8):
+        a = k * math.pi / 4 + math.pi / 8
+        put(3, c + 7 * math.cos(a), c + 7 * math.sin(a) + 1, colour)
     return im
 
 
@@ -352,6 +448,7 @@ def pieces():
         "tag": tag(),
         "choice": choice(False),
         "choice-on": choice(True),
+        "choice-dark": choice_dark(),
         "ticket": ticket(),
         "field": field(),
         "ribbon": ribbon("accent", "accent_hi", "accent_dk"),
@@ -365,6 +462,14 @@ def pieces():
     for name, rows in SCENE_ICONS.items():
         items[f"scene-{name}"] = round_button(rows)
     items["help"] = round_button(HELP_ICON)
+    items["bubble-news"] = bubble_news()
+    items["tail-news"] = bubble_tail("orange")
+    items["tail-news-side"] = bubble_tail("orange").rotate(90, expand=True)
+    items["news-badge"] = sprite(NEWS_BADGE)
+    items["rotate"] = sprite(ROTATE_ICON)
+    items["burst-hot"] = burst("orange", "orange_hi")
+    items["burst-mint"] = burst("accent", "accent_hi")
+    items["burst-cream"] = burst("grey_lt", "ivory")
     for mood, ring in MOODS.items():
         items[f"bubble-{mood}"] = bubble(ring)
         items[f"tail-{mood}"] = bubble_tail(ring)

@@ -12,13 +12,14 @@
 // if a row has more than one chip, "switch part" only if there is more than
 // one row, and the lines count the parts there are.
 const KEY = 'tm.tour';
+const AT_KEY = 'tm.tour.at';      // the step it was closed on (toggle())
 const MIN_SHOW = 1400;      // ms a line stays up, at least, before the next
 
 // What he says, for touch screens and for a mouse and keyboard.
 const ALL_STEPS = [
   { id: 'spin', mood: 'cool',
-    touch: 'Hey there. Spin me round: swipe sideways on me, or tap an arrow.',
-    mouse: 'Hey there. Spin me round: drag me sideways, or click an arrow.' },
+    touch: 'Hey there. Spin me round: swipe sideways on me.',
+    mouse: 'Hey there. Spin me round: drag me sideways.' },
   { id: 'colour', mood: 'amused',
     touch: 'Now swipe up or down on me. New tee colour.',
     mouse: 'Now drag up or down on me. New tee colour.' },
@@ -83,12 +84,15 @@ export function createTour(bar, { voice, store, onEnd, parts = 3, choices = true
   }
 
   function finish() {
+    store.set(AT_KEY, '');               // all done: the button starts over
     bar.classList.remove('on');
     voice.say(LAST.line(parts), LAST.mood, { hold: false });
     close();
   }
 
+  // Skip, or the Tutorial button while it's on: closed where it was.
   function end() {
+    if (at >= 0 && at < STEPS.length) store.set(AT_KEY, String(at));
     voice.hush();
     bar.classList.remove('on');
     close();
@@ -113,17 +117,29 @@ export function createTour(bar, { voice, store, onEnd, parts = 3, choices = true
     timer = setTimeout(next, Math.max(500, MIN_SHOW - (performance.now() - shownAt)));
   }
 
-  // The Tutorial button: from the first step again, whatever was done
-  // before (a running tour starts over too).
-  function restart() {
+  // From the first step again, whatever was done before (a running tour
+  // starts over too).
+  function restart() { resume(0); }
+
+  // From step i (counted from 0); the steps after it count as not done.
+  function resume(i) {
     clearTimeout(timer);
     done.clear();
-    at = -1;
+    at = i - 1;
     paused = false;
     store.set(KEY, '');
     if (!active) { start(); return; }
     bar.classList.add('on');
     next();
+  }
+
+  // The Tutorial button (decision 99): on, it closes the tour where it is;
+  // off, it opens it again at the step it was closed on, or from the first
+  // step once it has been seen to the end.
+  function toggle() {
+    if (active) { end(); return; }
+    const saved = Number(store.get(AT_KEY) || 0);
+    resume(Number.isInteger(saved) && saved > 0 && saved < STEPS.length ? saved : 0);
   }
 
   // While a question or the review is up, the tour steps aside.
@@ -136,7 +152,7 @@ export function createTour(bar, { voice, store, onEnd, parts = 3, choices = true
   }
 
   return {
-    start, restart, did, pause, end,
+    start, restart, toggle, did, pause, end,
     get active() { return active; },
     get seen() { return store.get(KEY) === 'done'; },
   };

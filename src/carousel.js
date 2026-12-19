@@ -16,9 +16,9 @@
 // chip the way it went (one notch of a wheel, one chip), or further for a
 // long or quick move.
 
-const CHIP = 60;   // px, chip diameter (the round slot, style.css)
-const INSIDE = 42; // px, the picture inside the slot
-const GAP = 16;    // px between chips
+const CHIP = 75;   // px, chip diameter (the round slot, style.css)
+const INSIDE = 51; // px, the picture inside the slot
+const GAP = 21;    // px between chips
 const STEP = CHIP + GAP;
 const NUDGE = 8;   // px: a move shorter than this goes back to its chip
 
@@ -39,10 +39,16 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
       b.append(tag);
       b.setAttribute('aria-label', `${it.name}, ${it.price}`);
     }
-    b.addEventListener('click', () => {
+    b.addEventListener('click', (e) => {
       if (dragged) return;            // the end of a mouse drag, not a tap
       if (i === current && !anim) onPick?.(i, items[i]);
-      else go(i);
+      else {
+        go(i);
+        // Enter or Space on a chip (a click with no pointer, detail 0): the
+        // chip is chosen, so it's locked in once it's in the middle. A tap
+        // or a click only brings it there, as before.
+        if (e.detail === 0) pickThere = i;
+      }
     });
     rail.append(b);
     return b;
@@ -76,6 +82,7 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
   // Scrolls by its own animation: some browsers (Safari) ignore or undo a
   // smooth scrollTo() on a snapping scroller. Snap is off while it runs.
   let anim = 0;
+  let pickThere = -1;                 // a chip chosen by key, locked in when it lands
   function stopAnim() {
     if (!anim) return;
     cancelAnimationFrame(anim);
@@ -111,14 +118,17 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
   }
   // A finger or wheel takes over from the animation at once.
   for (const ev of ['pointerdown', 'touchstart', 'wheel']) {
-    rail.addEventListener(ev, stopAnim, { passive: true });
+    rail.addEventListener(ev, () => { stopAnim(); pickThere = -1; }, { passive: true });
   }
 
   rail.addEventListener('scroll', () => {
     if (!frame) frame = requestAnimationFrame(paint);
     // 'scrollend' is not everywhere yet; a short quiet spell does the same.
     clearTimeout(settleTimer);
-    settleTimer = setTimeout(() => onSettle?.(current, items[current]), 140);
+    settleTimer = setTimeout(() => {
+      onSettle?.(current, items[current]);
+      if (pickThere === current && !anim) { pickThere = -1; onPick?.(current, items[current]); }
+    }, 140);
   }, { passive: true });
 
   // Mouse drag. Touch already scrolls natively; a mouse needs this.
@@ -190,8 +200,8 @@ export function createCarousel(rail, items, { start = 0, onChange, onSettle, onP
   }, { passive: false });
   // Arrow keys step.
   rail.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); pickThere = -1; go(current + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); pickThere = -1; go(current - 1); }
     if (e.key === 'Enter' && e.target === rail) { e.preventDefault(); onPick?.(current, items[current]); }
     onKey?.(e);
   });

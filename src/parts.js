@@ -24,8 +24,10 @@ const VERTICAL_BIAS = 1.3;    // how much more vertical than sideways it must be
 
 export function createPartPicker(host, { initial, startPart = PARTS[0], onPiece, onPart, onSettle, onLock, canLock }) {
   host.innerHTML = '';
+  document.getElementById('part-dots')?.remove();
   const dots = document.createElement('div');
   dots.className = 'part-dots';
+  dots.id = 'part-dots';
 
   const rows = {};
   for (const part of PARTS) {
@@ -70,7 +72,9 @@ export function createPartPicker(host, { initial, startPart = PARTS[0], onPiece,
     dot.addEventListener('click', () => show(part));
     dots.append(dot);
   }
-  host.append(dots);
+  // Beside him, so not in the strip: in it, a browser can take the strip
+  // to reach up to them, and hand a swipe on him in between to the page.
+  host.after(dots);
   dots.hidden = PARTS.length < 2;     // one row: nothing to switch to
 
   let active = null;

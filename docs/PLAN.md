@@ -161,6 +161,20 @@ Three questions before step 18 was built.
 | 94 | Safari on the Mac | **Yes:** the owner enables `safaridriver` once, so checks can drive the real Safari. |
 | 95 | Problems found | **Report first**, then fix. The owner chose to fix all five (v0.11.1). |
 
+## 0j. The owner's to-do list (v0.12, 19 December 2026)
+
+The owner sent a to-do list (layout glitches, graphics, his messages, controls) and was
+asked about the matters of style first.
+
+| # | Question | Decision |
+|---|---|---|
+| 96 | The rotate arrows (decisions 90, 91) | **Leave them out for now:** the owner didn't find them useful. They were there for the UI rule that anything done by dragging also works with one tap; without them a double-tap (or F) still turns him, but nothing on screen shows it. To come back to. |
+| 97 | His status messages | **In his speech bubble,** as if he says them, not under his feet; told apart from the tour by **a magenta frame and a small pixel "!"** on the bubble's corner. The tour keeps its mood colours. |
+| 98 | The tee's colour hard to see | **More light only:** a brighter front light on him; the tee colours stay as they are. |
+| 99 | Fireworks on a full set | **Pixel bursts round the print:** chunky bursts in the kit's magenta, mint and cream pop round the print on his chest for about a second and a half, flat over the 3D view. |
+| 100 | The ? button | **Open and close, resuming:** a tap opens the tour where it was left, another closes it; after the last step it starts again from step 1. |
+| 101 | Zooming the page (got stuck zoomed in) | Decided in the build: **no page zoom**, as in an app. Pinches are stopped and double-tap zoom is off; if the page is zoomed anyway, pinching works until it's back to normal. The phone's own zoom and text-size settings still work. |
+
 ## 0b. Pricing and the game loop
 
 The money rules and the gestures are one system: every gesture that changes the shirt also changes the price, and every purchase feeds the next visit.
@@ -504,7 +518,7 @@ The top area is for viewing only.
     - *No texture behind text:* the CRT's scanlines, mask, glass shadow and rolling band lie over the scene but under the controls; only the rounded bezel is over everything.
     - *A tap for every drag:* a **Turn** plate under the Scene button turns him round, as a double-tap does.
     - *Tokens:* `src/tokens.css` holds type sizes, spacing (in kit pixels: odd values snapped to the 3 px grid) and the CRT's colours; `--k-hot` (the magenta) joins the kit's colours. `style.css` and `terms.css` type none of their own. (The owner's upload page followed in step 19, v0.11.1.)
-18. ✅ **Design changes** (v0.11, 18 December 2026; asked 16 December after the UI review; decisions 90 to 92).
+18. ✅ **Design changes** (v0.11, 18 December 2026; asked 16 December after the UI review; decisions 90 to 92). (The arrows went in v0.12: step 20.)
     - *A still image while it loads:* a picture of Dr Gonzo in the scene the phone last used shows at once, in the 3D view's place (a small script in `index.html` picks it before the first paint), with the loader bar over it; the live 3D view fades in over the same picture, and the still then goes. The stills are the game's own first frame (`scripts/stills/`): per scene a wide cut and a phone's cut, 17 to 67 KB each (README, "The still images"). The camera keeps him the same height on every screen, so the picture lines up with the live view.
     - *Rotate buttons as well as the swipe:* a left and a right arrow at the screen's edges, halfway down (the kit's plate and arrows, 45 px or more). A tap (or Enter) turns him that way to the other side, as a swipe does (`spin.flip(dir)`); with no back yet, it offers one, turned the way tapped. Their names say what they do ("Turn him left, to the back"). They replace the Turn plate; hidden and out of reach in the review, the close look and the offer. The tour's first line mentions them.
     - Checked: `e2e/still.js` (the still per scene and screen, before the 3D view and gone after it; the arrows' place, size, names, both ways, by keyboard, hidden in the review, at 320 px), the older checks, the keyboard-only flow at 390 px, 320 px and 200% zoom, contrast, and the shop's checks.
@@ -515,6 +529,16 @@ The top area is for viewing only.
     - ✅ *Hold to order without holding:* a screen reader's double-tap, a switch or a hand that can't hold sends a quick tap, so the hold never filled. Now a tap turns the button into "Tap again to order" (or pay) for 4 seconds, and a second tap orders; a hold still orders at once.
     - ✅ *The owner's upload page:* contrast and the phone width were fine. Fixed: every button, field, link and the "leave it empty" line is 44 px or more; text fields and the tick box show the focus ring; a disabled button is dark with grey text, not faded; its type, spacing and colours come from `src/tokens.css` (with `--target`, `--sp-9`, `--sp-20` and the preview's colours added).
     - *Still to do, with the owner:* the iPhone run (Safari over mobile data, the whole flow, sideways, VoiceOver, Reduce Motion), and the real Safari on the Mac (`safaridriver --enable`, typed by the owner). Android and TalkBack stay unchecked (decision 93).
+20. ✅ **The owner's to-do list** (v0.12, 19 December 2026; decisions 96 to 101).
+    - *Layout:* he stands more in the middle (`FRAME` 0.12 to 0.72 of the height, was 0.08 to 0.70); on a short screen (a phone on its side) his feet stay above the strip (`stage.setBottomFree`). The chips are 1.25× bigger: 75 px, the kit's slot redrawn at 25 kit pixels so it stays crisp, the picture 51 px, 21 px apart. The strip sits 39 px above the bottom edge (was 14). The part marks ("the gems") sit beside him, at the left, halfway down, not at the screen's edge; they are no longer inside the strip's box (`#part-dots`, after `#rails`), so the strip's own slide in and out doesn't move them, and a swipe that starts on or just beside them (their pixel shadow) still spins him (`touch-action: none`): in Chrome it went to the page, and he didn't spin. The other parts' rows, out of sight above and below the strip, are now hidden once faded (`visibility`), so Tab doesn't reach them.
+    - *The arrows are gone* (decision 96): the buttons, their styles, the tour's mention ("…or tap an arrow") and their checks. The gap they filled is open again: turning round has no on-screen tap (double-tap and F still work). To come back to, with a better idea than arrows.
+    - *His news* (decision 97): what was a ribbon under his feet is said in his own bubble, by his head, typed out: a magenta frame and a pixel "!" (`bubble-news`, `tail-news`, `news-badge` in the kit). One at a time; what just happened on the strip ("Full set! …", "Pick at least one piece first.", "Tap the print to review your order.") cuts in first. The tour's bubble steps aside while he says it, and a first visit's tour waits until he's done. The strip's name plate still names the piece and the part.
+    - *Light* (decision 98): the front light on him is about three times as bright in the lobby (room 4.5, casino and tent city 4.4; the review's level is unchanged), so black, olive and cream read apart.
+    - *Fireworks* (decision 99): five pixel bursts, four frames each, round the print's box on the screen (`fireworks.js`); none with Reduce Motion.
+    - *The ? button* (decision 100): opens the tour at the step it was closed on (Skip and a reload too: `tm.tour.at`), closes it on a second tap; after the last step, step 1. It says whether the tour is open (`aria-expanded`).
+    - *Glitches:* Enter on a chip that isn't in the middle brings it there and locks it in (it only scrolled there before). No page zoom (decision 101): it got stuck because, zoomed in, the stage filled the screen and takes every touch. The portrait-to-landscape stretch was not seen in Chromium or WebKit here (the picture's size follows the screen every frame); it may be iPhone-only, maybe the zoom: **to check on the owner's iPhone.**
+    - *Smaller:* the review's Front/Back plate shows a pixel rotate symbol, not an arrow; the open Chart button stays dark (only a picked size is lit). The stills were made again (he moved).
+    - Checked: `npm test`, `e2e/look12.js` (new: the layout, Enter, fireworks, the news bubble, the ? button, no zoom, sideways and 320 px), `e2e/still.js` (without the arrows), the older checks (help1 and lists follow the new behaviour), the shop's checks in both engines, the keyboard-only flow, 320 px, 200% zoom and contrast.
 
 ## 3b. Free tools for the new Dr Gonzo (step 14)
 

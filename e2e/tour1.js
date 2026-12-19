@@ -23,7 +23,7 @@ const ARGS = ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swifts
     for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 12, y: y0 + (y1 - y0) * i / 12, id: 1 }] }); await p.waitForTimeout(16); }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  await drag(120, 330, 300, 335);
+  await drag(150, 420, 330, 425);   // on his legs: clear of the part marks beside him (v0.12)
   console.log('swiped at', await p.evaluate(() => Math.round(performance.now())));
   await p.waitForFunction(() => tee.tour && document.getElementById('tour').dataset.step !== 'spin', null, { timeout: 30000 });
   console.log('moved on at', await p.evaluate(() => Math.round(performance.now())));

@@ -14,6 +14,7 @@ import { PRICES, euro } from './pricing.js';
 import { createLook } from './look.js';
 import { addProps } from './props.js';
 import { createVoice } from './voice.js';
+import { createFireworks } from './fireworks.js';
 import { createSound } from './sound.js';
 import { createTour } from './tour.js';
 import '@fontsource/press-start-2p/latin-400.css';   // the pixel fonts (SIL OFL)
@@ -27,7 +28,7 @@ const rails = $('rails');
 // While a panel is up (the review, "Add a back?", the close look), the
 // lobby's controls behind it are out of reach: no Tab, no tap.
 const lobbyInert = (on) => {
-  for (const id of ['rails', 'sound', 'scene', 'help', 'turn-left', 'turn-right', 'tour']) { const e = $(id); if (e) e.inert = on; }
+  for (const id of ['rails', 'part-dots', 'sound', 'scene', 'help', 'tour']) { const e = $(id); if (e) e.inert = on; }
 };
 // Keyboard focus back on the strip, once a panel has gone.
 const focusStrip = () => picker?.rows[picker.part]?.el;
@@ -35,7 +36,6 @@ const refocus = (from) => {
   if (from.contains(document.activeElement)) focusStrip()?.focus({ preventScroll: true });
 };
 const label = $('rail-name');
-const tip = $('tip');
 const ask = $('ask');
 const peek = $('peek');
 
@@ -78,7 +78,6 @@ const spin = new Spin(host, {
     rails.classList.remove('dim');
     // With a back, the strip edits the side that faces you.
     if (hasBack && !review.isOpen && !asking) setSide(spin.facing);
-    syncTurn();
   },
   onTap: (x, y) => onStageTap(x, y),
   onDoubleTap: () => turnAround(),
@@ -100,11 +99,25 @@ $('power').addEventListener('animationend', (e) => { if (e.target.id === 'power'
 // The scene behind him (the Scene button).
 const look = createLook($('scene'), { store, onChange: (s) => stage.setLook(s) });
 $('scene').addEventListener('click', () => sound.play('scene'));
-// The Tutorial button: the tour again, from the first step.
-$('help').addEventListener('click', () => { sound.play('blip'); tour.restart(); });
+// The Tutorial button opens and closes the tour (tour.js, toggle()).
+$('help').addEventListener('click', () => {
+  sound.play('blip');
+  tour.toggle();
+  syncHelp();
+});
 
-// Pinch-zooming the page would fight the stage (iOS ignores user-scalable).
-document.addEventListener('gesturestart', (e) => e.preventDefault());
+// No zooming the page, as in an app: zoomed in, the stage fills the screen
+// and takes every touch, so nothing could zoom it out again. iOS ignores
+// user-scalable, so pinches are stopped here and double-tap zoom by
+// touch-action (style.css). If the page is zoomed anyway (an old Safari, a
+// setting), pinching and panning are let through until it is back at 1.
+const vv = window.visualViewport;
+const zoomed = () => (vv?.scale ?? 1) > 1.01;
+document.addEventListener('gesturestart', (e) => { if (!zoomed()) e.preventDefault(); });
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1 && !zoomed()) e.preventDefault();
+}, { passive: false });
+vv?.addEventListener('resize', () => document.body.classList.toggle('zoomed', zoomed()));
 
 // Two prints: the front, and the back (optional, see "Add a back?" below).
 const prints = { front: createPrint(), back: createPrint() };
@@ -122,6 +135,11 @@ const voice = createVoice($('say'), $('say-live'), {
   onType: () => sound.play('type'),
   clearTop: () => buttonsBottom,
 });
+// His news, in a bubble of its own, in the same place (tell(), below).
+const news = createVoice($('tip'), $('tip-live'), {
+  onType: () => sound.play('type'),
+  clearTop: () => buttonsBottom,
+});
 // The bubble keeps below the Sound and Scene buttons.
 let buttonsBottom = 0;
 const measureButtons = () => {
@@ -133,22 +151,28 @@ addEventListener('resize', measureButtons);
 // Its steps follow the list: is there more than one row, more than one chip in a row?
 const tour = createTour($('tour'), {
   voice, store,
+  onEnd: () => syncHelp(),
   parts: PARTS.length,
   choices: PARTS.some((p) => ROWS[p].ids.length + (ROWS[p].blank ? 1 : 0) > 1),
 });
+// The Tutorial button says whether the tour is open.
+function syncHelp() { $('help').setAttribute('aria-expanded', String(tour.active)); }
+syncHelp();
 // The bubble follows his face on the screen.
 const face = new THREE.Vector3();
 const faceSide = new THREE.Vector3();
 function placeVoice() {
   const head = character?.head;
-  if (!voice.showing || !head) return;
+  if (!(voice.showing || news.showing) || !head) return;
   head.getWorldPosition(face);
   face.y += 0.08;                              // from the neck joint up to the face
   faceSide.setFromMatrixColumn(stage.camera.matrixWorld, 0).multiplyScalar(0.12).add(face);
   const w = host.clientWidth, h = host.clientHeight;
   face.project(stage.camera);
   faceSide.project(stage.camera);
-  voice.place((face.x + 1) / 2 * w, (1 - face.y) / 2 * h, Math.abs(faceSide.x - face.x) / 2 * w);
+  const at = [(face.x + 1) / 2 * w, (1 - face.y) / 2 * h, Math.abs(faceSide.x - face.x) / 2 * w];
+  voice.place(...at);
+  news.place(...at);
 }
 
 // A notch every 1/16 turn, like a prize wheel's: a tick as he spins past it.
@@ -219,7 +243,7 @@ const picker = createPartPicker(rails, {
     if (!last || hasPiece(print().slots)) return true;
     tick([6, 30, 6]);
     sound.play('blip');
-    showLabel('Pick at least one piece');
+    tell('Pick at least one piece first.', { now: true });
     return false;
   },
   // Guided order: the middle chip, tapped, locks the piece in and moves on.
@@ -255,22 +279,7 @@ function setSide(s, { quiet = false } = {}) {
 // With no back yet, turning round offers one. While "Add a back?" is up,
 // it turns back to the front (as Skip does).
 const other = (s) => (s === 'back' ? 'front' : 'back');
-// The two arrows at the edges (decisions 90 and 91): each turns him that
-// way, to the other side; their names say which side that is.
-const turnBtns = { '-1': $('turn-left'), 1: $('turn-right') };
-function syncTurn() {
-  const to = spin.facing === 'back' ? 'front' : 'back';
-  for (const [dir, b] of Object.entries(turnBtns)) b.setAttribute('aria-label', `Turn him ${dir === '1' ? 'right' : 'left'}, to the ${to}`);
-}
-for (const [dir, b] of Object.entries(turnBtns)) {
-  b.addEventListener('click', () => {
-    if (!character) return;
-    tour.did('spin');
-    turnAround(Number(dir));
-    syncTurn();
-  });
-}
-function turnAround(dir = 1) {
+function turnAround() {
   if (peeking) { closePeek(); return; }
   sound.play('whoosh');
   if (asking) { skipBack(); return; }
@@ -280,10 +289,9 @@ function turnAround(dir = 1) {
     return;
   }
   if (!character) return;
-  if (!hasBack) { spin.flip(dir); askBack('tap'); return; }   // the offer turns him the way asked
-  spin.flip(dir);
+  if (!hasBack) { askBack('tap'); return; }
+  spin.flip();
   setSide(spin.facing);
-  syncTurn();
 }
 
 // ---------- "Add a back?" ----------
@@ -320,7 +328,6 @@ function closeAsk() {
   document.body.classList.remove('asking');
   lobbyInert(false);
   refocus(ask);
-  syncTurn();
   tour.pause(false);
   setTimeout(() => { if (!asking) ask.hidden = true; }, 350);
 }
@@ -394,9 +401,24 @@ function checkSet() {
     print().popAll();
     tick([10, 50, 10]);
     sound.play('jackpot');
-    showLabel(`Full set · ${d.name}${d.artist ? ` by ${d.artist}` : ''}`, 'set');
+    fireworksAtPrint();
+    tell(`Full set! ${d.name}${d.artist ? ` by ${d.artist}` : ''}.`, { now: true });
   }
   lastSet[side] = full;
+}
+
+// Pixel fireworks round the print on his chest (the side being edited
+// faces the camera when its last piece goes in).
+const fireworks = createFireworks($('bursts'));
+function fireworksAtPrint() {
+  const f = decalOf(side)?.userData.focus;
+  if (!f) return;
+  const { center, size } = artFocus(f, print());
+  const edge = new THREE.Vector3().setFromMatrixColumn(stage.camera.matrixWorld, 0).multiplyScalar(size / 2).add(center);
+  center.project(stage.camera);
+  edge.project(stage.camera);
+  const w = host.clientWidth, h = host.clientHeight;
+  fireworks.pop({ x: (center.x + 1) / 2 * w, y: (1 - center.y) / 2 * h, r: Math.max(40, Math.abs(edge.x - center.x) / 2 * w) });
 }
 
 // The print's square is larger than the artwork in it: frame the pieces
@@ -444,7 +466,7 @@ function onStageTap(x, y) {
   if (!hitsPrint(x, y)) return;
   if (review.isOpen) {
     review.close();
-    showLabel('Tap the print to review your order');
+    tell('Tap the print to review your order.', { now: true });
   } else if (asking) {
     // "Add a back?" is up: the answer comes first.
   } else if (finished()) {
@@ -602,6 +624,8 @@ const review = createReview($('review'), {
 });
 // A rotated phone: frame the print again.
 stage.onResize = () => { review.reframe(); framePeek(); };
+// His feet stay above the strip (on a phone on its side).
+stage.setBottomFree(() => innerHeight - rails.offsetTop);   // offsetTop: without its slide in or out
 function switchReviewSide() {
   reviewSide = other(reviewSide);
   tick(6);
@@ -612,24 +636,45 @@ function popAll() {
   if (hasBack) prints.back.popAll();
 }
 
-// News for the buyer, one after another once the character is in.
+// News for the buyer, and what just happened, once the character is in.
 const tips = [];
 let tipping = false;
 let loaded = false;
-function tell(text, gift = false) {
-  tips.push({ text, gift });
-  if (loaded && !tipping) nextTip();
+let tipTimer = 0;
+let saying = null;                // the line he's saying, if it can come back
+let afterTips = [];
+// He says it, in his news bubble (a magenta frame and a "!"; the tour's
+// bubble steps aside meanwhile), one at a time. `now`: it can't wait (what
+// just happened on the strip), so it cuts in, and news it cut short comes
+// again after it.
+function tell(text, { now = false } = {}) {
+  if (!now) { tips.push(text); if (loaded && !tipping) nextTip(); return; }
+  if (saying != null) tips.unshift(saying);
+  tips.unshift({ text, now: true });
+  if (loaded) nextTip();
 }
 function nextTip() {
-  const t = tips.shift();
-  tipping = !!t;
-  if (!t) return;
-  tip.textContent = t.text;
-  tip.classList.toggle('gift', t.gift);
-  tip.classList.add('on');
-  setTimeout(() => tip.classList.remove('on'), 5200);
-  setTimeout(nextTip, 5600);
+  clearTimeout(tipTimer);
+  const next = tips.shift();
+  const t = typeof next === 'object' && next ? next.text : next;
+  saying = next != null && typeof next !== 'object' ? next : null;   // what's on the strip isn't said twice
+  tipping = next != null;
+  document.body.classList.toggle('newsing', tipping);
+  if (!tipping) {
+    news.hush();
+    for (const fn of afterTips.splice(0)) fn();
+    return;
+  }
+  news.say(t, 'news');
+  placeVoice();
+  const typing = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : t.length * 26;
+  tipTimer = setTimeout(() => {
+    news.hush();
+    tipTimer = setTimeout(nextTip, 350);
+  }, typing + Math.min(7000, 2400 + t.length * 45));
 }
+// Runs fn once every waiting tip has been said.
+const whenTold = (fn) => (tipping || tips.length ? afterTips.push(fn) : fn());
 
 // A code link: a friend's gift, or credits sent from another phone
 // (?code=TEE-…; the prototype's gift links: ?gift=TEE-XXXXX). Take it, say
@@ -638,7 +683,7 @@ const params = new URLSearchParams(location.search);
 const linked = params.get('code') ?? params.get('gift');
 let taking = null;
 if (linked != null) {
-  taking = wallet.take(linked).then((r) => { tell(r.text, r.ok); review.refresh(); });
+  taking = wallet.take(linked).then((r) => { tell(r.text); review.refresh(); });
   const url = new URL(location.href);
   url.searchParams.delete('code');
   url.searchParams.delete('gift');
@@ -647,7 +692,7 @@ if (linked != null) {
 // The real shop: what this phone's codes are worth now (a gift used by a
 // friend, or over, gives the credit back).
 wallet.refresh()
-  .then((news) => { for (const n of news) tell(n, true); review.refresh(); })
+  .then((lines) => { for (const n of lines) tell(n); review.refresh(); })
   .catch(() => { /* asked again next time */ });
 
 // ---------- back from Stripe's payment page ----------
@@ -724,7 +769,7 @@ async function welcomeBack(a) {
     } else {
       wallet.placed(codes);
       const n = codes.earned.length;
-      tell(`Order ${r.order} is paid. Thank you!${n ? ` ${n === 1 ? 'A credit' : `${n} credits`} for your next tee: kept on this phone.` : ''}`, true);
+      tell(`Order ${r.order} is paid. Thank you!${n ? ` ${n === 1 ? 'A credit' : `${n} credits`} for your next tee: kept on this phone.` : ''}`);
     }
   } catch (err) {
     // The order keeps waiting on this device: a reload asks again.
@@ -774,8 +819,7 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
     else if (!tour.seen) {
       const wait = new Promise((r) => setTimeout(r, 2500));
       Promise.race([taking ?? Promise.resolve(), wait]).then(() => {
-        const busy = tips.length + (tipping ? 1 : 0);      // tips still to show
-        setTimeout(() => tour.start(), busy ? 700 + 5600 * busy : 1200);
+        whenTold(() => setTimeout(() => { tour.start(); syncHelp(); }, 1200));   // after what he has to tell
       });
     }
   })
@@ -787,7 +831,8 @@ loadCharacter(url, (p) => { fill.style.width = `${Math.round(p * 100)}%`; })
 
 // For testing in the browser console: tee.spin.flip(), tee.picker.step(1) …
 window.tee = {
-  spin, stage, prints, picker, review, checkout, wallet, hitsPrint, look, voice, sound, tour, askBack, addBack, skipBack, setSide,
+  spin, stage, prints, picker, review, checkout, wallet, hitsPrint, look, voice, news, tell, sound, tour, askBack, addBack, skipBack, setSide,
+  fireworks: fireworksAtPrint,
   openPeek, closePeek, get peeking() { return peeking; },
   get print() { return print(); }, get side() { return side; }, get hasBack() { return hasBack; },
   get character() { return character; },

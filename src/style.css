@@ -23,8 +23,8 @@
 @import './tokens.css';
 
 :root {
-  --rail-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-  --rail-h: 96px;
+  --rail-bottom: calc(env(safe-area-inset-bottom, 0px) + 39px);   /* clear of the phone's bottom edge */
+  --rail-h: 117px;                    /* a 75 px chip and its price tag */
   color-scheme: dark;
 }
 
@@ -52,12 +52,12 @@ body {
 button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Everything drawn from the kit stays pixel-sharp. */
-.chip, .chip-price, .part-dot::before, .rail-name, .tip, .hint-track, .hint-dot, .tour-count, .tour-skip, .loader-bar,
+.chip, .chip-price, .part-dot::before, .rail-name, .hint-track, .hint-dot, .tour-count, .tour-skip, .loader-bar,
 .loader-bar span, .sheet, .grip, .details::before, .summary-more, .region button, .size button, .units button, .back-toggle,
 .code-form input, .code-form button, .hold, .hold::before, .again, .ask, .ask button, .review-back,
 .review-side, .review-back::before, .review-side::before, .ticket, .ticket-actions button,
 .gift-buttons button, .scene-button, .help-button, .sound-button, .sound-button::after, .say, .say::after,
-.turn-button, .turn-button::before, .chip::before {
+.chip::before {
   image-rendering: pixelated;
 }
 
@@ -70,7 +70,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   line-height: 1.5;
   text-transform: uppercase;
 }
-.chip-price, .tip, .tour-count, .tour-skip, .summary-more, .region button, .size button, .units button, .back-toggle,
+.chip-price, .tour-count, .tour-skip, .summary-more, .region button, .size button, .units button, .back-toggle,
 .review-back, .review-side, .sound-button, .ticket-actions button, .gift-buttons button, .code-form button,
 .size-chart thead th {
   font-family: var(--k-display);
@@ -79,6 +79,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .line small, .about, .note, .code-msg, .ticket-hint, .ticket-msg, .fine, .chart-note, .pay-msg { font-size: var(--type-small); }
 .summary-sub, .line small, .fine, .note, .about, .ticket-hint, .code-msg, .chart-note { color: var(--k-grey); }
+
+/* No double-tap zoom anywhere (pinches: main.js). Zoomed in anyway, every
+   touch may pan and pinch, so it can be zoomed back out. */
+:where(*) { touch-action: manipulation; }
+body.zoomed * { touch-action: pan-x pan-y pinch-zoom !important; }
+
+/* A full set's fireworks: each burst plays its four frames once. */
+.bursts { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.burst {
+  position: absolute;
+  width: calc(17px * var(--px));
+  height: calc(17px * var(--px));
+  background: var(--ui-burst-hot) 0 0 / 400% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: burst .64s steps(4, jump-none) forwards;
+}
+.burst-mint { background-image: var(--ui-burst-mint); }
+.burst-cream { background-image: var(--ui-burst-cream); }
+@keyframes burst {
+  from { background-position-x: 0; }
+  to { background-position-x: 100%; }
+}
 
 /* ---------- the stage ---------- */
 #stage {
@@ -175,30 +197,6 @@ body.peeking :is(.scene-button, .help-button) { opacity: 0; pointer-events: none
 }
 .still.on ~ .film { opacity: 1; }    /* the vignette over it already, as over the live view */
 
-/* ---------- Turn: an arrow at each edge, halfway down, as on a game's
-   character-select screen; a tap turns him that way to the other side
-   (decisions 90 and 91). ---------- */
-.turn-button {
-  position: fixed;
-  top: 50%;
-  left: 12px;
-  translate: 0 -50%;
-  display: grid;
-  place-items: center;
-  padding: 0 var(--sp-1);
-  border-style: solid;
-  border-color: transparent;
-  border-width: 15px 12px 9px;
-  border-image: var(--ui-plate) 15 12 9 fill / 15px 12px 9px;
-  background: none;
-  filter: var(--lift);
-  transition: opacity .3s ease;
-}
-.turn-right { left: auto; right: 12px; }
-.turn-button::before { content: ""; width: 21px; height: 27px; background: var(--ui-arrow-left) 0 0 / 21px 27px; }
-.turn-right::before { background-image: var(--ui-arrow-right); }
-.turn-button:active { translate: 0 calc(-50% + 3px); }
-body.reviewing .turn-button, body.asking .turn-button, body.peeking .turn-button { opacity: 0; pointer-events: none; }
 
 /* ---------- the sound switch, top left: on/off (sound.js) ---------- */
 .sound-button {
@@ -331,8 +329,8 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   opacity: 0;
   transition: opacity .35s ease, translate .35s ease;
 }
-.rails.ready { opacity: 1; }
-.rails.ready.dim { opacity: .3; }
+.rails.ready, .rails.ready + .part-dots { opacity: 1; }
+.rails.ready.dim, .rails.ready.dim + .part-dots { opacity: .3; }
 
 .rail {
   position: absolute;
@@ -349,7 +347,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   -webkit-mask-image: linear-gradient(90deg, transparent, rgb(var(--fx-black)) 18%, rgb(var(--fx-black)) 82%, transparent);
   mask-image: linear-gradient(90deg, transparent, rgb(var(--fx-black)) 18%, rgb(var(--fx-black)) 82%, transparent);
   outline: none;
-  transition: opacity .28s ease, translate .32s cubic-bezier(.2, .8, .2, 1);
+  transition: opacity .28s ease, translate .32s cubic-bezier(.2, .8, .2, 1), visibility 0s;
 }
 .rail::-webkit-scrollbar { display: none; }
 /* The room to scroll past the first and last chip, so each can sit in the
@@ -366,8 +364,10 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   .rail { cursor: grab; }
   .rail.grabbing, .rail.grabbing .chip { cursor: grabbing; }
 }
-.rail.above { opacity: 0; translate: 0 -46px; pointer-events: none; }
-.rail.below { opacity: 0; translate: 0 46px; pointer-events: none; }
+/* The other parts' rows, out of sight: hidden once faded (no Tab, no touch). */
+.rail.above, .rail.below { visibility: hidden; transition-delay: 0s, 0s, .32s; }
+.rail.above { opacity: 0; translate: 0 -57px; pointer-events: none; }
+.rail.below { opacity: 0; translate: 0 57px; pointer-events: none; }
 
 /* Round slots; the lit one is the piece being worn. */
 .chip {
@@ -393,11 +393,11 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--ui-chip) 0 0 / 60px 60px;
+  background: var(--ui-chip) 0 0 / 75px 75px;
   opacity: var(--fade, 1);
 }
 .chip[aria-current]::before { background-image: var(--ui-chip-on); }
-.chip canvas { position: relative; width: 42px; height: 42px; border-radius: 50%; opacity: var(--fade, 1); }   /* the slot's inside: 14 kit pixels */
+.chip canvas { position: relative; width: 51px; height: 51px; border-radius: 50%; opacity: var(--fade, 1); }   /* the slot's inside: 17 kit pixels */
 .chip.far .chip-price { visibility: hidden; }   /* far out, in the strip's faded edge */
 .rail:focus-visible .chip[aria-current] { outline: 3px solid var(--k-on-hi); outline-offset: 3px; }
 .chip-price {
@@ -415,13 +415,20 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   pointer-events: none;
 }
 
-/* Which row is showing: three marks on a rail at the left edge. */
+/* Which row is showing: three marks on a rail, beside him at the left,
+   halfway down his body (stage.js frames him: about 11 % of the screen's
+   height either side of the middle reaches his hands). */
 .part-dots {
-  position: absolute;
-  left: 4px;
-  top: 50%;
+  position: fixed;
+  left: max(var(--sp-2), calc(50% - 11vh - 50px));
+  top: 44%;
   translate: 0 -50%;
   display: grid;
+  opacity: 0;                         /* with the strip (.rails.ready) */
+  transition: opacity .35s ease;
+  /* Beside him: a swipe that starts on or just by them (their shadow) is
+     still his, not the page's to scroll. */
+  touch-action: none;
   filter: var(--lift);
   background: linear-gradient(90deg, var(--k-ink) 0 3px, var(--k-frame-dk) 3px 6px, var(--k-ink) 6px 9px)
     center / 9px calc(100% - 44px) no-repeat;
@@ -464,32 +471,8 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
   pointer-events: none;
 }
 .rail-name.on { opacity: 1; translate: 0 0; }
-.rail-name.set { color: var(--k-hot-hi); }
 
 /* A one-time note: the gift you came with. */
-.tip {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--rail-bottom) + var(--rail-h) + 60px);   /* above the label plate */
-  translate: -50% 6px;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  margin: 0;
-  padding: 0 var(--sp-1);
-  border-style: solid;
-  border-color: transparent;
-  border-width: 6px 21px;
-  border-image: var(--ui-ribbon) 6 21 fill / 6px 21px;
-  color: var(--k-ink);
-  line-height: 21px;
-  text-align: center;
-  opacity: 0;
-  filter: var(--lift);
-  transition: opacity .3s ease, translate .3s ease;
-  pointer-events: none;
-}
-.tip.on { opacity: 1; translate: -50% 0; }
-.tip.gift { border-image-source: var(--ui-ribbon-orange); line-height: 15px; padding-block: var(--sp-1); }
 
 /* ---------- his voice: a speech bubble by his head (src/voice.js) ----------
    Placed by script (translate, data-side), its tail at --tail along the
@@ -516,6 +499,19 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
 .say.mood-hyped { --bubble: var(--ui-bubble-hyped); --tail-down: var(--ui-tail-hyped); --tail-side: var(--ui-tail-hyped-side); }
 .say.mood-amused { --bubble: var(--ui-bubble-amused); --tail-down: var(--ui-tail-amused); --tail-side: var(--ui-tail-amused-side); }
 .say.mood-unsure { --bubble: var(--ui-bubble-unsure); --tail-down: var(--ui-tail-unsure); --tail-side: var(--ui-tail-unsure-side); }
+/* His news (main.js's tell()): a magenta frame and a "!" on its corner, so
+   it doesn't pass for the tour. The tour's bubble steps aside meanwhile. */
+.say.mood-news { --bubble: var(--ui-bubble-news); --tail-down: var(--ui-tail-news); --tail-side: var(--ui-tail-news-side); }
+.say.mood-news::before {
+  content: "";
+  position: absolute;
+  top: -24px;
+  right: -24px;
+  width: 27px;
+  height: 27px;
+  background: var(--ui-news-badge) 0 0 / 100% 100%;
+}
+body.newsing #say { opacity: 0; }
 /* The tail lies over the bubble's edge (6 px of it) and reaches 9 px out.
    Offsets are from the padding box, inside the 12 px border. */
 .say::after { content: ""; position: absolute; background: var(--tail-side) 0 0 / 100% 100%; }
@@ -582,8 +578,9 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
 .ask-actions .ask-yes { min-width: 0; border-width: 9px 24px; border-image: var(--ui-button-small) 9 24 fill / 9px 24px; color: var(--k-ink); text-shadow: 3px 3px 0 var(--k-hot-hi); }
 .ask-actions .ask-skip { flex: 0 0 auto; border-width: 12px 24px; border-image: var(--ui-button-dark) 12 24 fill / 12px 24px; }
 body.asking .rails, body.peeking .rails { opacity: 0; pointer-events: none; translate: 0 12px; }
-body.asking .tip, body.asking .tour,
-body.peeking .tip, body.peeking .tour { opacity: 0 !important; pointer-events: none; }
+body.asking .part-dots, body.peeking .part-dots, body.reviewing .part-dots { opacity: 0 !important; pointer-events: none; }
+body.asking #tip, body.asking .tour,
+body.peeking #tip, body.peeking .tour { opacity: 0 !important; pointer-events: none; }
 
 /* The close look at a design still being made: "Not finished yet", in
    the strip's place too, with the way back to editing (main.js). */
@@ -592,7 +589,7 @@ body.peeking .tip, body.peeking .tour { opacity: 0 !important; pointer-events: n
 /* ---------- order review ---------- */
 body.reviewing .rails,
 body.reviewing .tour,
-body.reviewing .tip { opacity: 0 !important; pointer-events: none; }
+body.reviewing #tip { opacity: 0 !important; pointer-events: none; }
 body.reviewing .rails { translate: 0 30px; }
 /* The label (colour changes) moves to the top while the sheet or the hint is up. */
 body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 22px); }
@@ -633,7 +630,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   height: 27px;
   background: var(--ui-arrow-left) 0 0 / 21px 27px;
 }
-.review-side::before { background-image: var(--ui-arrow-right); }
+.review-side::before { width: 27px; background: var(--ui-rotate) 0 0 / 27px 27px; }   /* turn him round */
 
 .sheet {
   position: absolute;
@@ -747,8 +744,8 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
    hold, so it shows in the small sheet too. */
 .size { display: flex; gap: var(--sp-2); margin: 0 0 var(--sp-3); }
 .size button { flex: 1; min-width: 0; }
-.size .chart-toggle { flex: 0 0 auto; color: var(--k-on-hi); }
-.size .chart-toggle[aria-expanded="true"] { border-image-source: var(--ui-choice-on); color: var(--k-ink); }
+.size .chart-toggle { flex: 0 0 auto; border-image-source: var(--ui-choice-dark); color: var(--k-on-hi); }   /* darker than the sizes */
+.size .chart-toggle[aria-expanded="true"] { color: var(--k-cream); }   /* open: still dark, not lit like a size */
 .size-chart {
   margin: calc(-1 * var(--sp-1)) 0 var(--sp-3);
   padding: var(--sp-2) var(--sp-3) var(--sp-3);
@@ -977,7 +974,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
   .hold:not(:disabled):hover, .again:not(:disabled):hover, .ask button:hover, .tour-skip:hover {
     filter: brightness(1.2);
   }
-  .scene-button:hover, .help-button:hover, .sound-button:hover, .turn-button:hover,
+  .scene-button:hover, .help-button:hover, .sound-button:hover,
   .review-back:hover, .review-side:hover, .chip:hover {
     filter: var(--lift) brightness(1.2);
   }
@@ -991,7 +988,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 .units button:focus-visible,
 .scene-button:focus-visible, .help-button:focus-visible, .sound-button:focus-visible, .summary:focus-visible, .ticket-actions button:focus-visible,
 .gift-buttons button:focus-visible, .code-form button:focus-visible, .code-toggle:focus-visible,
-.tour-skip:focus-visible, .turn-button:focus-visible, .part-dot:focus-visible, .chip:focus-visible,
+.tour-skip:focus-visible, .part-dot:focus-visible, .chip:focus-visible,
 .code-form input:focus-visible, .terms-line a:focus-visible {
   outline: 3px solid var(--k-on-hi);
   outline-offset: 3px;
@@ -1007,7 +1004,7 @@ body.reviewing .rail-name, body.peeking .rail-name { bottom: auto; top: calc(env
 
 @media (prefers-reduced-motion: reduce) {
   .hint-dot { animation: none; left: 50%; }
-  #stage canvas, .tour, .loader, .rails, .rail, .rail-name, .tip,
+  #stage canvas, .tour, .loader, .rails, .part-dots, .rail, .rail-name,
   .sheet, .review-back, .review-side, .hold::before, .ask, .say { transition: none; }
   .details, .ticket, .ticket.waiting, .gift-card, .film::after, .hold.holding, .hold.holding::before { animation: none; }
   .crt::before, .power { display: none; }

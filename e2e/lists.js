@@ -57,7 +57,8 @@ const tourCount = async (p) => {
 };
 const says = (p, text) => p.waitForFunction((t) => document.getElementById('say-live').textContent.includes(t), text, { timeout: 20000 })
   .then(() => true, () => false);
-const label = (p, text) => p.waitForFunction((t) => document.getElementById('rail-name').textContent.includes(t), text, { timeout: 15000 })
+// The strip's name plate, or his news bubble (v0.12).
+const label = (p, text) => p.waitForFunction((t) => ['rail-name', 'tip'].some((id) => document.getElementById(id).textContent.includes(t)), text, { timeout: 15000 })
   .then(() => true, () => false);
 const lock = (p) => p.evaluate(() => tee.picker.rows[tee.picker.part].pick());
 const onPart = (p, part) => p.waitForFunction((x) => tee.picker.part === x, part, { timeout: 10000 });
@@ -121,7 +122,7 @@ const go = (p, part, i) => p.evaluate(([x, n]) => tee.picker.rows[x].go(n), [par
     check('upper left empty', await p.evaluate(() => tee.prints.front.slots.upper), null);
     await p.waitForTimeout(800);
     await go(p, 'upper', 2);
-    check('both parts of Keep Trashin\': a full set', await label(p, "Full set · Keep Trashin'"), true);
+    check('both parts of Keep Trashin\': a full set', await label(p, "Full set! Keep Trashin'"), true);
     await go(p, 'upper', 0);
     await p.waitForFunction(() => tee.prints.front.slots.upper === null);
     await p.waitForTimeout(800);

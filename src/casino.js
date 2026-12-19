@@ -21,7 +21,7 @@ const R = { left: -3.4, right: 3.4, back: -2.2, front: 9, ceiling: 3.0 };
 // Lobby (0) and order review (1): in the review the white key comes up and
 // the colours step back, so the print reads true.
 const LEVELS = {
-  key: [1.5, 2.9],
+  key: [4.4, 2.9],       // bright on him in the lobby too, so the tee's colour shows
   rimR: [2.4, 1.3],
   rimG: [2.2, 1.2],
   pool: [7, 4],

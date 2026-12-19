@@ -104,4 +104,4 @@ export function createVoice(el, live, { onType, clearTop = () => MARGIN }) {
   };
 }
 
-const MOODS = ['cool', 'hyped', 'amused', 'unsure'];
+const MOODS = ['cool', 'hyped', 'amused', 'unsure', 'news'];   // news: main.js's tell()

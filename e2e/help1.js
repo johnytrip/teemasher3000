@@ -1,4 +1,5 @@
-// Step 12c/12d: the Tutorial button restarts the tour; no AI lines; no Plain scene.
+// Step 12c/12d: the Tutorial button; no AI lines; no Plain scene. (Since
+// v0.12 the button opens and closes the tour, resuming: e2e/look12.js.)
 const { chromium, devices } = require('playwright');
 const S = __dirname;
 const ARGS = ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
@@ -36,7 +37,7 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
     const s1 = await state(p);
     ok(s1.active && s1.on && s1.step === 'spin' && s1.count === 'Step 1 of 5' && s1.sayOn && /Spin me/.test(s1.say), `${name}: tap → step 1 ${JSON.stringify({ step: s1.step, count: s1.count, say: s1.say })}`);
     await p.screenshot({ path: `${S}/help_${name.replace(/ /g, '')}_1.png` });
-    // Do two steps, then tap again: back to step 1.
+    // Do two steps, then tap again: closed; once more: back on step 3.
     await p.evaluate(() => { tee.tour.did('spin'); });
     await p.waitForTimeout(1700);
     await p.evaluate(() => { tee.tour.did('colour'); });
@@ -46,8 +47,12 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
     if (opts.hasTouch) await p.tap('#help'); else await p.click('#help');
     await p.waitForTimeout(1200);
     const s3 = await state(p);
-    ok(s3.step === 'spin' && s3.count === 'Step 1 of 5' && /Spin me/.test(s3.say), `${name}: tap mid-tour → step 1 again (${s3.step}, ${s3.say})`);
-    // Skip, then the button brings it back.
+    ok(!s3.active && !s3.sayOn, `${name}: tap mid-tour → closed`);
+    if (opts.hasTouch) await p.tap('#help'); else await p.click('#help');
+    await p.waitForTimeout(1200);
+    const s3b = await state(p);
+    ok(s3b.active && s3b.step === 'piece' && s3b.count === 'Step 3 of 5', `${name}: tap again → step 3 again (${s3b.step})`);
+    // Skip, then the button brings it back where it was.
     if (opts.hasTouch) await p.tap('.tour-skip'); else await p.click('.tour-skip');
     await p.waitForTimeout(800);
     const s4 = await state(p);
@@ -55,7 +60,7 @@ const ok = (c, m) => console.log(c ? 'ok  ' : 'FAIL', m);
     if (opts.hasTouch) await p.tap('#help'); else await p.click('#help');
     await p.waitForTimeout(1200);
     const s5 = await state(p);
-    ok(s5.active && s5.step === 'spin', `${name}: after skip, tap → step 1`);
+    ok(s5.active && s5.step === 'piece', `${name}: after skip, tap → step 3`);
     // Hidden while peeking.
     // (Wait for the fade to end, not a fixed time: with software GL a frame
     // takes up to half a second here, so the 0.3 s fade can take a second.)

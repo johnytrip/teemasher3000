@@ -20,7 +20,7 @@ import {
 
 // Light levels for the lobby (0) and the order review (1).
 const LEVELS = {
-  key: [1.5, 2.9],       // a streetlight behind the camera, sodium-warm (white in the review)
+  key: [4.4, 2.9],       // (bright, so the tee's colour shows) a streetlight behind the camera, sodium-warm (white in the review)
   sodium: [6.5, 3],      // the streetlight on the sidewalk: the tents, and a rim on him
   fire: [3.2, 1.4],      // the drum
   cool: [1.5, 0.8],      // the night, behind left

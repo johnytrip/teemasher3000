@@ -24,7 +24,13 @@ const URL = process.argv[2] || 'http://localhost:4173/';
   };
   const notch = async (dy, n = 1, gap = 300) => { for (let i = 0; i < n; i++) { await p.mouse.wheel(0, dy); await p.waitForTimeout(gap); } await p.waitForTimeout(700); };
   await p.mouse.move(box[0], box[1]);
-  const check = async (label, want) => { const s = await st(); console.log(s[0] === want ? 'ok  ' : 'FAIL', label, s); };
+  // (Waits for the strip to come to rest: with software GL its animation
+  // can outlast a fixed wait.)
+  const check = async (label, want) => {
+    await p.waitForFunction(() => { const r = tee.picker.rows[tee.picker.part]; return !r.el.style.scrollSnapType && Math.abs(r.el.scrollLeft - r.index * 96) < 2; }, null, { timeout: 5000 }).catch(() => {});
+    const s = await st();
+    console.log(s[0] === want ? 'ok  ' : 'FAIL', label, s);
+  };
   await check('start', 1);
   await pad(-6, 0, 10); await check('trackpad left 10x6px → 0', 0);
   await pad(5, 1, 12); await check('trackpad right 12x5px, a little vertical → 1', 1);

@@ -53,7 +53,26 @@ decision, numbered, and the steps).
   view. **Before calling a task done:** run the main flow by keyboard only and on a
   phone-sized screen, and say which rules couldn't be verified.
 
-## 3. Where it stands: v0.11.1 is live
+## 3. Where it stands: v0.12 is live
+
+**v0.12, the owner's to-do list (step 20, decisions 96 to 101):** he stands more in the
+middle (`stage.js`, `FRAME`), and on a short screen his feet stay above the strip; a much
+brighter front light on him in every scene, so the tee's colour shows (black, olive and
+cream now read apart); the chips are 1.25× bigger (75 px, a 25-kit-pixel slot) and the
+strip sits 39 px above the bottom edge; the part marks sit beside him, at the left,
+halfway down. His news (a gift, credits, a paid order, a full set, "Pick at least one
+piece first.", "Tap the print to review your order.") is said in a speech bubble of its
+own (`tell()` in `main.js`, a second `voice.js`): a magenta frame and a pixel "!", so it
+doesn't pass for the tour, whose bubble steps aside meanwhile. A full set sets off pixel
+fireworks round the print (`fireworks.js`, the kit's `burst-*` sheets). **?** opens and
+closes the tour, resuming at the step it was left on (also after Skip or a reload;
+`tm.tour.at`); after the last step it starts from step 1. Tab to a chip and Enter picks
+that chip. The page can't be zoomed (pinches stopped, no double-tap zoom); a page zoomed
+anyway can still pinch back out. The review's Front/Back plate has a pixel rotate symbol;
+the Chart button stays dark. Step 18's arrows are gone (the owner didn't find them
+useful): double-tap and F still turn him, but nothing on screen says so (PLAN, step 20).
+The portrait-to-landscape "stretch" couldn't be seen here (Chromium and WebKit, the
+picture keeps its shape): it waits on the owner's iPhone. The stills were made again.
 
 **v0.11.1, step 19's checks on this Mac (decisions 93 to 95):** every action answered in
 40 to 72 ms; the shop's screens and the upload page were checked against the owner's
@@ -302,7 +321,9 @@ Parked, not dropped: step 9, the game layer (daily theme, XP and unlocks, vote b
 - `src/stage.js`, `src/lens.js`: renderer, camera framing (`focusOn`), scenes, the
   frame-rate guard (steps down on slow phones; body class `lite`).
 - `src/room.js`, `src/casino.js`, `src/tents.js`, `src/scene-kit.js`: the three scenes.
-- `src/tour.js`, `src/voice.js`: the first-visit tour and its speech bubble.
+- `src/tour.js`, `src/voice.js`: the first-visit tour and its speech bubble (a second
+  bubble, `#tip`, says his news: `tell()` in `main.js`).
+- `src/fireworks.js`: a full set's pixel bursts round the print.
 - `src/sound.js`, `src/look.js`, `src/props.js`: sounds, the Scene button, cigarette and suitcase.
 
 ## 7. Checking changes

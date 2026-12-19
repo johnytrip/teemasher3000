@@ -15,8 +15,10 @@ const BUILD = {
 };
 
 // Where the character sits on screen, as fractions of the height from the
-// top. The bottom ~30 % stays free for the thumb-zone controls of step 2.
-const FRAME = { head: 0.08, feet: 0.70 };
+// top: about the middle, between the top buttons and the strip. On a short
+// screen (a phone on its side) his feet stay above the strip instead
+// (setBottomFree: the pixels the strip takes).
+const FRAME = { head: 0.12, feet: 0.72 };
 
 export function createStage(host) {
   // No multisampling on the screen itself: every frame is drawn through the
@@ -97,6 +99,7 @@ export function createStage(host) {
   let height = 1.8;
   let sizeW = 0, sizeH = 0;
   let onResize = null;
+  let bottomFree = () => 0;     // px at the bottom the strip takes (main.js)
   // Fits the drawing buffer and the camera to the stage's size. Phones report
   // the new size late on rotation (the resize event can fire before layout),
   // so a stale size would stretch the picture: the size is measured, and
@@ -112,14 +115,15 @@ export function createStage(host) {
     camera.aspect = w / h;
 
     // Distance so the character's height spans head→feet of the screen.
-    const span = FRAME.feet - FRAME.head;
+    const feet = Math.max(FRAME.head + 0.45, Math.min(FRAME.feet, 1 - bottomFree() / h));
+    const span = feet - FRAME.head;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     let dist = height / (span * 2 * tan);
     // On narrow-and-tall or very wide screens keep the shoulders in view too.
     const minWidth = 1.1;                       // metres that must fit across
     dist = Math.max(dist, minWidth / (2 * tan * camera.aspect));
     const visible = 2 * dist * tan;
-    const mid = (FRAME.head + FRAME.feet) / 2;
+    const mid = (FRAME.head + feet) / 2;
     const lookY = height / 2 - (0.5 - mid) * visible;
 
     lobby.pos.set(0, lookY + 0.22, dist);
@@ -301,6 +305,7 @@ export function createStage(host) {
   return {
     renderer, scene, camera,
     setCharacterHeight(h) { height = h; frame(); },
+    setBottomFree(fn) { bottomFree = fn; frame(); },
     // { bg: 'room' | 'casino' | 'tents' } (see look.js)
     setLook,
     // Called after the stage changed size (the review reframes then).
