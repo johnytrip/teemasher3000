@@ -44,7 +44,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | UI review | The game checked against the owner's UI rules (`docs/HANDOFF.md`, section 2) and every failure fixed: contrast on the pink buttons and chip prices, 44 px targets, hover states, panels that hold keyboard focus, Escape, focus back on the strip, the CRT's lines under the controls, a one-tap Turn, spacing and type as tokens | ✅ v0.10.3 |
 | 18. Design changes | While it loads, a still picture of him in the scene the phone last used, and the live 3D view fades in over the same picture; an arrow at each edge, halfway down, turns him that way to the other side (in place of the Turn plate) | ✅ v0.11 |
 | 19. Checks still to do | Checked on this Mac (v0.11.1): every action within 100 ms, a first visit over slow mobile data (the still now downloads first), the test shop's screens (a 44 px terms link, messages that say what to do next), the upload page (44 px controls, focus rings, the game's tokens); and a tap twice orders, for a screen reader or a hand that can't hold. Still to do with the owner: the iPhone run with VoiceOver, the real Safari | ✅ v0.11.1 (part) |
-| 20. The owner's to-do list | He stands more in the middle, a brighter light on him (the tee's colours show); chips 1.25× bigger and the strip higher; the part marks beside him; his news (gifts, credits, a full set, a paid order) in his own speech bubble, magenta with a "!"; pixel fireworks round the print on a full set; ? opens and closes the tour where it was left; Enter on any chip picks it; no page zoom; Front/Back has a rotate symbol; a darker Chart button; the arrows from step 18 are gone | ✅ v0.12 |
+| 20. The owner's to-do list | He stands more in the middle, a brighter light on him (the tee's colours show); chips 1.25× bigger and the strip higher; the part marks beside him; his news (gifts, credits, a full set, a paid order) in his own speech bubble, magenta with a "!"; pixel fireworks round the print on a full set; ? opens and closes the tour where it was left; Enter on any chip picks it; no page zoom; Front/Back has a rotate symbol; a darker Chart button; the arrows from step 18 are gone; the tour's bar under his feet (v0.12.1) | ✅ v0.12.1 |
 | 9. More game layer | Daily theme, unlocks, vote battles | |
 | 10. Character props | Cigarette in his right hand; old light-brown leather suitcase with the gonzo logo | ✅ v0.7.5 |
 | 11. Juice and CRT finish | Old CRT screen look ✅ v0.7.6; casino sounds with a Sound switch ✅ v0.8.3; emotes next | part |
@@ -94,7 +94,7 @@ Open the `Network:` address it prints on your phone.
 
 On the first visit he talks you through it, a step at a time, in his speech bubble: spin him, change the tee's colour, try another piece,
 switch part, lock a piece in. Each step waits until you have done it, and something done early
-counts. A bar above the label shows the step, with **Skip**. His news (a gift, credits, a paid order, a full set,
+counts. A bar just above the strip shows the step, with **Skip** (the label goes above it meanwhile). His news (a gift, credits, a paid order, a full set,
 "Tap the print to review your order") comes in a bubble of its own: a magenta frame with a "!" on its corner, so
 it doesn't pass for the tour, whose bubble steps aside meanwhile. It steps aside while "Add a back?",
 the close look or the review is up. It shows by itself once per device; the **?** button (top right) or `?tour` in the address shows it again. In the pretend order, credits, gifts sent and gift codes used

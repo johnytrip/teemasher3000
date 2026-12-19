@@ -53,7 +53,10 @@ decision, numbered, and the steps).
   view. **Before calling a task done:** run the main flow by keyboard only and on a
   phone-sized screen, and say which rules couldn't be verified.
 
-## 3. Where it stands: v0.12 is live
+## 3. Where it stands: v0.12.1 is live
+
+**v0.12.1:** the tour's bar sits just above the strip, under his feet (on an iPhone with
+Safari's bars it was over his legs); the name plate goes above it while the tour is on.
 
 **v0.12, the owner's to-do list (step 20, decisions 96 to 101):** he stands more in the
 middle (`stage.js`, `FRAME`), and on a short screen his feet stay above the strip; a much

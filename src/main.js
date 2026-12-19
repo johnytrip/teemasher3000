@@ -624,8 +624,9 @@ const review = createReview($('review'), {
 });
 // A rotated phone: frame the print again.
 stage.onResize = () => { review.reframe(); framePeek(); };
-// His feet stay above the strip (on a phone on its side).
-stage.setBottomFree(() => innerHeight - rails.offsetTop);   // offsetTop: without its slide in or out
+// His feet stay above the strip and the band over it (the name plate, the
+// tour's bar): on a phone with Safari's bars, or on its side.
+stage.setBottomFree(() => innerHeight - rails.offsetTop + 50);   // offsetTop: without its slide in or out
 function switchReviewSide() {
   reviewSide = other(reviewSide);
   tick(6);

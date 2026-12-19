@@ -252,7 +252,7 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
 .tour {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--rail-bottom) + var(--rail-h) + 60px);
+  bottom: calc(var(--rail-bottom) + var(--rail-h) + 4px);   /* just above the strip, under his feet */
   translate: -50% 6px;
   display: flex;
   align-items: center;
@@ -293,10 +293,13 @@ body.reviewing .sound-button, body.asking .sound-button, body.peeking .sound-but
 @media (max-width: 359px) {
   .tour[data-step="spin"] .hint-track { display: none; }
 }
+/* While it's up, the strip's name plate goes above it. */
+body:has(.tour.on):not(.reviewing, .peeking) .rail-name { bottom: calc(var(--rail-bottom) + var(--rail-h) + 60px); }
 /* A phone on its side: the bar goes up between the Sound and Scene
    buttons, clear of him. */
 @media (orientation: landscape) and (max-height: 520px) {
   .tour { top: calc(env(safe-area-inset-top, 0px) + 21px); bottom: auto; }
+  body:has(.tour.on):not(.reviewing, .peeking) .rail-name { bottom: calc(var(--rail-bottom) + var(--rail-h) + 4px); }
 }
 /* ... and on a small one, no room there for the knob as well. */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 660px) {
