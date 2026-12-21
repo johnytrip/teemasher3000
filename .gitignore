@@ -13,3 +13,6 @@ assets-src/character/reference/
 
 # the still images' captures (scripts/stills/capture.mjs); the page uses public/stills/
 scripts/stills/png/
+
+# The UI export (README, "Exporting the UI")
+/ui-export/

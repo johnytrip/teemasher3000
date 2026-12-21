@@ -478,6 +478,30 @@ pieces to `src/ui/`, at 3x, and `src/ui/kit.css`, which names every piece and co
 CSS variable (`--ui-chip`, `--k-ink` …) in one `:root` block. One kit pixel is 3 CSS pixels
 on the page; panels are 9-slice border-images, with the slice sizes in `src/style.css`.
 
+### Exporting the UI
+
+To remix the look in an image editor (the owner uses Pixelmator Pro), every piece of
+the UI can be exported as transparent PNGs, sorted into folders, at iPhone size (a
+screen is 1170 x 2532). Build the game and serve it, then run both scripts:
+
+```bash
+npm run build && npx vite preview --port 4180
+```
+
+```bash
+NODE_PATH=$PWD/e2e/node_modules node scripts/ui-export/capture.cjs http://localhost:4180/ ui-export
+```
+
+```bash
+python3 scripts/ui-export/kit.py ui-export
+```
+
+`capture.cjs` (Playwright, from `e2e/node_modules`) opens each screen and saves it as
+seen, its controls alone, each control on its own, the overlays and the three scenes
+(empty and with him). `kit.py` adds the kit's pieces from `src/ui/`, the loading stills,
+the folder guide (`scripts/ui-export/README.txt`) and an empty `07-my-mockups` folder.
+A few minutes with software graphics. `ui-export/` is not kept in git.
+
 ## The scenes (background)
 
 Each scene is built in its own file from simple shapes and seeded canvas textures, with
