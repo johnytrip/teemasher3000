@@ -175,6 +175,19 @@ asked about the matters of style first.
 | 100 | The ? button | **Open and close, resuming:** a tap opens the tour where it was left, another closes it; after the last step it starts again from step 1. |
 | 101 | Zooming the page (got stuck zoomed in) | Decided in the build: **no page zoom**, as in an app. Pinches are stopped and double-tap zoom is off; if the page is zoomed anyway, pinching works until it's back to normal. The phone's own zoom and text-size settings still work. |
 
+## 0k. Shop review (21 December 2026)
+
+The owner got stuck on the shop's set-up and asked to step back and review the shop's
+decisions first. They were summed up in plain words and asked in five questions.
+
+| # | Question | Decision |
+|---|---|---|
+| 102 | What made the set-up hard | **Too many rules, and not sure it's ready.** Not the business side, nor Stripe and Cloudflare. |
+| 103 | How big the first shop is | **Everything as built:** the back, the whole world, credits and gifts from the first sale. |
+| 104 | The seller | **The owner's registered business**, as decision 80 has it. |
+| 105 | The rules | **Kept, and explained better:** every rule stays (decisions 19 to 21, 29, 33 to 35, 84, 85), and the game gets a short "How credits and gifts work" card. Step 21. |
+| 106 | Ready to sell when | **The clearer strip is done:** step 13 comes before the shop's set-up. Then step 21, then the set-up and a test payment, then going live. |
+
 ## 0b. Pricing and the game loop
 
 The money rules and the gestures are one system: every gesture that changes the shirt also changes the price, and every purchase feeds the next visit.
@@ -540,6 +553,7 @@ The top area is for viewing only.
     - *Smaller:* the review's Front/Back plate shows a pixel rotate symbol, not an arrow; the open Chart button stays dark (only a picked size is lit). The stills were made again (he moved).
     - *v0.12.1:* on the live site, at an iPhone's height with Safari's bars (664 px), the tour's bar sat over his legs: the strip, the name plate and the bar together took the bottom 40 %. The bar now sits just above the strip, under his feet (the name plate goes above it while the tour is on), and he keeps clear of that band (`setBottomFree`: the strip plus 50 px), so on such a phone he spans 0.12 to about 0.69 of the height.
     - Checked: `npm test`, `e2e/look12.js` (new: the layout, Enter, fireworks, the news bubble, the ? button, no zoom, sideways and 320 px), `e2e/still.js` (without the arrows), the older checks (help1 and lists follow the new behaviour), the shop's checks in both engines, the keyboard-only flow, 320 px, 200% zoom and contrast.
+21. **How credits and gifts work** (decision 105). A short card in the game that explains the shop's rules in plain words: each order earns a credit (one free piece), a full set earns one more, up to two used on an order with one piece always paid; a credit given to a friend as a code or a link, good for 30 days and back to the giver if it isn't used. Where it opens (for example from the review and from the card after paying) and its words to be shown to the owner first. Comes after step 13 and before the shop's set-up (decision 106).
 
 ## 3b. Free tools for the new Dr Gonzo (step 14)
 

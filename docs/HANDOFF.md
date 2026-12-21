@@ -271,9 +271,10 @@ Step 12, the fix pass from the review interview (PLAN decisions 60–69), is don
     unisex; a VAT-exempt business; 14-day returns; the server on Cloudflare, not Google
     (82). *Done: 16a payment and 16b orders to the owner in v0.9.3, their server moved to
     Cloudflare in v0.9.4, against a pretend Stripe; 16c codes without an account in
-    v0.10.1; 16d's terms page in v0.10.2.* Next: the owner's set-up and a test payment
-    (section 4, item 5), then going live: the live key, and `SHOP_OPEN = true`. Still to get from the owner: whether the buyer pays the postage for a return
-    (proposed: yes).
+    v0.10.1; 16d's terms page in v0.10.2.* After the shop review (21 December 2026,
+    PLAN section 0k): first step 13, then step 21 (a "How credits and gifts work" card),
+    then the owner's set-up and a test payment (section 4, item 5), then going live: the
+    live key, and `SHOP_OPEN = true`. Every shop rule stays as built (decisions 102 to 106). (Return postage: the buyer pays, decision 87.)
 17. **Design upload** (70, 71, 75). *Done: 17a (designs from a list) in v0.9.1, 17b (the
     upload page, storage in the GitHub repository) in v0.9.2.* The user chose step 16 next
     (14 December 2026); then 13. On 15 December 2026 the user said to carry on with 16a
