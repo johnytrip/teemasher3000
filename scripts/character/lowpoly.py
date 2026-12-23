@@ -464,12 +464,12 @@ bm.to_mesh(knees.data)
 bm.free()
 
 restore = []
-skin_emission = []
-for name in {n for ns in SOURCES.values() for n in ns}:
+sources = sorted({n for ns in SOURCES.values() for n in ns})    # one order, so every build comes out the same
+for name in sources:
     src = bpy.data.objects[name]
     src.hide_render = False                 # (some are kept hidden for this only)
     src.hide_set(False)
-for name in {n for ns in SOURCES.values() for n in ns}:
+for name in sources:
     for mat in bpy.data.objects[name].data.materials:
         if not mat or any(mat == m for m, _ in restore):
             continue
@@ -525,8 +525,6 @@ for name in {n for ns in SOURCES.values() for n in ns}:
         nt.links.new(colour, em.inputs['Color'])
         nt.links.new(em.outputs[0], outn.inputs['Surface'])
         restore.append((mat, (old, added)))
-        if name == 'Gonzo':
-            skin_emission.append(em)
         # The masks' ambient occlusion: only the part itself, so the
         # low-poly copies sitting on top don't darken it.
         for n in nt.nodes:
@@ -557,30 +555,50 @@ for i, part in enumerate(atlas_parts + ['Tee']):
     srcs = [bpy.data.objects[n] for n in SOURCES[part]]
     select_only(srcs + [o], o)
     reach = 0.075 if part == 'Shorts' else 0.045       # through the rips to the skin
-    # The skin seen through the rips is in the shorts' shade.
-    for em in skin_emission:
-        em.inputs['Strength'].default_value = 0.5 if part == 'Shorts' else 1.0
     bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=0.02, max_ray_distance=reach,
                         margin=3, margin_type='EXTEND', target='IMAGE_TEXTURES',
                         use_clear=(part == atlas_parts[0] or part == 'Tee'))
     print('BAKED', part)
 
 
+# The shadow on the insides of the legs: from this height up as dark as it
+# gets (LEG_SHADE of the colour), from this height down gone.
+LEG_DARK, LEG_LIT, LEG_SHADE = 0.84, 0.72, 0.6
+
+
+def inner_leg(poly, cx):
+    """Is it a face on the inside of a leg of the shorts, high up, looking
+    across the gap between the legs?"""
+    c, n = poly.center, poly.normal
+    return (abs(n.x) > 0.55 and abs(n.y) < 0.75 and n.z < 0.1
+            and 0.66 <= c.z <= 0.87 and abs(c.x - cx) <= 0.06)
+
+
+def smooth(v, lo, hi):
+    t = np.clip((v - lo) / (hi - lo), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
 def shade_crotch(o, img):
-    """The shorts' faces between the legs that face down, darker in the
-    texture: they are in his own shadow (the room's pink floor light would
-    make a bright patch of them)."""
+    """The shorts between the legs, darker in the texture: they are in his
+    own shadow (the room's pink floor light would make a bright patch of
+    them). The faces that look down are dark all over. The insides of the
+    legs, which show when he turns, are dark only at the top; it fades down
+    the leg and towards the front and back. Dark all over, they read as a
+    black strip."""
     W, H = img.size
     px = np.array(img.pixels[:], dtype=np.float32).reshape(H, W, 4)
     cx = rig.data.bones['neck_01'].head_local.x
     uv = o.data.uv_layers.active.data
     gx, gy = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
-    dark = np.zeros((H, W), bool)
+    shade = np.ones((H, W), np.float32)
     lit = np.zeros((H, W), bool)
 
-    def fill(mask, poly, margin):
-        """Marks the texels under a face, and `margin` px round it."""
+    def texels(poly, margin):
+        """The texels under a face and `margin` px round it, triangle by
+        triangle: a window, which texels in it, and their height on him."""
         pts = [uv[i].uv * Vector((W, H)) for i in poly.loop_indices]
+        zs = [o.data.vertices[v].co.z for v in poly.vertices]
         for k in range(1, len(pts) - 1):
             a, b, d = pts[0], pts[k], pts[k + 1]
             x0, x1 = int(max(0, min(a.x, b.x, d.x) - 3)), int(min(W, max(a.x, b.x, d.x) + 4))
@@ -591,21 +609,31 @@ def shade_crotch(o, img):
                 continue
             l1 = ((b.y - d.y) * (X - d.x) + (d.x - b.x) * (Y - d.y)) / den
             l2 = ((d.y - a.y) * (X - d.x) + (a.x - d.x) * (Y - d.y)) / den
+            l3 = 1 - l1 - l2
             pad = margin / max(1.0, math.sqrt(abs(den)))
-            mask[y0:y1, x0:x1] |= (l1 >= -pad) & (l2 >= -pad) & (1 - l1 - l2 >= -pad)
+            yield (np.s_[y0:y1, x0:x1], (l1 >= -pad) & (l2 >= -pad) & (l3 >= -pad),
+                   l1 * zs[0] + l2 * zs[k] + l3 * zs[k + 1])
 
-    shaded = 0
+    under = inside = 0
     for poly in o.data.polygons:
         c, n = poly.center, poly.normal
-        down = n.z <= -0.3 and c.z >= 0.74 and abs(c.x - cx) <= 0.09
-        if down and n.y <= 0.6:             # not his seat: that is seen from behind (hang_seat)
-            fill(dark, poly, 3.0)           # with about the bake's 3 px margin
-            shaded += 1
-        else:
-            fill(lit, poly, 0.0)            # the faces next to them keep every texel of theirs
-    px[dark & ~lit, :3] *= 0.4
+        inner = inner_leg(poly, cx)
+        down = n.z <= -0.3 and n.y <= 0.6 and c.z >= 0.74 and abs(c.x - cx) <= 0.09
+        if not inner and not down:          # the faces next to them keep every texel of
+            for at, hit, z in texels(poly, 0.0):    # theirs (his seat too: see hang_cloth)
+                lit[at] |= hit
+            continue
+        for at, hit, z in texels(poly, 3.0):        # with about the bake's 3 px margin
+            if inner:
+                f = 1 - (1 - LEG_SHADE) * smooth(z, LEG_LIT, LEG_DARK) * (1 - smooth(abs(n.y), 0.3, 0.75))
+            else:
+                f = np.full(z.shape, 0.4)
+            shade[at] = np.where(hit, np.minimum(shade[at], f), shade[at])
+        under, inside = under + (not inner), inside + inner
+    shade[lit] = 1
+    px[:, :, :3] *= shade[:, :, None]
     img.pixels[:] = px.ravel()
-    print('CROTCH SHADED', shaded, 'faces')
+    print('CROTCH SHADED', under, 'faces under,', inside, 'inside the legs')
 
 
 shade_crotch(lows['Shorts'], atlas)
@@ -640,21 +668,22 @@ def textured(name, img):
     return m
 
 
-def hang_seat(o):
-    """His seat, under the tee, tilts towards the floor, so from behind it
-    would catch only the dim floor light and read as a dark patch. Those
-    facets take the light as if the cloth hung nearly straight; the shape
-    stays as it is."""
+def hang_cloth(o):
+    """His seat, under the tee, and the insides of his legs tilt towards the
+    floor, so from behind they would catch only the dim floor light and read
+    as dark patches. Those facets take the light as if the cloth hung
+    straight, like the legs below them; the shape stays as it is."""
+    cx = rig.data.bones['neck_01'].head_local.x
     normals = [Vector() for _ in o.data.loops]          # a zero keeps the facet's own
     hung = 0
     for p in o.data.polygons:
-        if p.normal.y > 0.6 and p.normal.z < -0.15:
-            n = Vector((p.normal.x, p.normal.y, p.normal.z * 0.25)).normalized()
+        if p.normal.z < -0.15 and (p.normal.y > 0.6 or inner_leg(p, cx)):
+            n = Vector((p.normal.x, p.normal.y, 0)).normalized()
             for i in p.loop_indices:
                 normals[i] = n
             hung += 1
     o.data.normals_split_custom_set(normals)
-    print('SEAT', hung, 'facets')
+    print('HUNG', hung, 'facets')
 
 
 gonzo_mat = textured('Gonzo low', atlas)
@@ -664,7 +693,7 @@ for part, o in lows.items():
     o.data.materials.append(tee_mat if part == 'Tee' else gonzo_mat)
     for p in o.data.polygons:
         p.use_smooth = False                # flat facets
-hang_seat(lows['Shorts'])
+hang_cloth(lows['Shorts'])
 select_only([lows[p] for p in atlas_parts], lows['Body'])
 bpy.ops.object.join()
 gonzo = view_layer.objects.active

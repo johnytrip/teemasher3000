@@ -53,12 +53,16 @@ decision, numbered, and the steps).
   view. **Before calling a task done:** run the main flow by keyboard only and on a
   phone-sized screen, and say which rules couldn't be verified.
 
-## 3. Where it stands: v0.12.2 is live
+## 3. Where it stands: v0.12.3 is live
 
-**v0.12.2:** the black patch on the back of his shorts is gone. The darkening meant for the
-crotch had also covered the seat (a slip from v0.10), and the seat, tilted to the floor,
-caught only the scene's dim floor light; it is now lit as if the cloth hung straight
-(`hang_seat` in `scripts/character/lowpoly.py`). His shape is the same.
+**v0.12.2 and v0.12.3:** the black patch on the back of his shorts is gone, and so is the
+black strip on the inside of his left leg that showed when he was half-turned. The darkening
+meant for the crotch had also covered the seat and the insides of the legs (a slip from
+v0.10); it now fades down the leg. The seat and the insides of the legs tilt to the floor and
+caught only the scene's dim floor light; they are lit as if the cloth hung straight
+(`hang_cloth` in `scripts/character/lowpoly.py`). His shape is the same. The build now gives
+the same result every time (the skin in the rips used to come out bright or brown by chance).
+After any change to him, look at him half-turned too, not only from the front and back.
 
 **v0.12.1:** the tour's bar sits just above the strip, under his feet (on an iPhone with
 Safari's bars it was over his legs); the name plate goes above it while the tour is on.
