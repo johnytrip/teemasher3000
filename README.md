@@ -33,7 +33,7 @@ are in [docs/PLAN.md](docs/PLAN.md).
 | Review | A questionnaire through the whole project; what it decided and what comes next (steps 12 to 17) is in docs/PLAN.md, sections 0c and 3b | ✅ |
 | 12. Fix pass | The chip strip scrolls sideways in Safari on a Mac; zoomed in, the whole torso shows; a Tutorial button (?) starts the tour again; the plain background and his AI comments are gone | ✅ v0.9 |
 | 13. A clearer strip | Bigger pieces, part switching and locking in that show themselves (designed with a short questionnaire first) | |
-| 14. The new Dr Gonzo | Dr Gonzo remade after the owner's own turnaround sketch, low-poly like a late-90s game: an easy stance with his weight on one leg, a boxy washed-out tee with stains (its own mesh, so the print and the colours sit on it cleanly), ripped denim shorts, slouchy socks, black skate shoes; he breathes and looks about; a seventh of the old download | ✅ v0.10 |
+| 14. The new Dr Gonzo | Dr Gonzo remade after the owner's own turnaround sketch, low-poly like a late-90s game: an easy stance with his weight on one leg, a boxy washed-out tee with stains (its own mesh, so the print and the colours sit on it cleanly), ripped denim shorts, slouchy socks, black skate shoes; he breathes and looks about; a seventh of the old download; no more black patch on the back of his shorts (v0.12.2) | ✅ v0.10 |
 | 15. Share my design | An image of the tee to save or share, and a link to the same design | |
 | 16a. Payment | Pick a size (S to XL, with a size chart); hold to pay opens Stripe's payment page for exactly that tee (the address and card go there) and comes back to the order, numbered. For now only on a device that opened the site with `?shop=test`, in Stripe's test mode; everyone else keeps the pretend order. Set up once: "The shop's server" below | ✅ v0.9.3 |
 | 16b. Orders to the owner | Each paid order gets its number (TM-0001 on) from the shop's server, a small program on the owner's Cloudflare account, which writes it on the payment in Stripe with what to print: the owner reads the orders in Stripe's dashboard and iPhone app, and Stripe emails them at each payment. One the page never reported (the buyer closed it) is found within 10 minutes. (In v0.9.3 the server was a Google Sheet's script) | ✅ v0.9.4 |
@@ -206,8 +206,9 @@ make them again.
   the dirty socks and soles.
 - `lowpoly.py`: the low-poly model. Each part is cut down to a few hundred triangles and its
   look is baked into one texture (the tee into its own), with the shading painted in, as old
-  games did. `retro` is the level the game uses (about 2,700 triangles); `lowpoly` is a finer
-  one (about 3,750).
+  games did. The seat of his shorts is lit as if the cloth hung straight (`hang_seat`): it
+  tilts to the floor, whose dim light left it black from behind. `retro` is the level the
+  game uses (about 2,700 triangles); `lowpoly` is a finer one (about 3,750).
 - `props_preview.py`, `turnaround.py`, `preview.py`, `compare.py`: the case and the cigarette
   for renders, and renders to check him against the owner's sketch (kept on the owner's
   computer, `assets-src/character/reference/`, not in git).

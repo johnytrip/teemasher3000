@@ -24,7 +24,7 @@ for st in $stages; do
     props)   run $D/stage-paint.blend props_preview $D/stage-preview.blend ;;
     lowpoly) run $D/stage-paint.blend lowpoly $D/stage-lowpoly.blend ;;
     lowprops) run $D/stage-lowpoly.blend props_preview $D/stage-lowpoly-preview.blend ;;
-    retro)   rm -f $D/stage-retro.blend; "$B" -b $D/stage-paint.blend -P $S/lowpoly.py -- $D/stage-retro.blend low 2>&1 | grep -E "DONE|LOW |CROTCH|Error|Traceback|^  File" || true; test -f $D/stage-retro.blend ;;
+    retro)   rm -f $D/stage-retro.blend; "$B" -b $D/stage-paint.blend -P $S/lowpoly.py -- $D/stage-retro.blend low 2>&1 | grep -E "DONE|LOW |CROTCH|SEAT|Error|Traceback|^  File" || true; test -f $D/stage-retro.blend ;;
     retroprops) run $D/stage-retro.blend props_preview $D/stage-retro-preview.blend ;;
   esac
 done

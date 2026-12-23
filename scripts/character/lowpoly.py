@@ -572,16 +572,14 @@ def shade_crotch(o, img):
     make a bright patch of them)."""
     W, H = img.size
     px = np.array(img.pixels[:], dtype=np.float32).reshape(H, W, 4)
-    mask = np.zeros((H, W), bool)
     cx = rig.data.bones['neck_01'].head_local.x
     uv = o.data.uv_layers.active.data
     gx, gy = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
-    shaded = 0
-    for poly in o.data.polygons:
-        c = poly.center
-        if poly.normal.z > -0.3 or c.z < 0.74 or abs(c.x - cx) > 0.09:
-            continue
-        shaded += 1
+    dark = np.zeros((H, W), bool)
+    lit = np.zeros((H, W), bool)
+
+    def fill(mask, poly, margin):
+        """Marks the texels under a face, and `margin` px round it."""
         pts = [uv[i].uv * Vector((W, H)) for i in poly.loop_indices]
         for k in range(1, len(pts) - 1):
             a, b, d = pts[0], pts[k], pts[k + 1]
@@ -593,9 +591,19 @@ def shade_crotch(o, img):
                 continue
             l1 = ((b.y - d.y) * (X - d.x) + (d.x - b.x) * (Y - d.y)) / den
             l2 = ((d.y - a.y) * (X - d.x) + (a.x - d.x) * (Y - d.y)) / den
-            pad = 3.0 / max(1.0, math.sqrt(abs(den)))       # about the bake's 3 px margin
-            mask[y0:y1, x0:x1] |= (l1 > -pad) & (l2 > -pad) & (1 - l1 - l2 > -pad)
-    px[mask, :3] *= 0.4
+            pad = margin / max(1.0, math.sqrt(abs(den)))
+            mask[y0:y1, x0:x1] |= (l1 >= -pad) & (l2 >= -pad) & (1 - l1 - l2 >= -pad)
+
+    shaded = 0
+    for poly in o.data.polygons:
+        c, n = poly.center, poly.normal
+        down = n.z <= -0.3 and c.z >= 0.74 and abs(c.x - cx) <= 0.09
+        if down and n.y <= 0.6:             # not his seat: that is seen from behind (hang_seat)
+            fill(dark, poly, 3.0)           # with about the bake's 3 px margin
+            shaded += 1
+        else:
+            fill(lit, poly, 0.0)            # the faces next to them keep every texel of theirs
+    px[dark & ~lit, :3] *= 0.4
     img.pixels[:] = px.ravel()
     print('CROTCH SHADED', shaded, 'faces')
 
@@ -632,6 +640,23 @@ def textured(name, img):
     return m
 
 
+def hang_seat(o):
+    """His seat, under the tee, tilts towards the floor, so from behind it
+    would catch only the dim floor light and read as a dark patch. Those
+    facets take the light as if the cloth hung nearly straight; the shape
+    stays as it is."""
+    normals = [Vector() for _ in o.data.loops]          # a zero keeps the facet's own
+    hung = 0
+    for p in o.data.polygons:
+        if p.normal.y > 0.6 and p.normal.z < -0.15:
+            n = Vector((p.normal.x, p.normal.y, p.normal.z * 0.25)).normalized()
+            for i in p.loop_indices:
+                normals[i] = n
+            hung += 1
+    o.data.normals_split_custom_set(normals)
+    print('SEAT', hung, 'facets')
+
+
 gonzo_mat = textured('Gonzo low', atlas)
 tee_mat = textured('Tee low', tee_img)
 for part, o in lows.items():
@@ -639,6 +664,7 @@ for part, o in lows.items():
     o.data.materials.append(tee_mat if part == 'Tee' else gonzo_mat)
     for p in o.data.polygons:
         p.use_smooth = False                # flat facets
+hang_seat(lows['Shorts'])
 select_only([lows[p] for p in atlas_parts], lows['Body'])
 bpy.ops.object.join()
 gonzo = view_layer.objects.active

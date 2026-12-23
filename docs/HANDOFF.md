@@ -53,7 +53,12 @@ decision, numbered, and the steps).
   view. **Before calling a task done:** run the main flow by keyboard only and on a
   phone-sized screen, and say which rules couldn't be verified.
 
-## 3. Where it stands: v0.12.1 is live
+## 3. Where it stands: v0.12.2 is live
+
+**v0.12.2:** the black patch on the back of his shorts is gone. The darkening meant for the
+crotch had also covered the seat (a slip from v0.10), and the seat, tilted to the floor,
+caught only the scene's dim floor light; it is now lit as if the cloth hung straight
+(`hang_seat` in `scripts/character/lowpoly.py`). His shape is the same.
 
 **v0.12.1:** the tour's bar sits just above the strip, under his feet (on an iPhone with
 Safari's bars it was over his legs); the name plate goes above it while the tour is on.

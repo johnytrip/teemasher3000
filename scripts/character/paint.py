@@ -348,8 +348,9 @@ grime = d.add(d.mul(stains, 0.6), d.mul(low, d.step(d.noise(25, 4), 0.45, 0.6), 
 base = d.mix(base, DIRT, d.mul(grime, 0.7))
 base = d.mix(base, DIRT_DARK, d.mul(d.inv(d.ao(0.03)), 0.6))
 # The crotch between the legs, facing down, in its own shadow (the room's pink
-# floor light would make a bright patch of it).
-crotch = d.mul(d.step(d.nz, -0.1, -0.55), d.step(d.z, 0.72, 0.78), d.step(d.radial(CX, 0, 1, 0), 0.09, 0.05))
+# floor light would make a bright patch of it). Not his seat, seen from behind.
+crotch = d.mul(d.step(d.nz, -0.1, -0.55), d.step(d.z, 0.72, 0.78), d.step(d.radial(CX, 0, 1, 0), 0.09, 0.05),
+               d.step(d.ny, 0.6, 0.3))
 base = d.mix(base, (0.03, 0.035, 0.05), d.mul(crotch, 0.75))
 d.surface(base, 0.9)
 d.bump(d.add(d.mul(twill, 0.5), d.mul(d.noise(200, 3), 0.5)), 0.25, 0.0006)
