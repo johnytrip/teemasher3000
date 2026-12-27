@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 // Relative base so the build works on GitHub Pages under /<repo>/.
@@ -9,10 +10,11 @@ export default defineConfig({
     rollupOptions: {
       // The game, the shop's terms (step 16d), and the owner's upload page
       // (step 17b; not linked from the game).
+      // fileURLToPath, not .pathname: the folder's path may have a space in it.
       input: {
-        main: new URL('./index.html', import.meta.url).pathname,
-        terms: new URL('./terms.html', import.meta.url).pathname,
-        upload: new URL('./upload.html', import.meta.url).pathname,
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        terms: fileURLToPath(new URL('./terms.html', import.meta.url)),
+        upload: fileURLToPath(new URL('./upload.html', import.meta.url)),
       },
       output: {
         // three.js in a file of its own: it changes far less often than the

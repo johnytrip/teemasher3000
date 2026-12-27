@@ -325,7 +325,7 @@ test shop off on that device.
    receipt (in test mode Stripe doesn't send these by itself). Stripe's iPhone app can
    show each payment too.
 3. **The server:** in Terminal, go to this repository's `server` folder (for example
-   `cd ~/Developer/teemasher3000/server`) and run each of these:
+   `cd ~/"Claude Code"/teemasher3000/server`) and run each of these:
 
    ```bash
    npm install
