@@ -111,6 +111,16 @@ const BASE = process.argv[2] || 'http://localhost:4174/';
     check('paid, nothing to show: a word', await text(p2, '#tip'), 'Order TM-0002 is paid. Thank you! 2 credits for your next tee: kept on this phone.');
     check('…and the credits, kept', await p2.evaluate(() => tee.wallet.credits()), 2);
     check('…the review stays shut', await p2.evaluate(() => tee.review.isOpen), false);
+
+    // Someone else's payment link, while this device's own design waits at Stripe.
+    await p2.evaluate(() => localStorage.setItem('tm.pending', JSON.stringify({
+      front: { ...tee.prints.front.slots }, back: null, colour: 'black', size: 'M', region: 'eu', credits: tee.wallet.codes().slice(0, 1), gift: null, at: Date.now(), opened: 'cs_test_9999x',
+    })));
+    await p2.goto(`${BASE}?paid=${made.id}`);
+    await ready(p2);
+    await p2.waitForFunction(() => document.getElementById('tip').classList.contains('on'), null, { timeout: 20000 });
+    check('another payment\'s link: this design isn\'t shown as paid', await p2.evaluate(() => tee.review.isOpen), false);
+    check('…it keeps waiting, and its credit is still here', await p2.evaluate(() => [JSON.parse(localStorage.getItem('tm.pending')).opened, tee.wallet.credits()]), ['cs_test_9999x', 2]);
     await c2.close();
   }
 

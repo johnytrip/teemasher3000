@@ -7,7 +7,7 @@ import { quote } from '../src/pricing.js';
 import { readList } from '../src/catalog.js';
 import { makeCode, readCode } from '../src/codes.js';
 import {
-  formOf, checkOrder, sessionParams, handle, checkRecent, printLine, rowOf, status, sellerOf, OrderError, COLUMNS, PER_RUN,
+  formOf, checkOrder, sessionParams, handle, checkRecent, printLine, rowOf, status, sellerOf, sitesOf, callerOf, OrderError, COLUMNS, PER_RUN,
 } from '../server/main.js';
 import { EU, WORLD } from '../server/countries.js';
 import { fakeStripe, fakeEnv, parseForm, order, TODAY, SITE } from './fake-shop.mjs';
@@ -443,4 +443,44 @@ test('gifts: one free piece for a friend; the credit back when used or after 30 
   assert.deepEqual((await ask(f.env, { do: 'gift', code: g2.gift })).codes, { [g2.gift]: { state: 'unknown' } });
   assert.equal((await ask(f.env, { do: 'gift', code: makeCode() })).error, 'The shop doesn\'t know this code.');
   assert.match((await ask(f.env, { do: 'gift', code: 'TEE-12345' })).error, /doesn't look right/);
+});
+
+test('the shop\'s sites always end with a slash', () => {
+  assert.deepEqual(sitesOf(' https://a.example.test/tee , https://b.example.test/ ,,'), ['https://a.example.test/tee/', 'https://b.example.test/']);
+  assert.deepEqual(sitesOf(''), []);
+});
+
+test('a site set without its slash doesn\'t let its neighbour in', async () => {
+  const f = fakeEnv({ sites: sitesOf(SITE.slice(0, -1)) });
+  assert.ok((await ask(f.env, checkoutReq())).id);
+  assert.match((await ask(f.env, { ...checkoutReq(), back: `${SITE.slice(0, -1)}-copy/` })).error, /can't order from this shop/);
+});
+
+test('a paid order uses up only its own codes', async () => {
+  const f = fakeEnv();
+  const { codes: [c1, c2] } = await buy(f, FULL);
+  const a = await ask(f.env, checkoutReq({ credits: [c1] }));
+  const b = await ask(f.env, checkoutReq({ credits: [c2] }));
+  // b's notes name a's code too (changed by hand in Stripe, say): a still has it.
+  f.stripe.sessions.get(b.id).metadata.codes = `${c1} ${c2}`;
+  f.stripe.pay(b.id);
+  await ask(f.env, { do: 'paid', session: b.id });
+  const row = (c) => f.codes.find((r) => r.code === c);
+  assert.deepEqual([row(c1).used_by, row(c1).held_by, row(c2).used_by], [null, a.id, 2]);
+  f.stripe.pay(a.id);
+  await ask(f.env, { do: 'paid', session: a.id });
+  assert.equal(row(c1).used_by, 3);
+  // …and never one of the other mode.
+  f.db.raw.prepare("UPDATE codes SET mode = 'live', used_by = NULL WHERE code = ?").run(c1);
+  await ask(f.env, { do: 'paid', session: a.id });
+  assert.equal(row(c1).used_by, null);
+});
+
+test('the limits count by internet address, IPv6 by its range', () => {
+  assert.equal(callerOf('192.0.2.7'), '192.0.2.7');
+  assert.equal(callerOf('2001:db8:1:2:aaaa::9'), '2001:db8:1:2');
+  assert.equal(callerOf('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2');
+  assert.equal(callerOf('2001:db8::1'), '2001:db8:0:0');
+  assert.equal(callerOf('::1'), '0:0:0:0');
+  assert.equal(callerOf(null), 'unknown');
 });

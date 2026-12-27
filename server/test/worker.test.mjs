@@ -94,6 +94,55 @@ test('only the game\'s own pages get an answer', async () => {
   assert.deepEqual(shop.out, []);                         // none of it went further
 });
 
+test('a request that is too big is dropped, also when it doesn\'t say its size', async () => {
+  const { shop } = await start();
+  let sent = 0;
+  const body = new ReadableStream({
+    pull(c) {
+      if (sent++ > 40) c.close();
+      else c.enqueue(new TextEncoder().encode('x'.repeat(1000)));
+    },
+  });
+  const r = await shop.fetch('/', { method: 'POST', headers: { Origin: ORIGIN }, body, duplex: 'half' });
+  assert.equal(r.status, 413);
+  // Letters split between two pieces still read right.
+  const bytes = new TextEncoder().encode(JSON.stringify({ do: 'codes', codes: ['é'] }));
+  const cut = bytes.indexOf(0xc3) + 1;
+  const parts = [bytes.slice(0, cut), bytes.slice(cut)];
+  const ok = await shop.fetch('/', {
+    method: 'POST', headers: { Origin: ORIGIN }, duplex: 'half',
+    body: new ReadableStream({ pull(c) { if (parts.length) c.enqueue(parts.shift()); else c.close(); } }),
+  });
+  assert.deepEqual(await ok.json(), { codes: {} });
+});
+
+test('too many requests from one address: told to wait, the others go on', async () => {
+  const { shop, stripe } = await start();
+  const { limits } = bundle();
+  assert.deepEqual(limits.map((l) => l.name), ['LIMIT', 'LIMIT_PAY']);
+  const from = (ip, req) => shop.fetch('/', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip }, body: JSON.stringify(req) });
+  const most = limits[1].simple.limit;
+  const tries = [];
+  for (let i = 0; i < most * 2 + 1; i++) tries.push((await from('192.0.2.1', checkoutReq())).status);
+  // (A minute may turn over on the way, which starts the count again.)
+  assert.ok(tries.includes(429), tries.join());
+  assert.ok(tries.slice(0, most).every((s) => s === 200), tries.join());
+  assert.ok(stripe.sessions.size < tries.length);
+  const no = await from('192.0.2.1', checkoutReq());
+  if (no.status === 429) {
+    assert.equal(no.headers.get('access-control-allow-origin'), ORIGIN);          // the page can read why
+    assert.match((await no.json()).error, /Wait a minute/);
+  }
+  assert.equal((await from('192.0.2.1', { do: 'seller' })).status, 200);          // the rest still answers
+  assert.equal((await from('192.0.2.2', checkoutReq())).status, 200);             // and other buyers order
+});
+
+test('the status page asks Stripe once a minute at most', async () => {
+  const { shop } = await start();
+  for (let i = 0; i < 5; i++) assert.equal((await (await shop.fetch('/')).json()).stripe, 'test mode, the key works');
+  assert.equal(shop.out.filter((u) => u.includes('stripe.com')).length, 1);
+});
+
 test('an order, paid: numbered once, in the database and on Stripe\'s payment', async () => {
   const { shop, stripe } = await start();
   const res = await post(shop, checkoutReq());

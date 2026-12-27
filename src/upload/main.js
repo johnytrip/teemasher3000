@@ -16,10 +16,24 @@ const SITE = `https://${REPO.owner}.github.io/${REPO.name}/`;
 const STACK = ['center', 'upper', 'bottom'];          // drawing order, as the game's
 const TEE = { black: '#161616', cream: '#ece3cf', olive: '#4b5532' };
 
+// The key: for this tab only (until it closes), or, if the owner ticks
+// "Keep me signed in", in this browser until they sign out.
 const store = {
-  get: () => { try { return localStorage.getItem(KEY); } catch { return null; } },
-  set: (v) => { try { localStorage.setItem(KEY, v); } catch { /* this visit only */ } },
-  drop: () => { try { localStorage.removeItem(KEY); } catch { /* fine */ } },
+  get() {
+    for (const s of ['sessionStorage', 'localStorage']) {
+      try { const v = window[s].getItem(KEY); if (v) return v; } catch { /* no storage */ }
+    }
+    return null;
+  },
+  set(v, keep) {
+    this.drop();
+    try { window[keep ? 'localStorage' : 'sessionStorage'].setItem(KEY, v); } catch { /* this visit only */ }
+  },
+  drop() {
+    for (const s of ['sessionStorage', 'localStorage']) {
+      try { window[s].removeItem(KEY); } catch { /* fine */ }
+    }
+  },
 };
 
 let repo = null, me = null;
@@ -45,10 +59,11 @@ $('.key-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const key = $('#key').value.trim();
   if (!key) { keyMessage('Paste your key first.'); return; }
-  signIn(key);
+  signIn(key, { keep: $('.keep-key').checked });
 });
 
-async function signIn(key) {
+// `keep`: a key just typed, and whether to keep it; none: the one kept already.
+async function signIn(key, { keep = null } = {}) {
   show('loading');
   keyMessage('');
   try {
@@ -59,7 +74,7 @@ async function signIn(key) {
     state = placesOf(structuredClone(loaded));
     await Promise.all(graphics().map(async (g) => attach(g, await r.readFile(g.file, head))));
     repo = r;
-    store.set(key);
+    if (keep !== null) store.set(key, keep);
     $('#key').value = '';
     $('.who-name').textContent = `Signed in as ${me.login}`;
     for (const s of SLOTS) look[s] = state.rows[s].places.findIndex(Boolean);
@@ -409,7 +424,10 @@ $('.publish-btn').addEventListener('click', async () => {
     head = sha;
     loaded = r.list;
     state = placesOf(structuredClone(loaded));
-    for (const g of graphics()) Object.assign(g, { url: pictures.get(g.file).url, img: pictures.get(g.file).img });
+    for (const g of graphics()) {
+      const had = pictures.get(g.file);
+      if (had) Object.assign(g, { url: had.url, img: had.img });
+    }
     publishing = false;
     renderRows();
     say('Published. The site shows it in a few minutes (a phone that had it open may take up to ten).', {

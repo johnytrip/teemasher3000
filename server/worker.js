@@ -7,25 +7,76 @@
 //   STRIPE_SECRET_KEY  a secret, set with `npx wrangler secret put STRIPE_SECRET_KEY`:
 //                      Stripe's secret key (sk_test_… first, sk_live_… to go live)
 //   SITES              the game's addresses, comma-separated (wrangler.toml)
+//   LIMIT, LIMIT_PAY   how often one address may ask (wrangler.toml)
 //   DB                 the orders and codes: a D1 database, made by the first deploy
 //   SELLER_NAME, SELLER_ADDRESS, SELLER_ID, SELLER_EMAIL, SELLER_PHONE, SELLER_VAT_NOTE
 //                      the seller's details for the terms page, set like the key
 //                      (decision 88; main.js SELLER)
-import { handle, checkRecent, status, formOf, sellerOf, STRIPE_VERSION, StripeError } from './main.js';
+import { handle, checkRecent, status, formOf, sellerOf, sitesOf, callerOf, STRIPE_VERSION, StripeError } from './main.js';
 import { storeOf } from './store.js';
 import { SITE } from '../src/shop.js';
 
 const STRIPE_API = 'https://api.stripe.com';
-const MAX_BODY = 20000;             // characters: an order is well under 1000
+const MAX_BODY = 20000;             // bytes: an order is well under 1000
+const STATUS_MS = 60_000;           // the status page asks Stripe at most this often
 
 // The tables are made once in each of Cloudflare's instances of the server.
 const made = { done: false };
+// …and so is the status page's last answer, for a minute.
+let lastStatus = null;
+
+async function statusNow(shop) {
+  const now = shop.now();
+  if (!lastStatus || now - lastStatus.at >= STATUS_MS) lastStatus = { at: now, answer: await status(shop) };
+  return lastStatus.answer;
+}
+
+// Has this address asked too often? Without a limiter (or if it fails), no:
+// a buyer is never turned away because the counting broke.
+async function tooOften(limiter, request, log) {
+  if (!limiter) return false;
+  try {
+    return !(await limiter.limit({ key: callerOf(request.headers.get('CF-Connecting-IP')) })).success;
+  } catch (err) {
+    log(err);
+    return false;
+  }
+}
+
+// The request's text, or null once it is over `max` bytes: the rest is never read.
+async function readUpTo(request, max) {
+  if (Number(request.headers.get('Content-Length')) > max) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+// Requests that make something at Stripe or in the database.
+function makes(body) {
+  try {
+    return ['checkout', 'gift'].includes(JSON.parse(body)?.do);
+  } catch {
+    return false;                    // main.js answers it
+  }
+}
 
 function shopOf(env) {
   const key = (env.STRIPE_SECRET_KEY || '').trim();
   return {
     key,
-    sites: (env.SITES || SITE).split(',').map((s) => s.trim()).filter(Boolean),
+    sites: sitesOf(env.SITES || SITE),
     seller: sellerOf(env),
     async stripe(method, path, params) {
       if (!key) throw new Error('No Stripe key yet: npx wrangler secret put STRIPE_SECRET_KEY');
@@ -73,7 +124,11 @@ export default {
     const ours = !!origin && shop.sites.some((s) => URL.canParse(s) && new URL(s).origin === origin);
     const cors = ours ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : { Vary: 'Origin' };
     if (new URL(request.url).pathname !== '/') return json({ error: 'Not here.' }, cors, 404);
-    if (request.method === 'GET') return json(await status(shop), cors);
+    const wait = { error: 'The shop is getting too many requests. Wait a minute and try again.' };
+    if (request.method === 'GET') {
+      if (await tooOften(env.LIMIT, request, shop.log)) return json(wait, cors, 429);
+      return json(await statusNow(shop), cors);
+    }
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: ours ? 204 : 403,
@@ -82,10 +137,10 @@ export default {
     }
     if (request.method !== 'POST') return json({ error: 'Not here.' }, cors, 405);
     if (!ours) return json({ error: 'This page can\'t order from this shop.' }, cors, 403);
-    const tooBig = { error: 'The shop didn\'t understand that.' };
-    if (Number(request.headers.get('Content-Length')) > MAX_BODY) return json(tooBig, cors, 413);
-    const body = await request.text();
-    if (body.length > MAX_BODY) return json(tooBig, cors, 413);
+    if (await tooOften(env.LIMIT, request, shop.log)) return json(wait, cors, 429);
+    const body = await readUpTo(request, MAX_BODY);
+    if (body === null) return json({ error: 'The shop didn\'t understand that.' }, cors, 413);
+    if (makes(body) && await tooOften(env.LIMIT_PAY, request, shop.log)) return json(wait, cors, 429);
     return json(await handle(body, shop), cors);
   },
 

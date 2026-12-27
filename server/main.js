@@ -244,6 +244,14 @@ export function sessionParams(c, back, { codes = [], until = null, now = 0 } = {
   };
 }
 
+/**
+ * The game's addresses from the server's settings (SITES, comma-separated).
+ * Each ends with a slash: without one, "…/teemasher3000" would also match
+ * "…/teemasher3000-copy/", and the designs list wouldn't be found.
+ */
+export const sitesOf = (text) => String(text ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  .map((s) => (s.endsWith('/') ? s : `${s}/`));
+
 // The site the request comes from, if it is one of the shop's.
 const siteOf = (back, env) => env.sites.find((s) => typeof back === 'string' && back.startsWith(s));
 
@@ -504,6 +512,20 @@ export async function checkRecent(env, { days = 3 } = {}) {
     after = res.data[res.data.length - 1].id;
   }
   return fresh;
+}
+
+/**
+ * Who is asking, for worker.js's limits: the internet address. A home or
+ * phone with IPv6 has a whole range of them (its first four groups), so that
+ * counts as one.
+ */
+export function callerOf(ip) {
+  if (!ip?.includes(':')) return ip || 'unknown';
+  const [head, tail] = ip.split('::');
+  const a = head.split(':').filter(Boolean);
+  const b = tail ? tail.split(':').filter(Boolean) : [];
+  const all = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return all.slice(0, 4).join(':');
 }
 
 /** A request from the page (its body as text) → the answer. */

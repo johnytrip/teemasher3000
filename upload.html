@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
   <title>TeeMasher 3000 · Upload</title>
   <meta name="claude:search" content="The owner's upload page for the TeeMasher 3000 t-shirt shop, not linked from the game: sign in with a GitHub key, then three rows (Upper, Center, Bottom) of three places each. A place takes a graphic (a whole page, transparent round the art, drawn in its place), with its design's name and artist, and can move it left or right, replace it or remove it. Each row has a switch to let buyers leave it empty. A square preview shows the chosen graphics stacked on a black, cream or olive tee. Publish saves the pictures and the list to the site's GitHub repository in one change; the site shows it a few minutes later. Flat pixel style in the game's colours: dark green panels, mint buttons, pixel fonts.">
   <link rel="stylesheet" href="./src/upload/upload.css">
@@ -30,9 +31,10 @@
           <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
           <button type="submit" class="btn">Sign in</button>
         </div>
+        <label class="keep"><input type="checkbox" class="keep-key"> <span>Keep me signed in on this device</span></label>
         <p class="key-msg msg" role="status"></p>
       </form>
-      <p class="fine">The key stays in this browser, on this device, and goes to GitHub only. Sign out forgets it.</p>
+      <p class="fine">The key goes to GitHub only. This tab forgets it when you close it, unless you tick the box: then this browser keeps it until you sign out. Tick it only on your own device.</p>
     </section>
 
     <p class="loading" hidden role="status">Loading the designs…</p>
