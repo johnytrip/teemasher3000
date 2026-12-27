@@ -10,7 +10,8 @@ import { createCheckout } from './checkout.js';
 import { createWallet } from './wallet.js';
 import { PARTS, PART_NAMES, ROWS, START, designsOf, artBox } from './graphics.js';
 import { fullSetOf, hasPiece, SLOTS } from './catalog.js';
-import { PRICES, euro } from './pricing.js';
+import { PRICES, REGIONS, euro } from './pricing.js';
+import { COLOURS, SIZES } from './shop.js';
 import { createLook } from './look.js';
 import { addProps } from './props.js';
 import { createVoice } from './voice.js';
@@ -720,9 +721,9 @@ function restore(o) {
   picker.setSelection(prints.front.slots);
   picker.lockAll();
   flowDone = true;
-  if (o.colour) character?.tee?.setId(o.colour);
-  if (o.size) store.set('tm.size', o.size);
-  if (o.region) store.set('tm.region', o.region);
+  if (COLOURS.some((c) => c.id === o.colour)) character?.tee?.setId(o.colour);
+  if (SIZES.some((s) => s.id === o.size)) store.set('tm.size', o.size);
+  if (Object.keys(REGIONS).includes(o.region)) store.set('tm.region', o.region);
   return true;
 }
 // Paid: the shop confirms it and numbers the order, and the review shows
@@ -735,7 +736,7 @@ async function welcomeBack(a) {
       r = await checkout.confirm(a.session);
     } catch { /* the shop can't say: asked again next time */ }
     if (r?.paid) return welcomeBack({ kind: 'paid', order: a.fresh ? a.order : null, spent: a.order, session: a.session, answer: r });
-    if (r) checkout.done();
+    if (r) checkout.done(a.session);
     if (a.fresh) welcomeBack({ kind: 'unpaid', order: a.order, keep: !r });
     return;
   }
@@ -755,7 +756,7 @@ async function welcomeBack(a) {
   }
   try {
     const r = a.answer ?? await checkout.confirm(a.session);
-    checkout.done();
+    checkout.done(a.session);
     // The codes it used and the credits it earned (the real shop's wallet).
     const o = a.spent ?? a.order;
     const codes = {

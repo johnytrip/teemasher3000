@@ -60,7 +60,10 @@ VITE_MODEL_URL=/_blob/<asset id> npm run build
 ```
 
 **GitHub Pages:** https://johnytrip.github.io/teemasher3000/ is redeployed on every push to `main`
-(`.github/workflows/pages.yml`).
+(`.github/workflows/pages.yml`), once every test passes; the same tests run on each pull request
+(`tests.yml`). The built pages carry a Content Security Policy (`scripts/csp.mjs`): only the
+site's own scripts run, and pages reach only the addresses it names. A page that needs another
+site has to be given it there.
 
 **Local, same Wi-Fi:**
 
@@ -252,8 +255,9 @@ Open <https://johnytrip.github.io/teemasher3000/upload.html> (it isn't linked fr
 1. The first time, sign in with a GitHub key. The page links to GitHub's form for a new key,
    already filled in: its name, one year, and the one permission it needs (Contents: read
    and write). There, under Repository access, choose Only select repositories and pick
-   teemasher3000, then Generate token, and paste the key into the page. It stays in that
-   browser on that device (Sign out forgets it) and goes to GitHub only.
+   teemasher3000, then Generate token, and paste the key into the page. It goes to GitHub
+   only. The tab forgets it when it closes; tick "Keep me signed in on this device" and that
+   browser keeps it until you sign out.
 2. Each row (Upper, Center, Bottom) has three places. In a place, Add a graphic (the whole
    page as delivered; dropping the file on the place works too), then name its design and
    credit the artist. Graphics with the same design name are one design: worn together they
@@ -459,7 +463,8 @@ test shop off on that device.
   a payment page that uses a gift closes when the gift does.
 - `server/worker.js` is Cloudflare's side: the requests (only the game's own pages get an
   answer they can read), the calls to Stripe (its API version pinned), the D1 database
-  and the timer. `wrangler.toml` names the database, the timer and `SITES`.
+  and the timer. `wrangler.toml` names the database, the timer, `SITES`, and how often one
+  internet address may ask (100 requests a minute, 20 of them payment pages or gifts).
 - `npm test` checks the logic against a pretend Stripe (`test/fake-shop.mjs`).
   `npm run test:server` runs the bundle a deploy would upload in Cloudflare's own runtime
   (workerd, through Miniflare), with its database, against the same pretend Stripe.

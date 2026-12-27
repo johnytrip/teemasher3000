@@ -5,7 +5,7 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 
 # The game's addresses, comma-separated: orders come only from these pages,
-# and a payment returns there.
+# and a payment returns there. End each with a slash.
 [vars]
 SITES = "https://johnytrip.github.io/teemasher3000/"
 
@@ -13,6 +13,20 @@ SITES = "https://johnytrip.github.io/teemasher3000/"
 [[d1_databases]]
 binding = "DB"
 database_name = "teemasher-shop"
+
+# How often one internet address may ask, a minute: anything at all, and
+# making a payment page or a gift. Far more than a buyer needs (phones on one
+# network can share an address), and enough to stop a script in a loop.
+# Cloudflare counts them itself, apart from the database.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "3001"
+simple = { limit = 100, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_PAY"
+namespace_id = "3002"
+simple = { limit = 20, period = 60 }
 
 # Every 10 minutes: paid orders the page never reported.
 [triggers]

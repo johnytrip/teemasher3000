@@ -83,6 +83,8 @@ input::placeholder { color: var(--k-grey); opacity: 0.6; }
 .key-form label { display: block; color: var(--k-grey); margin-bottom: var(--sp-1); }
 .key-row { display: flex; gap: var(--sp-3); }
 .key-row input { flex: 1; }
+.keep { display: inline-flex; align-items: center; gap: var(--sp-3); min-height: var(--target); cursor: pointer; }   /* the whole line is the target */
+.keep input { width: 20px; height: 20px; margin: 0; accent-color: var(--k-on-hi); }
 
 /* the editor */
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-7); align-items: start; }

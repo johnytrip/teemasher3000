@@ -3,7 +3,8 @@
 // and a publish is one commit that changes public/designs/ only; the deploy
 // (.github/workflows/pages.yml) puts it live. It signs in with the owner's
 // fine-grained key for this repository only (Contents: read and write),
-// kept in their browser, never in the site.
+// kept in their browser (for the tab, or longer if they say so), never in
+// the site.
 export const REPO = { owner: 'johnytrip', name: 'teemasher3000', branch: 'main' };
 export const DIR = 'public/designs';
 const API = 'https://api.github.com';

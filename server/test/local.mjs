@@ -33,6 +33,8 @@ export function bundle() {
     date: get(/^compatibility_date\s*=\s*"([\d-]+)"/m),
     crons: JSON.parse(get(/^crons\s*=\s*(\[.*\])\s*$/m) ?? '[]'),
     sites: get(/^SITES\s*=\s*"([^"]*)"/m),
+    limits: [...toml.matchAll(/^\[\[ratelimits\]\]\nname = "(\w+)"\nnamespace_id = "(\d+)"\nsimple = \{ limit = (\d+), period = (\d+) \}/gm)]
+      .map(([, name, namespace, limit, period]) => ({ name, namespace, simple: { limit: Number(limit), period: Number(period) } })),
     binding: get(/^binding\s*=\s*"(\w+)"/m),
   };
   return built;
@@ -82,6 +84,7 @@ export async function startShop({ stripe, key = 'sk_test_fake', settings = {}, s
           SITES: text(sites ? sites.join(',') : b.sites),
           ...(key ? { STRIPE_SECRET_KEY: text(key) } : {}),
           ...Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, text(v)])),
+          ...Object.fromEntries(b.limits.map(({ name, ...l }) => [name, { type: 'rate-limit', ...l }])),
           [b.binding]: { type: 'd1', name: 'teemasher-shop' },
         },
         triggers: b.crons.map((schedule) => ({ type: 'scheduled', schedule })),

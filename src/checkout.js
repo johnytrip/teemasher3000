@@ -66,12 +66,16 @@ export function createCheckout({ store, server = SHOP_SERVER, open = SHOP_OPEN }
      * order, session, fresh } (a payment page was opened and the buyer came
      * back another way: was it paid? `fresh`: within the hour). `order` is
      * the design as it was sent, with the codes it used, or null if this
-     * device lost it.
+     * device doesn't have it (or it went to another payment).
      */
     arrival() {
       if (!on) return null;
       const p = read();
       if (paidId && SESSION.test(paidId)) {
+        // Another payment than the one this device's design went to (an older
+        // page, or someone else's link): confirmed on its own, and the design
+        // here keeps waiting for its own payment.
+        if (p && p.opened !== paidId) return { kind: 'paid', order: null, session: paidId };
         if (p) save({ ...p, session: paidId });
         return { kind: 'paid', order: p, session: paidId };
       }
@@ -107,7 +111,11 @@ export function createCheckout({ store, server = SHOP_SERVER, open = SHOP_OPEN }
     codes: (codes) => call({ do: 'codes', codes }, false),
     // A gift for a friend from one of the buyer's credits: { gift, until }.
     gift: (code) => call({ do: 'gift', code }, false),
-    // The order is placed (or given up): nothing waits any more.
-    done: () => save(null),
+    // The order is placed (or given up): nothing waits any more. `session`:
+    // the payment that is over; a design waiting for another one stays.
+    done(session = null) {
+      if (session && read()?.opened !== session) return;
+      save(null);
+    },
   };
 }
