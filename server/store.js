@@ -80,8 +80,9 @@ export function storeOf(db, made = { done: false }) {
     },
     /**
      * A paid order, in one step (a transaction): added once (a payment
-     * already there adds nothing), its codes `used` marked used, and the
-     * credits it earned made, once. Returns { number, marked, fresh, codes
+     * already there adds nothing), its codes `used` marked used (only those
+     * of its mode, and never one held for another payment), and the credits
+     * it earned made, once. Returns { number, marked, fresh, codes
      * (the credits it earned) }.
      */
     async save(row, { used = [], earned = [], mode, made: at }) {
@@ -92,7 +93,7 @@ export function storeOf(db, made = { done: false }) {
       const steps = [insert, sql`SELECT number, marked FROM orders WHERE session = ${s}`];
       if (used.length) {
         steps.push(sql`UPDATE codes SET used_by = (SELECT number FROM orders WHERE session = ${s}), held_by = NULL
-          WHERE used_by IS NULL AND code IN (${used})`);
+          WHERE used_by IS NULL AND mode = ${mode} AND (held_by IS NULL OR held_by = ${s}) AND code IN (${used})`);
       }
       earned.forEach((code, i) => steps.push(sql`INSERT INTO codes (code, kind, mode, made, earned_by, nth)
         VALUES (${code}, 'credit', ${mode}, ${at}, (SELECT number FROM orders WHERE session = ${s}), ${i + 1}) ON CONFLICT DO NOTHING`));

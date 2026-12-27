@@ -55,6 +55,18 @@ decision, numbered, and the steps).
 
 ## 3. Where it stands: v0.12.3 is live
 
+**Hardening after three code audits (27 December 2026):** the tests run on every pull request
+and before every deploy; the built pages have a Content Security Policy (`scripts/csp.mjs`);
+the shop's server limits how often one address may ask, stops reading a request that is too
+big, and asks Stripe for its status page once a minute at most; a paid order uses up only
+codes held by its own payment or by none; a `?paid=` link of another payment no longer marks
+the design waiting on the device as paid; the upload page keeps the GitHub key for the tab
+only, unless the owner ticks a box. Left as they are, on purpose: the order's credits come back
+to whoever has the payment's id (that is how a buyer who closed the page gets them), the
+status page names missing seller details (the terms page shows the same), and the phone keeps
+a code the server didn't mention (dropping it could lose a buyer's credit). The pretend
+order's gift codes (`src/gift.js`) can go once the shop is open.
+
 **v0.12.2 and v0.12.3:** the black patch on the back of his shorts is gone, and so is the
 black strip on the inside of his left leg that showed when he was half-turned. The darkening
 meant for the crotch had also covered the seat and the insides of the legs (a slip from

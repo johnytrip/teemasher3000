@@ -131,12 +131,13 @@ const settled = (p) => p.waitForFunction(() => !document.querySelector('.place.b
 
 // A picture made in the page (a PNG), as a file to upload.
 async function png(p, w, h, draw) {
-  const url = await p.evaluate(([w, h, draw]) => {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    new Function('c', draw)(c.getContext('2d'));
-    return c.toDataURL('image/png');
-  }, [w, h, draw]);
+  // (As text: the page's policy doesn't let it make functions from text itself.)
+  const url = await p.evaluate(`(() => {
+    const cv = document.createElement('canvas');
+    cv.width = ${w}; cv.height = ${h};
+    ((c) => { ${draw} })(cv.getContext('2d'));
+    return cv.toDataURL('image/png');
+  })()`);
   return { name: 'page.png', mimeType: 'image/png', buffer: Buffer.from(url.split(',')[1], 'base64') };
 }
 async function addTo(p, s, i, file) {
@@ -196,7 +197,21 @@ const alike = (p, a, b) => p.evaluate(async ([a, b]) => {
   check('signed in', v.who, 'Signed in as test-owner');
   check('three rows of three', v.rows, ['upper', 'center', 'bottom'].map(() => ['Fuck Around', "Keep Trashin'", 'Play Stupid']));
   check('nothing to publish', [v.publish, v.says], [false, 'Everything here is published.']);
-  check('the key is kept in this browser', await p.evaluate(() => localStorage.getItem('tm.upload.key')), KEY);
+  const kept = (pg) => pg.evaluate(() => [sessionStorage.getItem('tm.upload.key'), localStorage.getItem('tm.upload.key')]);
+  check('the key is kept for this tab only', await kept(p), [KEY, null]);
+  {
+    const p2 = await ctx.newPage();
+    await p2.goto(`${BASE}upload.html`);
+    check('…another tab asks for it', (await view(p2)).signIn, true);
+    await p2.fill('#key', KEY);
+    await p2.check('.keep-key');
+    await p2.click('.key-form button');
+    await editorShown(p2);
+    check('"Keep me signed in": kept in this browser', await kept(p2), [null, KEY]);
+    await p2.click('.sign-out');
+    check('…until signing out', await kept(p2), [null, null]);
+    await p2.close();
+  }
   check('the first look', await p.$eval('.start', (s) => s.value), "Keep Trashin'");
   const inked = () => p.evaluate(() => {
     const c = document.querySelector('.preview canvas');

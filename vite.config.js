@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { csp } from './scripts/csp.mjs';
 
 // Relative base so the build works on GitHub Pages under /<repo>/.
 export default defineConfig({
@@ -23,6 +24,8 @@ export default defineConfig({
       },
     },
   },
+  // What each page may load and run (the built pages only).
+  plugins: [csp()],
   // The upload page's encoder runs in a module worker and loads its own
   // WebAssembly; the dev server must serve it as it is.
   worker: { format: 'es' },
